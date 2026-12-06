@@ -1,0 +1,23 @@
+{% extends 'admin/baza.twig' %}
+{% block continut %}
+<h1>{{ t('actualizari.titlu') }}</h1>
+<p data-versiune="{{ instalata }}">{{ t('actualizari.versiune_instalata', {versiune: instalata}) }}</p>
+{% if noua %}
+{% include 'admin/_versiune_noua.twig' with {v: noua} %}
+{% elseif la_zi %}
+<ul class="pa-stari"><li class="pa-ok"><span>{{ t('actualizari.la_zi') }}</span></li></ul>
+{% endif %}
+{% if verificat_la %}<p class="pa-ajutor">{{ t('actualizari.verificat_la', {cand: verificat_la}) }}</p>{% endif %}
+<p><a href="{{ versiuni }}" rel="noopener" target="_blank" data-pagina-versiuni>{{ t('actualizari.pagina_versiunilor') }}</a></p>
+<h2>{{ t('actualizari.date_titlu') }}</h2>
+{% if mesaj %}<p class="pa-mesaj" role="status">{{ mesaj }}</p>{% endif %}
+<p>{{ t('actualizari.date_text') }}</p>
+{% if url.alegeri|default(null) %}
+<form method="post" action="{{ url.alegeri }}" data-alegeri-cazo><input type="hidden" name="_csrf" value="{{ csrf }}">
+<p><input type="checkbox" id="pa-act-trimite" name="trimite" value="1"{% if trimite %} checked{% endif %}><label for="pa-act-trimite">{{ t('actualizari.trimite') }}</label></p>
+<p><input type="checkbox" id="pa-act-lista" name="lista" value="1"{% if lista %} checked{% endif %} aria-describedby="pa-act-lista-ajutor"><label for="pa-act-lista">{{ t('actualizari.lista') }}</label></p>
+<p class="pa-ajutor" id="pa-act-lista-ajutor">{{ t('actualizari.lista_ajutor') }}</p>
+<p><button type="submit" class="pa-buton-secundar">{{ t('actualizari.salveaza') }}</button></p>
+</form>
+{% endif %}
+{% endblock %}
