@@ -157,6 +157,7 @@ Biblioteca va ajunge la circa 25 de secțiuni (variante de hero, carusel, între
 | `necesita` | da | versiunile compatibile ale programului (`cazo`) și ale modelului de vizualizare (`model_vedere`) |
 | `limbi` | da | limbile temei; `ro` și `en` sunt obligatorii |
 | `pentru` | nu | tipul de proprietate pentru care e gândită tema, afișat gazdei |
+| `proprietati` | da, la temele livrate | `"una"` sau `"mai-multe"`: câte proprietăți (chei EasyCheck) are site-ul pe care merge tema. Un site cu o singură cheie activează doar teme `una`, iar unul cu două sau mai multe chei, doar teme `mai-multe`; regula se aplică pe server, la activarea temei și la legarea sau scoaterea cheilor, iar previzualizarea rămâne deschisă oricărei teme. O temă încărcată din panou, fără câmp, e `una`. Panoul Aspect arată sus temele potrivite, iar pe celelalte sub „Teme pentru alt număr de proprietăți”, cu o explicație. |
 | `captura` | nu | captura paginii de început, din rădăcina temei: `captura.webp`, `captura.png` sau `captura.jpg`. E imaginea mică din lista temelor, în panou și în instalator; fără ea, lista arată numele temei. Cel mult 200 KB și 1600 px pe o latură; recomandat 600 x 750 (prima pagină pe un ecran de telefon) |
 | `latime_rem` | nu | lățimea coloanei de conținut a temei, în rem (între 40 și 90). Paginile nucleului (căutarea, rezervarea, paginile legale) și subsolul iau aceeași lățime, ca antetul temei și conținutul lor să stea pe aceeași coloană; lipsă, 72. Un bloc al nucleului așezat pe un card în culoarea suprafeței ia culoarea cardului când un strămoș al lui are clasa `pg-pe-suprafata`. |
 | `componente` | nu | componentele interactive ale nucleului cerute de temă (secțiunea 8.3) |
@@ -385,6 +386,30 @@ O poză se afișează prin funcția `img()` (8.2), care construiește și adrese
 - `sectiune.id`: un identificator unic pe pagină (`s0`, `s1` ...), bun pentru `id` și `aria-labelledby`; `sectiune.tip`; `sectiune.setari`: setările secțiunii, cu valorile implicite completate; `sectiune.blocuri[]`.
 - `meniu.principal[]` și `meniu.subsol[]`: `{titlu, url, activ}`. Meniul principal cuprinde Acasă, Camerele și paginile publicate de gazdă. Subsolul cuprinde paginile legale.
 - `cerere.sosire`, `cerere.plecare` (format `AAAA-LL-ZZ`), `cerere.camere[]`: căutarea venită din adresă, deja validată.
+
+#### Temele `mai-multe`
+
+Temele oficiale `mai-multe` (`colectia`, `metropola`, `cartier`, `galeria`) rămân în depozit, ca sursă, dar nu intră în arhiva programului. Fiecare are arhiva ei, `cazo-tema-<slug>-<versiune>.zip`, pe pagina versiunii din GitHub; gazda o încarcă la Aspect › Avansat, ca pe orice temă din afară. Arhiva se face cu `php bin/lansare.php --teme`: fișierele temei stau direct la rădăcina arhivei, cu `theme.json` la rădăcină. O temă încărcată astfel primește slugul ei, trece prin validatorul temelor terțe și își servește fonturile din dosarul `assets/fonts/` al temei; fontul de sistem al nucleului rămâne pentru zona nucleului (panoul, formularul de comandă, paginile legale).
+
+Un site cu mai multe chei EasyCheck (aceeași firmă) are o pagină de început cu lista proprietăților, o pagină pe oraș (`/<oraș>`), o pagină pentru fiecare proprietate (`/<oraș>/<proprietate>`) și o căutare comună. O temă `mai-multe` primește același model ca orice temă, plus:
+
+- `proprietate`, `camere`, `camera`: ale paginii curente. Pe pagina unei proprietăți, ale proprietății ei (nume, poze, camere, prețuri); șablonul `acasa` al temei se randează cu ea.
+- `proprietati[]`: cardul fiecărei proprietăți, cu `id`, `nume`, `oras`, `oras_slug`, `url`, `poza`, `unitati`, `pret_de_la`, `anulare`, `avans` și `descriere`. Anularea și avansul sunt ale proprietății, fiindcă planurile diferă de la una la alta.
+- `orase[]`: orașele proprietăților, cu `nume`, `slug`, `url` (lista orașului) și `numar`.
+- `site.nume` pe lista site-ului e numele firmei, iar meniul duce la pagina proprietății (`meniu`), nu la o listă comună de camere.
+
+Lista proprietăților, pagina pe oraș și căutarea comună sunt conținut al nucleului, în layoutul temei; o temă `mai-multe` le poate înlocui cu propriul șablon pentru `acasa` și le stilizează prin jetoanele nucleului. La o singură cheie, `proprietati` și `orase` sunt liste goale.
+
+O temă `mai-multe` își poate desena singură lista de pe pagina de început (`templates/proprietati.json`) și lista unui oraș (`templates/oras.json`, iar fără el se folosește `proprietati.json`). Nucleul dă atunci, prin `cazo.continut()`, doar formularul de căutare comună, iar modelul are în plus:
+
+- `pagina.oras`: `{nume, slug}` pe lista unui oraș, `null` pe pagina de început;
+- `pagina.cautat`: adevărat când adresa are `sosire` și `plecare`;
+- `pagina.disponibile[]`: proprietățile libere la acele date, cu `id`, `nume`, `oras`, `url`, `poza`, `oaspeti` și `total` (cea mai ieftină ofertă); goală fără căutare, fiindcă tema nu afirmă nimic despre disponibilitate fără date;
+- `pagina.disponibile_rezumat`: datele căutate, scrise de nucleu;
+- `proprietati[].pret_suma` (suma „de la”, pentru comparații) și `proprietati[].poza_mare` (prima poză, pentru `img()`);
+- `proprietati[].oaspeti_max` (capacitatea celei mai mari camere) și `proprietati[].disponibilitate`, doar pe listele proprii (altfel `null`): calendarul pe două săptămâni, de luni, ca 14 zile `{zi, numar, stare}`; `stare` e `libera` (cel puțin o cameră cu noaptea liberă și cu preț), `ocupata`, `trecuta` (înainte de azi) sau `aleasa` (noaptea din perioada `sosire`-`plecare` a adresei, când există). Pe lista unui oraș, `proprietati` cuprinde doar proprietățile lui.
+
+Pe pagina unei proprietăți (șablonul `acasa`), `pagina.oras` (`nume`, `slug`, `url`) e orașul ei, pentru drumul înapoi spre lista orașului; la `oras.json`, `pagina.oras` are și `url`.
 
 ### 6.7. Ce urmează în model
 

@@ -275,6 +275,11 @@ return [
         $furnizori = '~(easy\s*check|stripe|open-?meteo|openstreetmap|github|google|leaflet|twig|phpmailer|cpanel|litespeed|cloudflare|php\b|mysql|sqlite)~iu';
         foreach (['ro', 'en'] as $c) {
             foreach ($toate()[$c] as $et => $t) {
+                // Excepția GA4 (16.12.2026): măsurarea cu Google Analytics cere acordul vizitatorului, deci bannerul și
+                // paragrafele despre ea trebuie să-l numească; ele apar doar cu măsurarea pornită de gazdă.
+                if (preg_match('~^(?:[a-z]{2}:)?(?:ga4\.banner\.|legal\.statistici\.(?:pornite|cookie)$)~', (string) $et)) {
+                    continue;
+                }
                 adevarat(!preg_match($furnizori, $t, $x), "$et numește furnizorul „" . ($x[0] ?? '') . '”');
             }
         }

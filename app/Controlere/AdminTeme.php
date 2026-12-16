@@ -43,10 +43,10 @@ final class AdminTeme
         'salvate' => 'admin.teme.setari_salvate'];
     public const ERORI = ['respinsa' => 'admin.teme.respinsa', 'fisier' => 'admin.teme.eroare.fisier', 'marime' => 'admin.teme.eroare.marime', 'activa' => 'admin.teme.eroare.sterge_activa',
         'necunoscuta' => 'admin.teme.eroare.necunoscuta', 'reauth' => 'admin.reauth.eroare', 'confirmare' => 'admin.teme.eroare.confirmare', 'nevalidata' => 'admin.teme.eroare.nevalidata',
-        'fara_anterioara' => 'admin.teme.eroare.fara_anterioara'];
+        'fara_anterioara' => 'admin.teme.eroare.fara_anterioara', 'proprietati' => 'admin.teme.eroare.proprietati'];
     /** Erorile care țin de un câmp din zona „Avansat”: mesajul de sus duce la câmp, iar zona se deschide. */
-    public const ERORI_CAMP = ['fisier' => 'pa-tema-zip', 'marime' => 'pa-tema-zip', 'reauth' => 'pa-teme-avansat', 'confirmare' => 'pa-teme-avansat', 'respinsa' => 'pa-tema-raport',
-        'activa' => 'pa-teme-avansat'];
+    public const ERORI_CAMP = ['fisier' => 'pa-tema-zip', 'marime' => 'pa-tema-zip', 'reauth' => 'pa-teme-incarcate', 'confirmare' => 'pa-teme-incarcate', 'respinsa' => 'pa-tema-raport',
+        'activa' => 'pa-teme-incarcate'];
 
     /** Captura din carduri: mărimea capturilor livrate (prima pagină pe un ecran de telefon), scrisă în atributele imaginii; raportul 4:5 îl ține CSS-ul. */
     public const CAPTURA = ['latime' => 600, 'inaltime' => 750];
@@ -101,7 +101,7 @@ final class AdminTeme
         $oficiale = [];
         foreach ($app->catalog()->oficiale() as $tema) {
             $oficiale[] = ['slug' => $tema->slug(), 'nume' => $tema->nume($l), 'pentru' => (string) ($tema->manifest()['pentru'] ?? ''),
-                'activa' => $tema->slug() === $activa, 'captura' => $captura($tema)];
+                'activa' => $tema->slug() === $activa, 'captura' => $captura($tema), 'potrivita' => $app->temaPotrivita($tema), 'proprietati' => $tema->proprietati()];
         }
         $terte = [];
         $noi = false;
@@ -113,6 +113,7 @@ final class AdminTeme
                 'pentru' => is_string($m['pentru'] ?? null) ? $m['pentru'] : '',
                 'autor' => (string) ($m['autor']['nume'] ?? ''), 'licenta' => is_string($m['licenta'] ?? null) ? $m['licenta'] : '', 'stare' => $x['stare'],
                 'activa' => $x['slug'] === $activa, 'captura' => $x['stare'] === 'instalata' ? $captura($app->catalog()->tema($x['slug'])) : null,
+                'potrivita' => ($tt = $app->catalog()->tema($x['slug'])) === null || $app->temaPotrivita($tt), 'proprietati' => ($tt?->proprietati() ?? 'una'),
                 'raport' => self::raport($t, Raport::dinTablou($x['raport'])),
                 'noua' => $noua !== null ? ['versiune' => (string) $noua['versiune'], 'sha' => (string) $noua['sha'], 'raport' => self::raport($t, Raport::dinTablou((array) $noua['raport']))] : null];
         }
@@ -138,12 +139,9 @@ final class AdminTeme
             'oficiale' => $oficiale,
             'terte' => $terte,
             'ultima' => is_array($ultima) && !($ultima['instalata'] ?? false) ? ['nume' => (string) ($ultima['nume'] ?? ''), 'raport' => self::raport($t, Raport::dinTablou((array) ($ultima['raport'] ?? [])))] : null,
-            // Câmpul la care duce eroarea de sus și zona „Avansat” deschisă: după o încărcare sau o ștergere, cu o temă
-            // încărcată activă ori cu o versiune nouă care așteaptă.
+            // Câmpul la care duce eroarea de sus.
             'eroare_camp' => isset($d['eroare']) ? (self::ERORI_CAMP[$e] ?? null) : null,
             'eroare_cod' => isset($d['eroare']) ? $e : null,
-            'avansat_deschis' => isset(self::ERORI_CAMP[$e]) || in_array($m, ['incarcata', 'incarcata_noua', 'stearsa'], true) || $noi
-                || in_array($activa, array_column($terte, 'slug'), true),
             'captura' => self::CAPTURA,
             'url' => ['baza' => $baza, 'incarca' => $app->url()->cale('/admin/aspect/incarca'), 'revino' => $app->url()->cale('/admin/aspect/revino')],
             'limite' => ['mb' => (int) (Despachetare::ARHIVA_MAX / 1048576)],
@@ -177,10 +175,7 @@ final class AdminTeme
         if ($u === null) {
             return $r;
         }
-        // Încărcarea unei arhive: parola confirmată în ultimele 10 minute sau scrisă acum.
-        if (!AdminPanou::reautentificat($app, $c, $u, $jeton)) {
-            return self::inapoi($app, ['eroare' => 'reauth']);
-        }
+        // Încărcarea unei arhive nu cere parola: siguranța vine din validatorul temelor terțe, nu din reconfirmare.
         $f = $c->fisier('tema');
         if ($f === null || $f['eroare'] === UPLOAD_ERR_NO_FILE) {
             return self::inapoi($app, ['eroare' => 'fisier']);
@@ -195,7 +190,7 @@ final class AdminTeme
         $app->jurnal()->info('Temă încărcată din panou', ['utilizator' => (int) $u['id'], 'slug' => $rez['slug'], 'instalata' => $rez['instalata']]);
         $app->auditDetalii(['tema' => (string) $rez['slug'], 'instalata' => (bool) $rez['instalata']]);
         return self::inapoi($app, $rez['instalata'] ? ['mesaj' => !empty($rez['in_asteptare']) ? 'incarcata_noua' : 'incarcata'] : ['eroare' => 'respinsa'],
-            $rez['instalata'] ? 'pa-teme-avansat' : '');
+            $rez['instalata'] ? 'pa-teme-incarcate' : '');
     }
 
     /** Previzualizarea: pagina temei cu datele site-ului, doar pentru proprietar, fără cache și cu noindex. */
@@ -273,7 +268,7 @@ final class AdminTeme
                 return self::inapoi($app, ['eroare' => 'activa']);
             }
             $app->jurnal()->info('Temă ștearsă din panou', ['tema' => $slug, 'utilizator' => (int) $u['id']]);
-            return self::inapoi($app, ['mesaj' => 'stearsa'], 'pa-teme-avansat');
+            return self::inapoi($app, ['mesaj' => 'stearsa'], 'pa-teme-incarcate');
         }
         // Activarea trece fără parolă: se desface cu „Reveniți la tema …”.
         // Versiunea nouă a unei teme terțe (câmpul „versiune” = sha-ul ei): validatorul rulează din nou, apoi rândul
@@ -294,6 +289,10 @@ final class AdminTeme
             $app->temeTerte()->curataVersiuni($slug);
             return self::inapoi($app, ['mesaj' => 'activata']);
         }
+        // Regula pe server: tema trebuie să se potrivească numărului de chei (o proprietate: teme „una”; mai multe: „mai-multe”).
+        if (!$app->temaPotrivita($tema)) {
+            return self::inapoi($app, ['eroare' => 'proprietati']);
+        }
         // Activarea: o temă terță trece din nou prin validator (la încărcare, la activare).
         if (!$tema->oficiala() && !$app->temeTerte()->reverifica($slug)->trece()) {
             return self::inapoi($app, ['eroare' => 'nevalidata']);
@@ -302,7 +301,7 @@ final class AdminTeme
         return self::inapoi($app, ['mesaj' => 'activata']);
     }
 
-    private static function schimbaTema(Aplicatie $app, string $slug, int $utilizator): void
+    public static function schimbaTema(Aplicatie $app, string $slug, int $utilizator): void
     {
         $vechi = (string) $app->setari()->get('tema.activa', Tema::IMPLICITA);
         if ($vechi !== $slug) {
@@ -328,6 +327,9 @@ final class AdminTeme
         $acum = $slug !== '' ? $app->catalog()->tema($slug) : null;
         if ($acum === null) {
             return self::inapoi($app, ['eroare' => 'fara_anterioara']);
+        }
+        if (!$app->temaPotrivita($acum)) {
+            return self::inapoi($app, ['eroare' => 'proprietati']);
         }
         $app->auditDetalii(['tema' => $slug]);
         // O temă terță revine la versiunea ei de atunci (sha), nu la cea instalată între timp.

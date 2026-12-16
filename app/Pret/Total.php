@@ -45,6 +45,8 @@ final class Total
         private ?\Closure $cheieReduceri = null,
         private ?\Closure $noptiMax = null,
         private ?\Closure $include = null,
+        /** Proprietatea totalului (scopul ei): versiunea prețurilor se citește pe ea. */
+        private string $scop = '',
     ) {
     }
 
@@ -106,8 +108,12 @@ final class Total
             }
             return $rez;
         }
+        if ($sursa === 'site') {
+            // Codurile promoționale sunt ale EasyCheck: „Prețul de pe site-ul meu” nu le primește.
+            $sejururi = array_map(static fn (Sejur $s): Sejur => $s->faraCod(), $sejururi);
+        }
         $include = $this->includeCheie($sursa);
-        $versiune = (int) ($this->baza->valoare("SELECT versiune FROM {ec_resurse} WHERE resursa = 'preturi'") ?? 0);
+        $versiune = (int) ($this->baza->valoare("SELECT versiune FROM {ec_resurse} WHERE resursa = 'preturi' AND proprietate = ?", [$this->scop]) ?? 0);
         $max = ($this->oaspetiMax)();
         $deCerut = [];
         $permisSite = null;
@@ -118,7 +124,8 @@ final class Total
                 continue;
             }
             $cheie = hash('sha256', json_encode([$sursa, $s->canonic(), $versiune, $include, $this->reduceriCheie($sursa), self::CALCUL], JSON_THROW_ON_ERROR));
-            $tinut = $this->citesteTinut($cheie);
+            // Un total cu cod promoțional nu se ține minte: folosirile și valabilitatea codului se schimbă între cereri.
+            $tinut = $s->cod === null ? $this->citesteTinut($cheie) : null;
             if ($tinut !== null) {
                 $rez[$k] = $tinut + ['sursa' => $sursa];
                 continue;
@@ -150,7 +157,7 @@ final class Total
             $raspunsuri = ($this->totalEc)()->cere(array_map(static fn (array $x): Sejur => $x[0], $deCerut));
             foreach ($deCerut as $k => [, $cheie]) {
                 $r = $raspunsuri[$k];
-                if ($r['stare'] === 'ok' || $r['stare'] === 'restrictie') {
+                if (($r['stare'] === 'ok' || $r['stare'] === 'restrictie') && $sejururi[$k]->cod === null) {
                     $this->tine($cheie, $r);
                 }
                 $rez[$k] = $r + ['sursa' => $sursa];
@@ -180,13 +187,14 @@ final class Total
         }
         $max = ($this->oaspetiMax)();
         if ($sursa === 'site') {
+            $s = $s->faraCod();
             $r = $this->motor->total($s, $max);
         } else {
             $r = $this->restrictieLocala($s, $max) ?? ($this->totalEc)()->cere([$s])[0];
         }
-        if ($r['stare'] === 'ok' || $r['stare'] === 'restrictie') {
+        if (($r['stare'] === 'ok' || $r['stare'] === 'restrictie') && $s->cod === null) {
             $include = $this->includeCheie($sursa);
-            $versiune = (int) ($this->baza->valoare("SELECT versiune FROM {ec_resurse} WHERE resursa = 'preturi'") ?? 0);
+            $versiune = (int) ($this->baza->valoare("SELECT versiune FROM {ec_resurse} WHERE resursa = 'preturi' AND proprietate = ?", [$this->scop]) ?? 0);
             $this->tine(hash('sha256', json_encode([$sursa, $s->canonic(), $versiune, $include, $this->reduceriCheie($sursa), self::CALCUL], JSON_THROW_ON_ERROR)), $r);
         }
         return $r + ['sursa' => $sursa];

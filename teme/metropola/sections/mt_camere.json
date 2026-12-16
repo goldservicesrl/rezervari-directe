@@ -1,0 +1,1 @@
+{"nume": {"ro": "Camerele", "en": "Rooms"}, "setari": [{"id": "cu_titlu", "tip": "checkbox", "implicit": true, "eticheta": {"ro": "Titlul secțiunii", "en": "Section title"}}]}

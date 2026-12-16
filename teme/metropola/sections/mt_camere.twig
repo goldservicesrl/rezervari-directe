@@ -1,0 +1,17 @@
+{#- Camerele proprietății: carduri 4:5 cu poza, capacitatea și prețul „de la”. -#}
+{% if camere|length > 0 %}
+<section class="mt-sectiune mt-camere" aria-labelledby="{{ sectiune.id }}-t">
+<div class="mt-latime">
+<h2 id="{{ sectiune.id }}-t" class="{{ sectiune.setari.cu_titlu ? 'mt-titlu-sectiune' : 'mt-ascuns' }}">{{ t('proprietate.camere') }}</h2>
+<ul class="mt-carduri">
+{% for c in camere %}
+<li class="mt-card"><a class="mt-card-legatura" href="{{ c.url }}">
+<span class="mt-card-poza">{% if c.poza_principala %}{{ img(c.poza_principala, [480, 960], false, '(min-width: 64rem) 25vw, (min-width: 40rem) 50vw, 100vw') }}{% endif %}</span>
+<span class="mt-card-nume"{% if c.titlu_limba != site.limba %} lang="{{ c.titlu_limba }}"{% endif %}>{{ c.titlu }}</span>
+<span class="mt-card-meta"><span class="mt-card-loc">{% if c.oaspeti_max %}{% include "partials/numar.twig" with {n: c.oaspeti_max, cheie: 'camera.oaspeti'} %}{% endif %}</span>{% if c.pret_de_la %}<span class="mt-card-pret">{{ t('orase.de_la', {pret: c.pret_de_la.suma|lei}) }}</span>{% endif %}</span>
+</a></li>
+{% endfor %}
+</ul>
+</div>
+</section>
+{% endif %}

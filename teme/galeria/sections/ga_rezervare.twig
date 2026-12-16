@@ -1,0 +1,8 @@
+{#- Rezervarea directă: bara nucleului între două linii negre, cu orele de check-in și check-out. -#}
+{% set ore = proprietate.ore %}
+<section id="cauta" class="ga-cautare" aria-label="{{ t('cautare.eticheta') }}">
+<div class="ga-latime">
+<div class="ga-cautare-rand">{{ cazo.bara_rezervare() }}</div>
+{% if ore.checkin_de_la or ore.plecare_pana_la %}<p class="ga-ore ga-gri">{% if ore.checkin_de_la %}<span>{{ t('ore.checkin', {ora: ore.checkin_de_la}) }}</span>{% endif %}{% if ore.plecare_pana_la %}<span>{{ t('ore.checkout', {ora: ore.plecare_pana_la}) }}</span>{% endif %}</p>{% endif %}
+</div>
+</section>

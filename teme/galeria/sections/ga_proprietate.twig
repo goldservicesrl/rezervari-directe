@@ -1,0 +1,23 @@
+{#- Pagina unei proprietăți: numele mare, orașul (legătură spre lista lui), descrierea din EasyCheck (primul paragraf, restul la „Citiți toată descrierea”) și poza principală 4:5. -#}
+{% set poza = proprietate.poze|first %}
+{% set loc = proprietate.adresa.localitate ?? '' %}
+{% set oras_url = null %}
+{% for o in orase %}{% if o.nume == loc %}{% set oras_url = o.url %}{% endif %}{% endfor %}
+<section class="ga-prop" aria-labelledby="{{ sectiune.id }}-t">
+<div class="ga-latime ga-prop-grila">
+<div class="ga-prop-text">
+{% if orase|length > 0 %}<nav class="ga-firimituri" aria-label="{{ t('firimituri.eticheta') }}"><ol><li><a href="{{ site.url_baza }}#proprietati">{{ t('lista.titlu') }}</a></li>{% if oras_url %}<li><a href="{{ oras_url }}">{{ loc }}</a></li>{% endif %}</ol></nav>{% endif %}
+<h1 id="{{ sectiune.id }}-t" class="ga-prop-titlu">{{ proprietate.nume }}</h1>
+{% if loc %}<p class="ga-prop-loc ga-gri">{% if proprietate.adresa.strada %}{{ proprietate.adresa.strada }}, {% endif %}{{ loc }}</p>{% endif %}
+{% set paragrafe = proprietate.descriere ? (proprietate.descriere_paragrafe ?? [proprietate.descriere]) : [] %}
+{% if paragrafe|length > 0 %}<div class="ga-descriere"{% if proprietate.descriere_limba != site.limba %} lang="{{ proprietate.descriere_limba }}"{% endif %}>
+{% if proprietate.descriere_titlu ?? '' %}<p class="ga-descriere-titlu">{{ proprietate.descriere_titlu }}</p>{% endif %}
+<p>{{ paragrafe|first }}</p>
+{% if paragrafe|length > 1 %}<details class="ga-descriere-rest"><summary><span class="ga-descriere-toata">{{ t('descriere.toata') }}</span><span class="ga-descriere-putin">{{ t('descriere.mai_putin') }}</span></summary>
+{% for x in paragrafe|slice(1) %}<p>{{ x }}</p>{% endfor %}
+</details>{% endif %}
+</div>{% endif %}
+</div>
+{% if poza %}<figure class="ga-prop-poza">{{ img(poza, [480, 960, 1440], true, '(min-width: 48rem) 38vw, 100vw') }}</figure>{% endif %}
+</div>
+</section>

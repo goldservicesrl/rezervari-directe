@@ -14,6 +14,8 @@ defined('CAZO') or exit;
  * Totalul la „Prețul din EasyCheck”: doar GET /total, fără al doilea algoritm local.
  * Cererile pleacă în paralel (curl_multi, cel mult 8 deodată); ținerea minte și bugetul le face fațada Total.
  *
+ * Codul promoțional (`Sejur::$cod`) pleacă în `cod`; un 422 `cod_invalid` devine rezultatul `cod_invalid`, cu motivul.
+ *
  * fiecare cerere declară ce intră în total pe lângă nopți (`include_taxe`, `include_taxa_locala`, alegerea gazdei
  * din panoul site-ului); rezultatul ține alegerea trimisă (`include`), pe care comanda o repetă la POST /cereri și
  * POST /rezervari, ca totalul verificat de EasyCheck să fie cel afișat.
@@ -37,7 +39,7 @@ final class TotalEasyCheck
     /**
      * @param array<int|string, Sejur> $sejururi
      * @return array<int|string, array> fiecare: {stare: ok, total, moneda, componente, camere, avans, include?} | {stare: restrictie,
-     *   restrictie, index} | {stare: indisponibil, motiv}
+     *   restrictie, index} | {stare: cod_invalid, motiv} | {stare: indisponibil, motiv}
      */
     public function cere(array $sejururi): array
     {
@@ -74,6 +76,11 @@ final class TotalEasyCheck
                 // EasyCheck 7.550.339: cu taxa inclusă în preț, taxa ar acoperi tot prețul nopților pentru oaspeții ceruți.
                 return ['stare' => 'restrictie', 'restrictie' => ['motiv' => 'taxa_peste_pret'], 'index' => 0];
             }
+            if ($r->cod === 'cod_invalid') {
+                // Codul promoțional nu se aplică: motivul (`detalii.motiv`) se arată lângă câmpul codului.
+                $d = $r->detalii();
+                return ['stare' => 'cod_invalid', 'motiv' => is_string($d['motiv'] ?? null) ? $d['motiv'] : 'inexistent'] + (is_int($d['nopti_minim'] ?? null) ? ['nopti_minim' => $d['nopti_minim']] : []);
+            }
             if ($r->cod === 'restrictie') {
                 $d = $r->detalii();
                 $index = is_int($d['index'] ?? null) ? $d['index'] : 0;
@@ -95,6 +102,12 @@ final class TotalEasyCheck
         // e atunci cazarea fără taxă, iar site-ul arată taxa ca rând „din care”, neadunat.
         if (($j['include']['taxa_locala_inclusa'] ?? null) === true) {
             $comp['taxa_inclusa'] = true;
+        }
+        // Codul promoțional aplicat: `componente.nopti` e deja cazarea după reducere, deci suma componentelor
+        // rămâne totalul, iar reducerea e un rând informativ, păstrat și pe comandă.
+        if (is_array($j['reducere'] ?? null) && is_int($j['reducere']['suma'] ?? null) && $j['reducere']['suma'] > 0) {
+            $comp['reducere'] = ['nume' => mb_substr((string) ($j['reducere']['nume'] ?? ''), 0, 60), 'suma' => $j['reducere']['suma'], 'sursa' => (string) ($j['reducere']['sursa'] ?? 'cod')]
+                + (is_int($j['reducere']['nopti_fara_reducere'] ?? null) ? ['nopti_fara_reducere' => $j['reducere']['nopti_fara_reducere']] : []);
         }
         return [
             'stare' => 'ok',

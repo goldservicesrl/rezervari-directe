@@ -167,6 +167,20 @@
   .pg-card-mesaj { margin: 0 0 0.625rem; max-width: 22rem; }
   .pg-card-alege { min-width: 10rem; }
   .pg-cautare-vecine, .pg-cautare-ocupate { padding-left: 1.25rem; line-height: 1.9; }
+  /* Mai multe chei EasyCheck: filtrul pe oraș și cardul unei proprietăți (lista de pe pagina de început și lista pe oraș). */
+  .pg-filtru-lista { list-style: none; padding: 0; margin: 1.25rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .pg-filtru-oras { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.375rem 0.875rem; border: 1px solid var(--pg-culoare-linie); border-radius: var(--pg-raza); text-decoration: none; }
+  .pg-filtru-oras--activ { border-color: var(--pg-culoare-accent); font-weight: 700; }
+  .pg-filtru-numar { font-size: 0.8125rem; }
+  .pg-proprietati-lista { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); align-items: stretch; }
+  .pg-card--proprietate { display: flex; flex-direction: column; gap: 0.75rem; }
+  .pg-card-cap--proprietate { flex-direction: column; align-items: stretch; margin-bottom: 0; }
+  .pg-card-poza--proprietate { width: 100%; }
+  .pg-card-poza--proprietate img { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+  .pg-card-oras { margin: 0.125rem 0 0; font-size: 0.9375rem; }
+  .pg-card-descriere { margin: 0.5rem 0 0; font-size: 0.9375rem; }
+  .pg-card-fapte { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; font-size: 0.9375rem; }
+  .pg-card--proprietate .pg-card-alege { margin-top: auto; align-self: flex-start; }
   @media (max-width: 40rem) {
     .pg-card { padding: 1rem; }
     .pg-card-plan { grid-template-columns: minmax(0, 1fr); }
@@ -222,7 +236,7 @@
   .pg-stare-rezumat { margin-top: 1.5rem; max-width: 40rem; }
   .pg-comanda-mesaj { font-weight: 700; padding: 0.75rem 1rem; border-left: 4px solid var(--pg-culoare-accent); }
   .pg-comanda-buton { width: 100%; }
-  .pg-comanda-tarif { margin-top: 1rem; display: grid; gap: 0.75rem; }
+  .pg-comanda-tarif, .pg-comanda-cod { margin-top: 1rem; display: grid; gap: 0.75rem; }
   .pg-cod-formular { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; margin-bottom: 0.75rem; }
   .pg-stare-linkuri { padding-left: 1.25rem; }
   .pg-stare-linkuri a, .pg-rmea a { display: inline-flex; min-height: 44px; align-items: center; }
@@ -315,8 +329,17 @@ body { display: block !important; visibility: visible !important; opacity: 1 !im
 [data-pg] .pg-alternative > li { display: block !important; }
 /* Contactul e chiar elementul cu data-pg: regula de mai sus (descendenții) nu-l atinge, iar fără ea liniile se lipeau. */
 [data-pg="contact"].pg-contact { display: flex !important; }
-[data-pg] :is(.pg-calendar-luni, .pg-legal-rand, .pg-oferte, .pg-plan, .pg-card-plan, .pg-cautare-lista, .pg-comanda-grila, .pg-rezumat-comanda, .pg-comanda-formular, .pg-bifa, .pg-comanda-tarif, .pg-card-plan-text, .pg-card-plan-pret, .pg-metode-lista, .pg-comanda-metode, .pg-comanda-metoda, .pg-transfer-date, .pg-transfer-rand) { display: grid !important; }
+[data-pg] :is(.pg-calendar-luni, .pg-legal-rand, .pg-oferte, .pg-plan, .pg-card-plan, .pg-cautare-lista, .pg-comanda-grila, .pg-rezumat-comanda, .pg-comanda-formular, .pg-bifa, .pg-comanda-tarif, .pg-comanda-cod, .pg-card-plan-text, .pg-card-plan-pret, .pg-metode-lista, .pg-comanda-metode, .pg-comanda-metoda, .pg-transfer-date, .pg-transfer-rand) { display: grid !important; }
 [data-pg] :is(.pg-card-cap, .pg-transfer-rand dd) { display: flex !important; }
+[data-pg] .pg-card-cap--proprietate { flex-direction: column !important; align-items: stretch !important; }
+[data-pg] .pg-filtru-lista { display: flex !important; }
+[data-pg] .pg-filtru-lista > li { display: block !important; }
+[data-pg] .pg-card-fapte { display: grid !important; }
+[data-pg] .pg-card-fapte > li { display: block !important; }
+[data-pg] .pg-proprietati-lista { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)) !important; }
+[data-pg] ul > li.pg-card--proprietate { display: flex !important; flex-direction: column !important; }
+[data-pg] a.pg-filtru-oras { display: inline-flex !important; text-decoration: none !important; }
+[data-pg] .pg-card-oras, [data-pg] .pg-card-descriere { color: var(--pg-culoare-text-sters, inherit) !important; }
 /* Subsolul: datele firmei curg pe un rând, despărțite prin „·”; în zona de jos a nucleului, la care
    selectorii temei nu ajung, blocurile au 13 px (12 px la datele firmei), culoarea ștearsă a textului (contrast de cel
    puțin 4,5:1, calculat în Jetoane::textSters) și fundalul zonei. Blocul legal e o grilă întinsă peste cea a zonei
@@ -398,3 +421,25 @@ body { display: block !important; visibility: visible !important; opacity: 1 !im
 
 /* Galeria pozelor: poza deschizibilă; fereastra are foaia ei (galerie.css), adusă la primul clic. */
 .pg-poza-deschide { cursor: zoom-in; display: block; }
+
+/* Bannerul de consimțământ GA4: în afara straturilor, ca stilul temei să nu-l strice. Fix jos, peste conținut; pe telefon
+   cele două butoane stau pe același rând, la fel de mari, iar bara de rezervare lipicioasă urcă deasupra lui (ga4.js pune
+   înălțimea bannerului în --pg-ga4-inaltime). Fără bară colorată în margine și fără butoane rotunde. */
+.pg-ga4 { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483647; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 1.5rem;
+  padding: 0.875rem 1rem calc(0.875rem + env(safe-area-inset-bottom, 0px)); background-color: var(--pg-culoare-fundal, #fff); color: var(--pg-culoare-text, #1a1a1a);
+  border-top: 2px solid var(--pg-culoare-accent, #1a1a1a); font-family: var(--pg-font-text, system-ui, sans-serif); font-size: 0.9375rem; line-height: 1.45; box-shadow: 0 -4px 16px rgb(0 0 0 / 10%); }
+.pg-ga4[hidden] { display: none; }
+.pg-ga4-text { margin: 0; max-width: 46rem; }
+.pg-ga4-text a { color: inherit; text-decoration: underline; }
+.pg-ga4-butoane { display: flex; gap: 0.75rem; flex: 0 0 auto; }
+.pg-ga4-buton { min-height: 44px; min-width: 7rem; padding: 0.5rem 1.25rem; font: inherit; font-weight: 700; cursor: pointer; border: 2px solid var(--pg-culoare-accent, #1a1a1a); border-radius: min(var(--pg-raza, 6px), 8px);
+  background-color: var(--pg-culoare-fundal, #fff); color: var(--pg-culoare-text, #1a1a1a); }
+.pg-ga4-buton:hover { background-color: var(--pg-culoare-suprafata, #f4f4f4); }
+.pg-ga4 :focus-visible { outline: 3px solid var(--pg-culoare-accent, #1a1a1a); outline-offset: 2px; }
+@media (max-width: 40rem) {
+  .pg-ga4 { gap: 0.625rem; padding-top: 0.75rem; font-size: 0.875rem; }
+  .pg-ga4-butoane { width: 100%; }
+  .pg-ga4-buton { flex: 1 1 0; min-width: 0; }
+  [data-pg] .pg-bara-lipicios:not([hidden]) { bottom: calc(0.75rem + var(--pg-ga4-inaltime, 0px)) !important; }
+}
+@media (prefers-reduced-motion: no-preference) { .pg-ga4-buton { transition: background-color 0.15s ease; } }

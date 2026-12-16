@@ -1,0 +1,18 @@
+{#- Camerele proprietății ca fotografii 4:5: titlul, capacitatea și prețul „de la” al nucleului. -#}
+{% if camere|length > 0 %}
+<section id="camere" class="co-sectiune" aria-labelledby="{{ sectiune.id }}-t">
+<div class="co-latime">
+<header class="co-cap"><h2 id="{{ sectiune.id }}-t" class="co-eticheta-sectiune">{{ t('camere.titlu') }}</h2></header>
+<ul class="co-grila co-grila--camere">
+{% for c in camere %}
+<li><a class="co-card" href="{{ c.url }}">
+<span class="co-card-foto">{% if c.poza_principala %}{{ img(c.poza_principala, [480, 960], false, '(min-width: 48rem) 30vw, 100vw') }}{% endif %}</span>
+<span class="co-card-titlu"{% if c.titlu_limba != site.limba %} lang="{{ c.titlu_limba }}"{% endif %}>{{ c.titlu }}</span>
+{% if c.descriere %}<span class="co-card-descriere">{{ c.descriere|scurtat(120) }}</span>{% endif %}
+<span class="co-card-jos"><span>{% if c.oaspeti_max %}{% include "partials/numar.twig" with {n: c.oaspeti_max, cheie: 'camere.oaspeti'} %}{% endif %}</span>{% if c.pret_de_la %}<span>{{ t('pret.de_la') }} <strong class="co-pret">{{ c.pret_de_la.suma|lei }}</strong> {{ t('pret.noapte') }}</span>{% endif %}</span>
+</a></li>
+{% endfor %}
+</ul>
+</div>
+</section>
+{% endif %}

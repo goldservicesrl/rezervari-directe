@@ -1,0 +1,15 @@
+<section class="mt-sectiune mt-fisa" aria-labelledby="{{ sectiune.id }}-t">
+<div class="mt-latime mt-fisa-interior">
+<h2 id="{{ sectiune.id }}-t" class="mt-titlu-sectiune">{{ t('fisa.titlu') }}</h2>
+{% if camera.descriere %}<p class="mt-fisa-text">{{ camera.descriere|nl2br }}</p>{% endif %}
+<dl class="mt-fisa-date">
+{% if camera.oaspeti_max %}<div><dt>{{ t('fisa.oaspeti') }}</dt><dd>{% include "partials/numar.twig" with {n: camera.oaspeti_max, cheie: 'camera.oaspeti'} %}</dd></div>{% endif %}
+{% if camera.unitati > 1 %}<div><dt>{{ t('fisa.unitati') }}</dt><dd>{{ camera.unitati }}</dd></div>{% endif %}
+{% if camera.fisa.pat %}<div><dt>{{ t('fisa.pat') }}</dt><dd>{{ camera.fisa.pat }}</dd></div>{% endif %}
+{% if camera.fisa.baie %}<div><dt>{{ t('fisa.baie') }}</dt><dd>{{ camera.fisa.baie }}</dd></div>{% endif %}
+{% if camera.fisa.suprafata_mp %}<div><dt>{{ t('fisa.suprafata') }}</dt><dd>{{ t('fisa.mp', {n: camera.fisa.suprafata_mp}) }}</dd></div>{% endif %}
+{% if camera.fisa.vedere %}<div><dt>{{ t('fisa.vedere') }}</dt><dd>{{ camera.fisa.vedere }}</dd></div>{% endif %}
+</dl>
+{% if camera.dotari %}<h3 class="mt-fisa-dotari-titlu">{{ t('fisa.dotari') }}</h3><ul class="mt-dotari">{% for d in camera.dotari %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+</div>
+</section>

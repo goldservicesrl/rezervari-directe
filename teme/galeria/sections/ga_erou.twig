@@ -1,0 +1,11 @@
+{#- Pagina de început a site-ului cu mai multe proprietăți: titlul mare (setarea „titlu”, implicit numele site-ului; pe lista unui oraș, numele orașului) și lista orașelor, cu numărul proprietăților. -#}
+{% set oras = pagina.oras ?? null %}
+{% set titlu = oras ? t('oras.titlu', {oras: oras.nume}) : (sectiune.setari.titlu|trim != '' ? sectiune.setari.titlu : site.nume) %}
+<section class="ga-erou" aria-labelledby="{{ sectiune.id }}-t">
+<div class="ga-latime ga-erou-grila">
+<h1 id="{{ sectiune.id }}-t" class="ga-erou-titlu">{{ titlu }}</h1>
+{% if orase|length > 0 %}<nav class="ga-erou-orase" aria-label="{{ t('orase.titlu') }}">
+<ul>{% for o in orase %}<li><a href="{{ o.url }}"{% if oras and oras.slug == o.slug %} aria-current="page"{% endif %}><span class="ga-erou-oras">{{ o.nume }}</span><span class="ga-gri">{% include "partials/numar.twig" with {n: o.numar, cheie: 'orase.proprietati'} %}</span></a></li>{% endfor %}</ul>
+</nav>{% endif %}
+</div>
+</section>

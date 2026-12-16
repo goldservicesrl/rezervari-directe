@@ -67,7 +67,7 @@ final class RaportPlati
     public function activa(): bool
     {
         $s = $this->app->stareSite();
-        return $s->pornit() && $this->app->secrete()->citeste('ec_cheie') !== null && $this->app->ecLicenta()->stare()['valida'] && $s->functie('plati');
+        return $s->pornit() && $this->app->cheieSalvata() !== null && $this->app->ecLicenta()->stare()['valida'] && $s->functie('plati');
     }
 
     /** Sarcina cronului (`ec:plati`): scanarea registrului, apoi rapoartele scadente. Întoarce rezumatul pentru panou. */
@@ -339,11 +339,11 @@ final class RaportPlati
     {
         $b = $this->app->baza();
         $id = (int) $x['id'];
-        $c = $this->app->comenzi()->dupaId((int) $x['comanda_id']);
+        $c = $this->app->comenzi()->dupaId((int) $x['comanda_id']);   // aduce și proprietatea comenzii
         if ($c === null) {
             return $this->opreste($x, 'comanda_lipsa', null);
         }
-        if ($this->app->ecConectare()->comandaStraina($c, $this->app->secrete()->citeste('ec_cheie'))) {
+        if ($this->app->ecConectare()->comandaStraina($c, $this->app->cheieSalvata())) {
             // rezervarea e a altei chei, nelegate de cea de acum; EasyCheck ar răspunde 403 rezervare_straina.
             return $this->opreste($x, 'alta_cheie', null);
         }

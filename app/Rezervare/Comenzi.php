@@ -25,7 +25,11 @@ final class Comenzi
 
     private Cutie $pii;
 
-    public function __construct(private Baza $baza, private Ceas $ceas, Chei $chei, private IndexOrb $indexOrb, private LinkOaspete $link)
+    /**
+     * @param ?\Closure(array): void $laIncarcare cheamă la fiecare comandă încărcată: restul lucrului privește proprietatea ei
+     *        (o comandă = o proprietate): oglinda, clientul și cheia EasyCheck ale comenzii
+     */
+    public function __construct(private Baza $baza, private Ceas $ceas, Chei $chei, private IndexOrb $indexOrb, private LinkOaspete $link, private ?\Closure $laIncarcare = null)
     {
         $this->pii = new Cutie($chei->subcheie('pii'));
     }
@@ -41,7 +45,7 @@ final class Comenzi
 
     /**
      * Creează comanda în starea `noua`, cu jurnalul ei și acordul. $d:
-     *   fel, limba, proba, sosire, plecare, camere (lista spre API), plan, sursa_pret, total, componente, camere_parti,
+     *   fel, limba, proba, sosire, plecare, camere (lista spre API), plan, cod (promoțional, opțional), sursa_pret, total, componente, camere_parti,
      *   avans_procent, suma_acum, rest_la_sosire, anulare_zile, anulare_limita, avans, nerambursabil (regula de reținere
      *   din ziua rezervării), oaspete {nume, email, telefon, tara},
      *   nota, marketing (bool), ip24, acord {termeni_versiune, termeni_hash, confidentialitate_versiune, text_buton,
@@ -79,6 +83,8 @@ final class Comenzi
                         'taxa_incasare' => $d['taxa_incasare'] ?? null,
                         // prefixul cheii EasyCheck a comenzii (schimbarea datelor verifică legătura cheii de acum).
                         'cheie_prefix' => $d['cheie_prefix'] ?? null,
+                        // proprietatea comenzii (id-ul din EasyCheck); null la o comandă făcută fără cheie.
+                        'proprietate' => $d['proprietate'] ?? null,
                         'suma_acum' => $d['suma_acum'] ?? 0,
                         'rest_la_sosire' => $d['rest_la_sosire'] ?? $d['total'],
                         'anulare_zile' => $d['anulare_zile'] ?? null,
@@ -165,6 +171,11 @@ final class Comenzi
         if (in_array($d['taxa_locala_incasare'] ?? null, ['online', 'la_sosire'], true)) {
             $corp['taxa_locala_incasare'] = $d['taxa_locala_incasare'];
         }
+        // Codul promoțional scris de oaspete (doar la „Prețul din EasyCheck”): înghețat pe comandă, pleacă la POST /rezervari și
+        // POST /cereri; totalul din corp e cel cu reducerea, verificat de EasyCheck.
+        if (is_string($d['cod'] ?? null) && $d['cod'] !== '') {
+            $corp['cod'] = $d['cod'];
+        }
         // acordul pleacă și cu cererea cash (`POST /cereri` îl primește din EasyCheck 7.550.152).
         if (is_array($d['oferte'] ?? null)) {
             $corp['oferte'] = $d['oferte'];
@@ -182,7 +193,21 @@ final class Comenzi
 
     public function dupaId(int $id): ?array
     {
-        return $this->baza->rand('SELECT * FROM {comenzi} WHERE id = ?', [$id]);
+        return $this->incarcata($this->baza->rand('SELECT * FROM {comenzi} WHERE id = ?', [$id]));
+    }
+
+    /** Restul lucrului privește proprietatea comenzii date (rânduri citite în bloc, fără dupaId). */
+    public function intra(array $c): void
+    {
+        $this->incarcata($c);
+    }
+
+    private function incarcata(?array $c): ?array
+    {
+        if ($c !== null && $this->laIncarcare !== null) {
+            ($this->laIncarcare)($c);
+        }
+        return $c;
     }
 
     public function dupaRef(string $ref): ?array
@@ -190,7 +215,7 @@ final class Comenzi
         if (!preg_match('~^PG-[' . self::ALFABET . ']{6}$~', $ref)) {
             return null;
         }
-        return $this->baza->rand('SELECT * FROM {comenzi} WHERE ref = ?', [$ref]);
+        return $this->incarcata($this->baza->rand('SELECT * FROM {comenzi} WHERE ref = ?', [$ref]));
     }
 
     public function dupaToken(string $token): ?array
@@ -200,7 +225,7 @@ final class Comenzi
         }
         $r = $this->baza->rand('SELECT * FROM {comenzi} WHERE token_oaspete_hash = ?', [LinkOaspete::hash($token)]);
         // Comparația în timp constant, pe lângă căutarea după amprentă.
-        return $r !== null && hash_equals((string) $r['token_oaspete_hash'], LinkOaspete::hash($token)) ? $r : null;
+        return $this->incarcata($r !== null && hash_equals((string) $r['token_oaspete_hash'], LinkOaspete::hash($token)) ? $r : null);
     }
 
     public function token(array $c): string
@@ -221,6 +246,13 @@ final class Comenzi
     public function nota(array $c): string
     {
         return $c['nota'] !== null && $c['nota'] !== '' ? $this->pii->decripteaza((string) $c['nota']) : '';
+    }
+
+    /** Codul promoțional înghețat pe comandă (din corpul trimis), sau null. */
+    public function codPromo(array $c): ?string
+    {
+        $j = json_decode($this->corpEcDin($c), true);
+        return is_array($j) && is_string($j['cod'] ?? null) && $j['cod'] !== '' ? $j['cod'] : null;
     }
 
     public function corpEcDin(array $c): string

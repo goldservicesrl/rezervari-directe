@@ -1,0 +1,17 @@
+{#- Pagina unei proprietăți (la un site cu mai multe proprietăți) sau pagina de început a unui site cu una: numele, localitatea, cel mai mic preț, fotografia mare și căutarea. -#}
+{% set ieftina = null %}
+{% for c in camere %}{% if c.pret_de_la and (ieftina is null or c.pret_de_la.suma < ieftina) %}{% set ieftina = c.pret_de_la.suma %}{% endif %}{% endfor %}
+<section class="co-erou co-erou--proprietate" aria-labelledby="{{ sectiune.id }}-t">
+<div class="co-latime co-erou-grila">
+<div class="co-erou-text">
+{% if proprietati|length > 1 %}<p class="co-firimituri"><a href="{{ site.url_baza }}">{{ t('prop.toate') }}</a></p>{% endif %}
+{% if proprietate.adresa.localitate %}<p class="co-eticheta">{{ proprietate.adresa.localitate }}</p>{% endif %}
+<h1 id="{{ sectiune.id }}-t" class="co-erou-titlu co-erou-titlu--proprietate">{{ proprietate.nume }}</h1>
+{% if ieftina %}<p class="co-prop-pret">{{ t('pret.de_la') }} <strong>{{ ieftina|lei }}</strong> {{ t('pret.noapte') }}</p>{% endif %}
+</div>
+<div class="co-erou-poza">{% if proprietate.poze|length > 0 %}{{ img(proprietate.poze|first, [960, 1440, 2048], true, '(min-width: 48rem) 40vw, 100vw') }}{% endif %}</div>
+</div>
+<div id="cauta" class="co-latime co-cauta-loc">
+<div class="co-cauta pg-pe-suprafata">{{ cazo.bara_rezervare() }}</div>
+</div>
+</section>

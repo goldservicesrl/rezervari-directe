@@ -39,6 +39,7 @@ final class ApiIntern
         if ($luna < substr($azi, 0, 7) || $luna > gmdate('Y-m', strtotime($azi . ' 00:00:00 UTC') + 365 * 86400)) {
             return Raspuns::json(['eroare' => 'luna'], 400);
         }
+        self::proprietateaCamerei($app, $camera);
         $m = $app->modelVedere($limba);
         if ($m->cameraDupaId($camera) === null) {
             return Raspuns::json(['eroare' => 'camera'], 404);
@@ -51,6 +52,14 @@ final class ApiIntern
         return $r;
     }
 
+    /** Mai multe chei: răspunsul vine din oglinda proprietății camerei cerute. */
+    private static function proprietateaCamerei(Aplicatie $app, string $camera): void
+    {
+        if ($app->proprietati()->numar() >= 2 && ($scop = $app->proprietati()->scopCamera($camera)) !== null) {
+            $app->seteazaScop($scop);
+        }
+    }
+
     public static function pret(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
     {
         $limba = in_array($c->query['limba'] ?? null, $app->config()->limbi(), true) ? (string) $c->query['limba'] : $limba;
@@ -58,6 +67,7 @@ final class ApiIntern
         if ($s === null) {
             return Raspuns::json(['eroare' => 'parametri'], 400);
         }
+        self::proprietateaCamerei($app, (string) ($s->camere[0]['camera'] ?? ''));
         $m = $app->modelVedere($limba);
         foreach ($s->camere as $x) {
             if ($m->cameraDupaId($x['camera']) === null) {

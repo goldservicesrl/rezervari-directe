@@ -1,0 +1,20 @@
+{%- set sg = site.sigla ?? null -%}
+{#- Pe un site cu mai multe proprietăți, meniul începe cu ancorele listei de pe prima pagină; Acasă dispare (sigla duce acolo). -#}
+<header class="ca-antet">
+<div class="ca-latime ca-antet-interior">
+<a class="ca-sigla{% if sg %} ca-sigla--imagine{% endif %}" href="{{ site.url_baza }}">{% if sg %}<img class="pg-sigla-img" src="{{ sg.url }}" alt="{{ sg.cu_nume ? '' : site.nume }}" width="{{ sg.latime }}" height="{{ sg.inaltime }}">{% if sg.cu_nume %}<span>{{ site.nume }}</span>{% endif %}{% else %}{{ site.nume }}{% endif %}</a>
+<nav class="ca-meniu" aria-label="{{ t('meniu.principal') }}">
+<ul>
+{% if orase|length > 0 %}
+<li><a href="{{ site.url_baza }}#orase">{{ t('ca.orase') }}</a></li>
+<li><a href="{{ site.url_baza }}#proprietati">{{ t('ca.proprietati') }}</a></li>
+{% for m in meniu.principal|slice(1) %}<li><a href="{{ m.url }}"{% if m.activ %} aria-current="page"{% endif %}>{{ m.titlu }}</a></li>{% endfor %}
+{% else %}
+{% for m in meniu.principal %}<li><a href="{{ m.url }}"{% if m.activ %} aria-current="page"{% endif %}>{{ m.titlu }}</a></li>{% endfor %}
+{% endif %}
+</ul>
+</nav>
+{% if site.limbi|length > 1 %}<nav class="ca-limbi" aria-label="{{ t('meniu.limba') }}"><ul>{% for l in site.limbi %}<li><a href="{{ l.url }}" hreflang="{{ l.cod }}" lang="{{ l.cod }}" title="{{ l.nume }}"{% if l.activa %} aria-current="true"{% endif %}>{{ l.cod|upper }}</a></li>{% endfor %}</ul></nav>{% endif %}
+<a class="ca-cta" href="{% if pagina.tip == 'proprietati' or pagina.tip == 'acasa' %}#cauta{% elseif pagina.tip == 'camera' %}#rezervare{% else %}{{ site.url_baza }}#cauta{% endif %}">{{ t('antet.rezervati') }}</a>
+</div>
+</header>

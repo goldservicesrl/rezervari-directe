@@ -1,0 +1,10 @@
+{#- Calendarul disponibilității pe două săptămâni (de luni): zilele vin din model (`disponibilitate`). Pentru cititoarele de ecran, fiecare zi are starea ei în text. -#}
+{% if p.disponibilitate %}
+<div class="ca-cal" role="group" aria-label="{{ t('ca.calendar') }}">
+<ol class="ca-cal-antet" aria-hidden="true">{% for i in 1..7 %}<li>{{ t('ca.zi.' ~ i) }}</li>{% endfor %}</ol>
+<ol class="ca-cal-zile">
+{% for z in p.disponibilitate %}<li class="ca-zi ca-zi--{{ z.stare }}"><span aria-hidden="true">{{ z.numar }}</span><span class="ca-ascuns">{{ z.numar }}, {{ t(z.stare == 'libera' ? 'ca.disponibil' : (z.stare == 'ocupata' ? 'ca.ocupat' : (z.stare == 'aleasa' ? 'ca.aleasa' : 'ca.trecuta'))) }}</span></li>
+{% endfor %}
+</ol>
+</div>
+{% endif %}

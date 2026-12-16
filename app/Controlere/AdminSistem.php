@@ -44,11 +44,14 @@ final class AdminSistem
 {
     public const MESAJE = ['salvat' => 'admin.salvat', 'copie' => 'admin.sistem.copie_facuta', 'restaurata' => 'admin.sistem.copie_restaurata', 'stearsa' => 'admin.sistem.copie_stearsa',
         'cheie' => 'admin.conexiuni.cheie_salvata', 'cheie_legata' => 'admin.conexiuni.cheie_legata', 'cheie_nelegata' => 'admin.conexiuni.cheie_nelegata', 'revenit' => 'admin.conexiuni.revenit', 'anunturi' => 'admin.conexiuni.anunturi_ok', 'anunturi_neprimite' => 'admin.conexiuni.anunturi_neprimite',
-        'sincronizat' => 'admin.conexiuni.sincronizat', 'proba' => 'admin.emailuri.proba_trimisa', 'reluate' => 'admin.emailuri.reluate',
+        'sincronizat' => 'admin.conexiuni.sincronizat', 'cheie_adaugata' => 'admin.conexiuni.cheie_adaugata', 'proprietate_salvata' => 'admin.conexiuni.proprietate_salvata', 'cheie_scoasa' => 'admin.conexiuni.cheie_scoasa', 'proba' => 'admin.emailuri.proba_trimisa', 'reluate' => 'admin.emailuri.reluate',
         'smtp' => 'admin.emailuri.smtp_salvat', 'smtp_sters' => 'admin.emailuri.smtp_sters', 'expeditor' => 'admin.emailuri.expeditor_salvat'];
     public const ERORI = ['reauth' => 'admin.reauth.eroare', 'confirmare' => 'admin.sistem.eroare_confirmare', 'copia_lipsa' => 'admin.sistem.eroare_copie',
         'copia_noua' => 'admin.sistem.eroare_copie_noua', 'copia_forma' => 'admin.sistem.eroare_copie', 'copia_citire' => 'admin.sistem.eroare_copie',
-        'cheie_forma' => 'admin.conexiuni.eroare_forma', 'cheie_refuzata' => 'admin.conexiuni.eroare_refuzata', 'retea' => 'admin.conexiuni.eroare_retea', 'rotire' => 'admin.conexiuni.eroare_rotire',
+        'cheie_forma' => 'admin.conexiuni.eroare_forma', 'cheie_refuzata' => 'admin.conexiuni.eroare_refuzata', 'retea' => 'admin.conexiuni.eroare_retea', 'rotire' => 'admin.conexiuni.eroare_rotire', 'alta_firma' => 'admin.conexiuni.eroare_alta_firma', 'firma_necunoscuta' => 'admin.conexiuni.eroare_firma_necunoscuta',
+        'camere_comune' => 'admin.conexiuni.eroare_camere_comune', 'ultima' => 'admin.conexiuni.eroare_ultima', 'alta_proprietate' => 'admin.conexiuni.eroare_alta_proprietate', 'proprietate' => 'admin.conexiuni.eroare_proprietate',
+        'expeditor_adresa' => 'admin.conexiuni.eroare_expeditor_adresa', 'tema_mai_multe' => 'admin.conexiuni.eroare_tema_mai_multe', 'fara_tema_mai_multe' => 'admin.conexiuni.eroare_fara_tema_mai_multe',
+        'tema_una' => 'admin.conexiuni.eroare_tema_una', 'fara_tema_una' => 'admin.conexiuni.eroare_fara_tema_mai_multe',
         'smtp' => 'admin.emailuri.eroare_smtp', 'dkim' => 'admin.emailuri.eroare_dkim', 'expeditor' => 'admin.emailuri.eroare_expeditor', 'camera' => 'admin.continut.eroare'];
 
     // ---- Starea site-ului ----
@@ -365,6 +368,8 @@ final class AdminSistem
         $l = (string) $u['limba_panou'];
         $t = $app->traducator($l, 'admin');
         $r = Raspuns::html('');
+        // Mai multe chei: detaliile de mai jos sunt ale proprietății alese (`?proprietate=<id>`), implicit prima.
+        $aleasa = self::proprietateAleasa($app, $c);
         // trecerea dintr-un mod în altul își are mesajele ei (AdminLocal::legatura).
         $d = AdminPanou::date($app, $c, $r, $u, $jeton, 'conexiuni', self::MESAJE + array_intersect_key(AdminLocal::MESAJE, array_flip(['spre_ec', 'camere_mapate', 'retrimise'])),
             self::ERORI + array_intersect_key(AdminLocal::ERORI, array_flip(['mod', 'cheie', 'citire'])));
@@ -378,7 +383,7 @@ final class AdminSistem
         $cheie = $app->ecLicenta()->cheie();
         $stare = $app->ecLicenta()->stare();
         // Modul de probă e o informație, anunțurile care întârzie o avertizare, restul (cheia respinsă, contul suspendat) erori.
-        $adresa = $app->url()->absolut('/easycheck-anunt');
+        $adresa = $app->adresaAnunt($app->scop());
         $alerte = [];
         $anunturiDeReparat = false;
         foreach ($stare['alerte'] as $k) {
@@ -413,22 +418,84 @@ final class AdminSistem
         } else {
             $d['la_zi'] = ['clasa' => 'pa-ok', 'text' => $t->t('admin.conexiuni.la_zi', ['cand' => Format::moment($verificat, $l)])];
         }
-        $rot = $app->setari()->get('ec.rotire');
+        $rot = $app->setariProprietate()->get('ec.rotire');
         $d['rotire'] = self::cheieAnterioara($app) !== null ? $t->t('admin.conexiuni.rotire', ['pana' => Format::moment(gmdate('Y-m-d H:i:s', (int) $rot['la'] + 86400), $l)]) : null;
+        $d['proprietati'] = $app->modLocal() ? [] : self::listaProprietati($app, $t, $l, $aleasa);
+        $d['proprietate_aleasa'] = $aleasa;
+        $d['tema_la_adaugare'] = self::temaDeAcord($app, $app->proprietati()->numar() + 1, $l);
+        $d['tema_la_scoatere'] = $app->proprietati()->numar() === 2 ? self::temaDeAcord($app, 1, $l) : null;
         $d += ['cheie' => $cheie, 'stare' => $stare, 'alerte' => $alerte, 'resurse' => $resurse, 'anunturi_de_reparat' => $anunturiDeReparat,
-            'ultimele4' => $app->secrete()->ultimele4Din('ec_cheie'),
+            'ultimele4' => $app->secrete()->ultimele4Din(\Cazo\Securitate\Secrete::nume('ec_cheie', $app->scop())),
             'url' => ['baza' => $app->url()->cale('/admin/conexiuni/'), 'metode' => $app->url()->cale('/admin/metode-plata')]];
         return AdminPanou::pagina($app, $u, 'conexiuni', $d, $r);
+    }
+
+    /**
+     * Tema pe care o cere un site cu $chei chei, pentru casetele de acord din formulare: numele ei și felul; null când tema activă se potrivește
+     * sau nu există una potrivită (legarea dă atunci eroarea ei).
+     * @return array{nume:string, fel:string}|null
+     */
+    private static function temaDeAcord(Aplicatie $app, int $chei, string $limba): ?array
+    {
+        if ($app->modLocal() || $app->proprietati()->numar() < 1) {
+            return null;
+        }
+        try {
+            $t = $app->ecChei()->temaDeSchimbat($chei);
+        } catch (\DomainException) {
+            return null;
+        }
+        return $t === null ? null : ['nume' => $t->nume($limba), 'fel' => str_replace('-', '_', $app->felTemaNecesar($chei))];
     }
 
     /** Cheia anterioară, cât ține suprapunerea rotirii (24 de ore); după, null (și secretul se șterge la curățenie). */
     public static function cheieAnterioara(Aplicatie $app): ?string
     {
-        $rot = $app->setari()->get('ec.rotire');
+        $rot = $app->setariProprietate()->get('ec.rotire');
         if (!is_array($rot) || !is_int($rot['la'] ?? null) || $app->ceas()->acum() - $rot['la'] > 86400) {
             return null;
         }
-        return $app->secrete()->citeste('ec_cheie_anterioara');
+        return $app->secrete()->citeste(\Cazo\Securitate\Secrete::nume('ec_cheie_anterioara', $app->scop()));
+    }
+
+    /** Proprietatea al cărei detaliu se arată (din `proprietate`, id-ul din EasyCheck); își pune scopul pe cerere. Null fără rânduri. */
+    private static function proprietateAleasa(Aplicatie $app, Cerere $c): ?string
+    {
+        $id = (string) ($c->param('proprietate') ?? $c->camp('proprietate') ?? '');
+        $r = preg_match('~^prop_[0-9a-f]{16}$~', $id) ? $app->proprietati()->dupaId($id) : null;
+        if ($r !== null) {
+            $app->seteazaScop((string) $r['scop']);
+        }
+        $curenta = $app->proprietati()->dupaScop($app->scop());
+        return $curenta !== null ? (string) $curenta['id'] : null;
+    }
+
+    /**
+     * Cheile site-ului, pentru panou: proprietatea, orașul (din EasyCheck și cel scris de gazdă), starea, modul, ultimele 4
+     * caractere ale cheii, expeditorul și telefonul ei.
+     * @return list<array>
+     */
+    private static function listaProprietati(Aplicatie $app, \Cazo\I18n\Traducator $t, string $l, ?string $aleasa): array
+    {
+        $rez = [];
+        foreach ($app->proprietati()->toate() as $r) {
+            $scop = (string) $r['scop'];
+            $info = $app->inProprietate($scop, static function () use ($app): array {
+                $s = $app->ecLicenta()->stare();
+                return ['stare' => $s, 'ultimele4' => $app->secrete()->ultimele4Din(\Cazo\Securitate\Secrete::nume('ec_cheie', $app->scop()))];
+            });
+            $st = $info['stare'];
+            $cod = !$st['configurata'] ? 'necunoscuta' : (in_array('conexiuni.ec.cheie_invalida', $st['alerte'], true) ? 'invalida' : (in_array('conexiuni.ec.cont_inactiv', $st['alerte'], true) ? 'inactiva'
+                : ($st['scop'] === 'citire' ? 'citire' : 'activa')));
+            $rez[] = [
+                'id' => (string) $r['id'], 'nume' => (string) $r['nume'], 'oras' => (string) $r['oras'], 'oras_ec' => (string) $r['oras_ec'], 'oras_panou' => (string) ($r['oras_panou'] ?? ''),
+                'expeditor' => (string) ($r['expeditor_email'] ?? ''), 'telefon' => (string) ($r['telefon'] ?? ''), 'ultimele4' => $info['ultimele4'],
+                'mod' => (string) ($st['mod'] ?? 'live'), 'stare' => $cod, 'stare_text' => $t->t('admin.conexiuni.stare.' . $cod), 'aleasa' => $aleasa === (string) $r['id'],
+                'url_detalii' => $app->url()->cale('/admin/conexiuni') . '?proprietate=' . $r['id'] . '#pa-detalii-cheie',
+                'url_pagina' => \Cazo\Controlere\Proprietati::url($app, $r, $l === 'en' ? 'en' : 'ro'),
+            ];
+        }
+        return $rez;
     }
 
     public static function conexiuniActiune(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
@@ -438,7 +505,9 @@ final class AdminSistem
             return AdminPanou::inapoi($app);
         }
         [$u, $jeton] = $s;
-        $inapoi = static fn (array $q): Raspuns => AdminPanou::inapoi($app, '/admin/conexiuni', $q);
+        // Mai multe chei: acțiunile merg pe proprietatea aleasă în formular (`proprietate`), implicit prima.
+        $aleasa = self::proprietateAleasa($app, $c);
+        $inapoi = static fn (array $q): Raspuns => AdminPanou::inapoi($app, '/admin/conexiuni', $q + ($aleasa !== null && $app->proprietati()->numar() > 1 && !isset($q['proprietate']) ? ['proprietate' => $aleasa] : []));
         $a = (string) $p['actiune'];
         // fără cheie EasyCheck, cheia se leagă doar prin trecerea pe EasyCheck (AdminLocal::legatura).
         if ($app->modLocal() && $a !== 'sincronizeaza') {
@@ -453,26 +522,30 @@ final class AdminSistem
                 if (!\Cazo\EasyCheck\Conectare::formaCheii($nou)) {
                     return $inapoi(['eroare' => 'cheie_forma']);
                 }
-                // Rotirea (M6b): cheia de acum rămâne 24 de ore ca cheie anterioară, ca gazda să poată reveni la ea, iar
-                // anunțurile semnate cu secretul vechi se primesc tot 24 de ore (Anunturi::secreteAcceptate).
-                $veche = $app->secrete()->citeste('ec_cheie');
-                $rez = $app->ecConectare()->legaCheia($nou);
-                if ($veche !== null && !hash_equals($veche, $nou)) {
-                    $app->secrete()->pune('ec_cheie_anterioara', $veche);
-                    $app->setari()->pune('ec.rotire', ['la' => $app->ceas()->acum()], (int) $u['id']);
-                }
-                $app->auditDetalii(['mod' => (string) ($rez['mod'] ?? ''), 'scop' => (string) ($rez['scop'] ?? ''), 'rotire' => $veche !== null, 'legatura' => (string) ($rez['legatura'] ?? '')]);
-                // Anunțurile și sincronizarea după răspuns: pagina se întoarce imediat.
-                $app->dupaRaspuns(static function () use ($app): void {
-                    try {
-                        $app->ecConectare()->inregistreazaAnunturile();
-                    } catch (\Throwable) {
-                    }
-                    // declarația site-ului pe cheia nouă (după adresa anunțurilor, de care ține legătura spre panou).
-                    $app->stareSite()->declara();
-                    $app->ecConectare()->sincronizeazaTot($app->ecSincronizare(), 30.0);
+                // Cheia unei proprietăți noi se adaugă (aceeași firmă); a uneia legate o înlocuiește. La înlocuire (rotirea,
+                // M6b), cheia de acum rămâne 24 de ore ca anterioară, ca gazda să poată reveni la ea, iar anunțurile semnate cu
+                // secretul vechi se primesc tot 24 de ore (Anunturi::secreteAcceptate).
+                $leg = $app->ecChei()->leaga($nou, (int) $u['id'], $c->camp('accepta_tema') === '1');
+                $rez = $leg['rezumat'];
+                $app->seteazaScop($leg['scop']);
+                $app->auditDetalii(['mod' => (string) ($rez['mod'] ?? ''), 'scop' => (string) ($rez['scop'] ?? ''), 'rotire' => (bool) ($rez['rotire'] ?? false), 'legatura' => (string) ($rez['legatura'] ?? ''), 'actiune' => $leg['actiune']]);
+                // Anunțurile și sincronizarea după răspuns: pagina se întoarce imediat, cu cheia noii proprietăți.
+                $scopNou = $leg['scop'];
+                $app->dupaRaspuns(static function () use ($app, $scopNou): void {
+                    $app->inProprietate($scopNou, static function () use ($app): void {
+                        try {
+                            $app->ecConectare()->inregistreazaAnunturile();
+                        } catch (\Throwable) {
+                        }
+                        // declarația site-ului pe cheia nouă (după adresa anunțurilor, de care ține legătura spre panou).
+                        $app->stareSite()->declara();
+                        $app->ecConectare()->sincronizeazaTot($app->ecSincronizare(), 30.0);
+                    });
                 });
                 $app->modPlata()->evalueaza();
+                if ($leg['actiune'] === 'adaugata') {
+                    return $inapoi(['mesaj' => 'cheie_adaugata', 'proprietate' => (string) ($app->proprietati()->dupaScop($scopNou)['id'] ?? '')]);
+                }
                 // cheia făcută cu „Înlocuiește” din cea de acum păstrează mutările rezervărilor existente; o cheie
                 // oarecare se acceptă, iar gazda află cum o face legată.
                 // mesajul numește cheia înlocuită sau cheia de înlocuit (prefixul ei).
@@ -492,13 +565,13 @@ final class AdminSistem
                 if ($veche === null) {
                     return $inapoi(['eroare' => 'rotire']);
                 }
-                $curenta = $app->secrete()->citeste('ec_cheie');
+                $curenta = $app->cheieSalvata();
                 $app->ecConectare()->legaCheia($veche);
                 if ($curenta !== null) {
-                    $app->secrete()->pune('ec_cheie_anterioara', $curenta);
+                    $app->secrete()->pune(\Cazo\Securitate\Secrete::nume('ec_cheie_anterioara', $app->scop()), $curenta);
                 }
                 // Fereastra de 24 de ore curge de la prima rotire: revenirea nu o prelungește.
-                $app->setari()->pune('ec.rotire', ['la' => (int) $app->setari()->get('ec.rotire')['la'], 'revenire' => true], (int) $u['id']);
+                $app->setariProprietate()->pune('ec.rotire', ['la' => (int) $app->setariProprietate()->get('ec.rotire')['la'], 'revenire' => true], (int) $u['id']);
                 $app->dupaRaspuns(static function () use ($app): void {
                     try {
                         $app->ecConectare()->inregistreazaAnunturile();
@@ -510,6 +583,37 @@ final class AdminSistem
                 });
                 $app->modPlata()->evalueaza();
                 return $inapoi(['mesaj' => 'revenit']);
+            }
+            if ($a === 'proprietate') {
+                // orașul arătat pe site, expeditorul și telefonul e-mailurilor proprietății; goale = cele din EasyCheck sau generale.
+                $r = $aleasa !== null ? $app->proprietati()->dupaId($aleasa) : null;
+                if ($r === null) {
+                    return $inapoi(['eroare' => 'proprietate']);
+                }
+                $expeditor = trim((string) ($c->camp('expeditor_email') ?? ''));
+                if ($expeditor !== '' && filter_var($expeditor, FILTER_VALIDATE_EMAIL) === false) {
+                    return $inapoi(['eroare' => 'expeditor_adresa']);
+                }
+                $app->proprietati()->seteazaDinPanou((string) $r['id'], (string) ($c->camp('oras') ?? ''), $expeditor, (string) ($c->camp('telefon') ?? ''));
+                $app->ecOglinda()->schimbaContinutul();
+                $app->auditDetalii(['proprietate' => (string) $r['id']]);
+                return $inapoi(['mesaj' => 'proprietate_salvata']);
+            }
+            if ($a === 'scoate') {
+                if (!AdminPanou::reautentificat($app, $c, $u, $jeton)) {
+                    return $inapoi(['eroare' => 'reauth']);
+                }
+                $id = (string) ($c->camp('proprietate') ?? '');
+                try {
+                    $ok = $app->ecChei()->scoate($id, (int) $u['id'], $c->camp('accepta_tema') === '1');
+                } catch (\DomainException $e) {
+                    return $inapoi(['eroare' => isset(self::ERORI[$e->getMessage()]) ? $e->getMessage() : 'ultima']);
+                }
+                if (!$ok) {
+                    return $inapoi(['eroare' => 'proprietate']);
+                }
+                $app->auditDetalii(['proprietate' => $id]);
+                return AdminPanou::inapoi($app, '/admin/conexiuni', ['mesaj' => 'cheie_scoasa']);
             }
             if ($a === 'anunturi') {
                 $rez = $app->ecConectare()->inregistreazaAnunturile();
@@ -523,10 +627,15 @@ final class AdminSistem
                 $app->auditDetalii(['erori' => implode(',', array_keys($rez['erori']))]);
                 return $inapoi(['mesaj' => 'sincronizat']);
             }
+        } catch (\DomainException $e) {
+            // `alta_firma`, `firma_necunoscuta`, `camere_comune`.
+            return $inapoi(['eroare' => isset(self::ERORI[$e->getMessage()]) ? $e->getMessage() : 'cheie_refuzata']);
+        } catch (\LogicException $e) {
+            return $inapoi(['eroare' => in_array($e->getMessage(), ['alta_proprietate', 'cheie_forma'], true) ? $e->getMessage() : 'cheie_refuzata']);
         } catch (EroareApi $e) {
             $app->auditDetalii(['cod' => (string) ($e->cod ?? 'http_' . $e->raspuns->status)]);
             return $inapoi(['eroare' => 'cheie_refuzata']);
-        } catch (EroareTransport | \UnexpectedValueException) {
+        } catch (EroareTransport | \UnexpectedValueException | \OverflowException) {
             // Un corp de neînțeles (GET /eu fără JSON, PUT /webhook fără secret): ca o problemă de rețea, ca instalatorul.
             return $inapoi(['eroare' => 'retea']);
         }

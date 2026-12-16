@@ -1,0 +1,12 @@
+{#- Descrierea proprietății, întreagă: titlul de pe primul rând (când există) și paragrafele. -#}
+{% if proprietate.descriere %}
+<section class="co-sectiune co-despre" aria-labelledby="{{ sectiune.id }}-t">
+<div class="co-latime co-despre-grila">
+<h2 id="{{ sectiune.id }}-t" class="co-eticheta-sectiune">{{ t('despre.titlu') }}</h2>
+<div class="co-text"{% if proprietate.descriere_limba != site.limba %} lang="{{ proprietate.descriere_limba }}"{% endif %}>
+{% if proprietate.descriere_titlu %}<p class="co-text-titlu">{{ proprietate.descriere_titlu }}</p>{% endif %}
+{% if proprietate.descriere_paragrafe|length > 0 %}{% for par in proprietate.descriere_paragrafe %}<p>{{ par }}</p>{% endfor %}{% else %}<p>{{ proprietate.descriere|nl2br }}</p>{% endif %}
+</div>
+</div>
+</section>
+{% endif %}

@@ -487,7 +487,7 @@ final class Trecere
         if (!$app->modLocal()) {
             throw new \LogicException('Site-ul e deja legat de EasyCheck.');
         }
-        $cheie = $cheie !== null && trim($cheie) !== '' ? trim($cheie) : $app->secrete()->citeste('ec_cheie');
+        $cheie = $cheie !== null && trim($cheie) !== '' ? trim($cheie) : $app->cheieSalvata();
         if ($cheie === null) {
             throw new \InvalidArgumentException('Cheia EasyCheck lipsește.');
         }
@@ -660,7 +660,7 @@ final class Trecere
             return (int) $t['incercari'] + 1 >= self::INCERCARI ? $pune('esuata', 'retea') : $pune('de_trimis', 'retea');
         }
         $j = $r->json() ?? [];
-        $prefix = Conectare::prefix($this->app->secrete()->citeste('ec_cheie'));
+        $prefix = Conectare::prefix($this->app->cheieSalvata());
         if ($cale === '/cereri') {
             $cer = is_string($j['id'] ?? null) ? $j['id'] : null;
             if ($cer === null) {
@@ -696,7 +696,7 @@ final class Trecere
             $stare = (string) ($j['stare'] ?? '');
             if ($stare === 'acceptata' && is_string($j['rezervare'] ?? null)) {
                 $this->app->baza()->executa('UPDATE {comenzi} SET ec_rezervare = ?, cheie_prefix = ? WHERE id = ?',
-                    [$j['rezervare'], Conectare::prefix($this->app->secrete()->citeste('ec_cheie')), $t['comanda_id']]);
+                    [$j['rezervare'], Conectare::prefix($this->app->cheieSalvata()), $t['comanda_id']]);
                 $this->app->baza()->executa("UPDATE {local_trecere} SET stare = 'trimisa', ec_id = ?, actualizat_la = ? WHERE comanda_id = ?", [$j['rezervare'], $this->app->ceas()->moment(), $t['comanda_id']]);
                 $n++;
             } elseif (in_array($stare, ['refuzata', 'expirata'], true)) {

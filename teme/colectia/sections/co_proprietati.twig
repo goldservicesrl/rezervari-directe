@@ -1,0 +1,35 @@
+{#- Proprietățile ca fotografii 4:5, cu filtrul pe oraș (legături spre listele orașelor) și, după o căutare cu date, eticheta „Disponibilă” sau „Ocupată”. -#}
+<section id="proprietati" class="co-sectiune" aria-labelledby="{{ sectiune.id }}-t">
+<div class="co-latime">
+<header class="co-cap co-cap--filtru">
+<h2 id="{{ sectiune.id }}-t" class="co-eticheta-sectiune">{{ t('proprietati.titlu') }}</h2>
+{% if orase|length > 1 %}
+<nav class="co-filtru" aria-label="{{ t('proprietati.filtru') }}">
+<ul>
+<li><a href="{{ site.url_baza }}"{% if not pagina.oras %} aria-current="page"{% endif %}>{{ t('proprietati.toate') }}</a></li>
+{% for o in orase %}<li><a href="{{ o.url }}"{% if pagina.oras and pagina.oras.slug == o.slug %} aria-current="page"{% endif %}>{{ o.nume }}</a></li>{% endfor %}
+</ul>
+</nav>
+{% endif %}
+</header>
+{% if proprietati|length > 0 %}
+<ul class="co-grila co-grila--proprietati">
+{% set cautat = pagina.cautat ?? false %}
+{% for p in proprietati %}
+{% if not pagina.oras or p.oras_slug == pagina.oras.slug %}
+{% set liber = false %}{% for d in pagina.disponibile %}{% if d.id == p.id %}{% set liber = true %}{% endif %}{% endfor %}
+<li><a class="co-card" href="{{ p.url }}">
+<span class="co-card-foto">{% if p.poza_mare %}{{ img(p.poza_mare, [480, 960], false, '(min-width: 48rem) 30vw, 100vw') }}{% endif %}{% if cautat %}<span class="co-disponibilitate{{ liber ? '' : ' co-disponibilitate--nu' }}">{{ t(liber ? 'disponibilitate.da' : 'disponibilitate.nu') }}</span>{% endif %}</span>
+{% if p.oras %}<span class="co-card-oras">{{ p.oras }}</span>{% endif %}
+<span class="co-card-titlu">{{ p.nume }}</span>
+{% if p.descriere %}<span class="co-card-descriere">{{ p.descriere }}</span>{% endif %}
+<span class="co-card-jos"><span>{{ p.unitati }}</span>{% if p.pret_suma %}<span>{{ t('pret.de_la') }} <strong class="co-pret">{{ p.pret_suma|lei }}</strong> {{ t('pret.noapte') }}</span>{% endif %}</span>
+</a></li>
+{% endif %}
+{% endfor %}
+</ul>
+{% else %}
+<p class="co-gol">{{ t('proprietati.nicio') }}</p>
+{% endif %}
+</div>
+</section>

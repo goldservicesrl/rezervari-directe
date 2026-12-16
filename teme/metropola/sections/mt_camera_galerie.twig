@@ -1,0 +1,8 @@
+{% if camera.poze|length > 1 %}
+<section class="mt-sectiune mt-galerie" aria-labelledby="{{ sectiune.id }}-t">
+<div class="mt-latime">
+<h2 id="{{ sectiune.id }}-t" class="mt-titlu-sectiune">{{ t('galerie.camera') }}</h2>
+<ul class="mt-galerie-grila">{% for p in camera.poze|slice(1, 14) %}<li>{{ img(p, [480, 960, 1440], false, '(min-width: 64rem) 25vw, (min-width: 40rem) 33vw, 50vw', true) }}</li>{% endfor %}</ul>
+</div>
+</section>
+{% endif %}

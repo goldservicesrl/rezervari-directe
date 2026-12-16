@@ -140,7 +140,7 @@ The dashboard (`https://your-domain.ro/admin/`) has four menus:
 - **Bookings and payments** („Rezervări și plăți”): **Bookings** („Rezervări”), a single list showing on each row what was paid, how, and what is left to pay on arrival, plus the online payments, the deposits and the monthly report for your accountant; **How guests pay** („Cum plătesc oaspeții”): the payment methods, the bank account, the Stripe key and what guests pay on the site; **Messages to guests** („Mesajele către oaspeți”).
 - **Settings** („Setări”): **EasyCheck connection** („Legătura cu EasyCheck”), with your business details, which come from EasyCheck; **Legal and guest data** („Legal și datele oaspeților”); **E-mail**; **Team** („Echipa”); **Maintenance** („Întreținere”): updates, backups, the log and the diagnostics for your hosting company.
 
-Settings you rarely need sit on their page, under **Advanced** („Avansat”): your own theme, the copy of the theme settings, the addresses of your old website, the DKIM selector (only when the signature is missing), the map service name, the maximum length of stay, the guest e-mail confirmation, the diagnostics and the automatic tasks table. **My account** („Contul meu”) is at the top right. The old page addresses (for example `/admin/poze`) lead to the new page.
+Settings you rarely need sit on their page, under **Advanced** („Avansat”): the copy of the theme settings, the addresses of your old website, the DKIM selector (only when the signature is missing), the map service name, the maximum length of stay, the guest e-mail confirmation, the diagnostics and the automatic tasks table. **My account** („Contul meu”) is at the top right. The old page addresses (for example `/admin/poze`) lead to the new page.
 
 ## 4. The link with EasyCheck
 
@@ -172,6 +172,25 @@ In EasyCheck you choose, for the key, where the price comes from:
 - **Local tax included in the EasyCheck price.** In the EasyCheck pricing guide, at the “Site” step, you can choose for the nightly price to already contain the local tax, only for bookings made on the site; the booking platforms keep getting the same prices as now. The tick starts off. With it on, the total on the site is the price of the nights, and guests see the tax on the information line “Of which local tax” („Din care taxa locală”). For example, at 249 lei a night for 2 guests, 60 lei for the third and a local tax of 12 lei per person per night, 2 nights for 2 adults and a child cost 618 lei, of which local tax 72 lei (with the tick off, 690 lei). In the dashboard, under **What the guest pays on the site**, a note says the tax is included in the EasyCheck prices, and under “Local tax” you only choose when you collect it: online, with the rest of the payment, or on arrival. The invoice and the local tax register in EasyCheck split the tax out of the price.
 - **“My site's price”** („Prețul de pe site-ul meu”): the site calculates the total, starting from the price grid in EasyCheck, plus the discounts you define in the site's dashboard (early booking, last minute, long stay). EasyCheck keeps the total exactly as it receives it. When you add a second discount, the dashboard asks you to choose whether the discounts add up or only the largest one applies.
 
+### The promo code
+
+The promo code works only on keys with the “EasyCheck price”. EasyCheck calculates the discount, and the site only passes on the code the guest typed.
+
+**Where you create the codes.** In EasyCheck, under **Website › The link with the site › Promo codes**, on each property. For a code you choose: the discount, as a percentage or as a fixed amount in lei, the period in which it can be booked, the period of the stay's nights, the minimum stay in nights, the maximum number of uses and the status (active or off).
+
+**How it looks on the site.** On the booking page, under the summary, the guest finds the field “Promo code (optional)” and the button “Apply code”. The code can be typed in upper or lower case. After it is applied:
+
+- the displayed price includes the discount, and the message “Code … is applied” appears next to the field;
+- under “What the total includes”, the row “Discount with code …” appears, with the amount taken off; the nights on the row above are already after the discount, so the discount row is informative and the rows still add up to the total;
+- the discount comes off the price of the nights, while additional fees and the local tax stay as before; a local tax calculated as a percentage uses the price of the nights after the discount;
+- the code stays on the order: the request or the booking goes to EasyCheck with the code and the reduced total. A use of the code is counted once, when the booking is written, and a cancelled booking frees the use.
+
+**When the code does not apply.** The reason appears next to the field, in a few words, and the price stays the one without the code: the code is unknown, off, not yet valid, expired, applies to other nights than the chosen ones, needs a longer stay or has reached its maximum number of uses. If a code stops between applying it and sending the booking, the page comes back with the reason next to the field and the price without the code. If it stops after the card payment, the site releases the amount held on the card, and the guest books again at the current price.
+
+**With “My site's price”** the field does not appear, and a code in the page address is set aside. The discounts of that source are the ones in the site's dashboard.
+
+Test keys apply and refuse codes in the same way, without using up any uses.
+
 ### The standalone site (without an EasyCheck key)
 
 The site also works on its own, without the EasyCheck API key. At step 4 the installer asks “Connect the site to EasyCheck?” („Legați site-ul de EasyCheck?”). With “I'll fill in the details here, on the site”, you fill in the property and the first room right there, and the rest in the dashboard:
@@ -188,6 +207,21 @@ Payments work as in EasyCheck mode: by card (Stripe), by bank transfer or on arr
 
 - *from EasyCheck to the standalone site*: the site keeps the rooms, photos, texts, company details and the upcoming bookings it received, all editable in the dashboard; the night and weekend prices are filled in from the base rate, and you check them and save each room. The nights booked in EasyCheck at that moment stay closed until you add the iCal calendar from EasyCheck;
 - *from the standalone site to EasyCheck*: the site switches to the data from EasyCheck and sends the upcoming bookings made on the site to EasyCheck, once. Those paid on arrival arrive there as requests, which you accept in EasyCheck. What it cannot send (for example a room with no match in EasyCheck, or a price calculated differently there) appears on the same page, with the reason; you add those directly in the EasyCheck calendar.
+
+### Several EasyCheck keys on one site
+
+A site can link several EasyCheck keys, one per property. The properties can be in different cities, and guests search and book from the same page.
+
+- **Linking.** In the dashboard, under **Settings › EasyCheck connection** („Setări › Legătura cu EasyCheck”), at “Add or change a key” („Adăugați sau schimbați o cheie”), paste the key from EasyCheck. The key of a new property is added to the site, and the key of a property already in the list replaces its old key. The property appears on the site after the first synchronisation, which starts right away. The site also registers each key's EasyCheck notification address by itself.
+- **The same company.** The keys must belong to the same company. The site compares the tax ID from EasyCheck: for another company, the dashboard says “The key belongs to another company” („Cheia e a altei firme”). When a property has no tax ID, fill in the company details in EasyCheck and try again. This way the site keeps a single Stripe account and a single seller in the legal details.
+- **Pages by city and by property.** Each property has its own page, at `/city/property`, even when it has a single apartment. The home page shows the list of properties, with a city filter, the `/city` page shows the properties of that city, and the search (with a “City” field) covers all the properties. The city comes from the address in EasyCheck. You change it in the dashboard, on the property, in the field “City shown on the site” („Orașul de pe site”); an empty field keeps the city from EasyCheck.
+- **Email and phone per property.** On each property in the list, fill in “Sender address” („Adresa expeditorului”) and “Contact phone” („Telefonul de contact”), then press “Save the property” („Salvați proprietatea”). The booking emails of that property go out from its address and carry its phone. Empty fields use the sender address from **Settings › E-mail** and the phone from EasyCheck.
+- **Public site only with all keys live.** With a single test key, the whole site stays in test mode: the “Test site” banner stays on the pages, and search engines ignore it. The site leaves test mode when all the keys are live.
+- **An order has one property.** A booking holds the rooms of one property; when rooms of different properties are mixed, the order is made for the property of the first room.
+- **The price source.** Each key has its own source (the section “The price source”), so the properties can be mixed: one with “EasyCheck price”, another with “My site's price”.
+- **Removing a key.** From the same page you remove a key from the site. The last key stays linked, because the site needs at least one.
+
+A site with several keys uses a theme for several properties (the section “Themes for one or for several properties”).
 
 ### The free cazo.ro subdomain
 
@@ -259,9 +293,18 @@ You set the deposit in EasyCheck, on the rate plan, as a percentage of the total
 - **between 1% and 99%**: under “How much to pay now” („Cât plătiți acum”), the guest chooses how much to pay now: the deposit (the rest on arrival), selected by default, or the full amount;
 - **0%**: the guest pays nothing when booking, and the booking goes out as a booking request with payment on arrival, which you accept in EasyCheck.
 
+### Payment with a night check
+
+With a card payment, the guest authorises the amount: the bank holds it on the card but does not collect it yet. The site then sends the booking to EasyCheck with the option “only if the nights are free”, and EasyCheck checks the nights at the very moment it writes the booking. No other booking can get in between the check and the write. There are two outcomes:
+
+- **The nights are free.** EasyCheck writes the booking, the site collects the held amount and confirms the order.
+- **The nights were taken in the meantime.** EasyCheck writes nothing, and the site releases the amount held on the card. The order moves to the state “Card hold released” („Suma rezervată pe card, eliberată”), and its reason, in the dashboard, is “Nights taken when the booking was written” („Nopți ocupate la scrierea rezervării”). On the order page the guest sees that the nights were taken in the meantime, that the amount was released before it was collected and that the money stayed in their account, with the button to the rooms still free for the same dates. The guest gets the same text by email. The site does not retry by itself: the guest picks other dates and books again. You receive no alert, because it is not an error, and no Stripe fee applies to an amount that was never collected.
+
+A payment collected on the spot (for example, captured from the Stripe Dashboard) no longer has this check: the booking goes to EasyCheck as before, and a night taken in the meantime leads to the overlap alert, which you sort out in EasyCheck.
+
 ### The Stripe fee
 
-The payment is collected immediately. If EasyCheck then refuses the booking (for example, the night was taken at that very moment), the site automatically refunds the full amount, and you bear the Stripe fee.
+With a card payment, the amount is first held on the card and collected only after EasyCheck confirms the booking. If EasyCheck refuses the booking before confirmation (for example, the night was taken at that very moment), the site releases the held amount, with no refund and no fee. The Stripe fee stays with you only for an amount that was already collected and that the site refunds.
 
 ### When online payment stops
 
@@ -312,9 +355,30 @@ The software comes with ready-made themes, each with its own style. In the dashb
 - see each theme with your data, including the checkout page and “My booking”;
 - customise the colours, fonts and sections, with a preview;
 - go back to an earlier version at any time;
-- upload a theme made by someone else; the dashboard checks it before activation.
+- upload a theme you received as an archive; the dashboard checks it before activation (see “Uploading a theme”).
 
 Whatever the theme, the price, the payment, the legal texts, the calendar and the booking form stay under the software's control: the theme arranges and colours them, but cannot change or hide them.
+
+### Uploading a theme
+
+Uploading is as simple as on any common website: download the archive, then upload it from the dashboard.
+
+1. Download the theme archive, a `.zip` file. Themes for several properties are on the Cazo release page on GitHub (github.com/goldservicesrl/rezervari-directe/releases), one `cazo-tema-<name>-<version>.zip` file each.
+2. Open **Appearance**. At the top, in the **Upload a theme** box, choose the file without unzipping it, then press **Upload and check**. No password is asked.
+3. The site checks every file. A theme that passes appears right under the box, in **Themes you uploaded**, with an **Activate** button. A rejected theme stays uninstalled, and the report shows each problem with its file and line.
+4. Press **Preview** to see the theme with your site data, then **Activate**. A theme for several properties can be previewed on a single-key site but is activated only when you link the second key.
+
+Deleting an uploaded theme still asks for its own confirmation.
+
+### Themes for one or for several properties
+
+Each theme is made for one property (“una”) or for several properties (“mai-multe”). The site applies the rule by itself: a site with a single EasyCheck key uses only “una” themes, and a site with two or more keys uses only “mai-multe” themes.
+
+- Under **Appearance**, the matching themes come first. The others appear lower down, under “Themes for another number of properties” („Teme pentru alt număr de proprietăți”), with an explanation. You can preview them at any time, but you activate them only when the number of keys matches.
+- **At the second key**, when the active theme is “una”, the dashboard asks for your consent in a single step, with the box “Activate the theme „…”, made for several properties”. With the box ticked, the key is added and the “mai-multe” theme is activated. Without the tick, the key is not added.
+- The “mai-multe” themes (Colecția, Metropola, Cartier and Galeria) are not part of the program archive. Download them from the Cazo release page on GitHub (github.com/goldservicesrl/rezervari-directe/releases), one `cazo-tema-<name>-<version>.zip` file per theme. Upload them under **Appearance**, in the **Upload a theme** box (see “Uploading a theme”); after validation they appear in the list of themes. On a site with a single key you can upload and preview them, but you activate them only at the second key.
+- When the second key is linked with no “mai-multe” theme uploaded, the dashboard tells you to download one from the release page and upload it in the **Upload a theme** box under **Appearance**. After the upload, add the key again with the activation box ticked.
+- **When you remove keys** until one is left, it works the other way round: tick the switch to an “una” theme, and the site moves to the default theme.
 
 ### Content
 
@@ -330,6 +394,17 @@ The texts are optional and short. Next to each one you see the rule: write about
 ### Languages
 
 The site is in Romanian and English: Romanian at the main address, English under `/en/`. The dashboard shows you which translations are still missing.
+
+### Statistics and conversions (Google Analytics 4)
+
+Google Analytics 4 is optional and off by default. Without it, the site sends nothing to Google and has no cookie banner.
+
+- **Where you enter the ID.** In the dashboard, under **Site › Google and languages** („Site › Google și limbi”), in the block “Visit statistics (Google Analytics 4)”, type the “Google Analytics 4 ID” and press “Save statistics”. The ID starts with `G-` and continues with capital letters and digits, for example `G-AB12CD34EF`; you find it in your Google Analytics account, in the web stream details. An empty field turns the measurement off, and the banner disappears from the site.
+- **The banner.** With the ID set, the visitor sees a small banner, with “Accept” and “Decline” equally visible. The choice is kept for 6 months and can be changed at any time from the “Cookies” link in the footer. The Google script loads only after “Accept”; until then nothing goes to Google.
+- **A single consent.** “Accept” covers the statistics and the measurement of Google ads, without ad personalisation. Personalisation stays off.
+- **The conversion.** A booking paid by card and confirmed by EasyCheck sends the “purchase” event once, with the EasyCheck booking code, the total value in lei and the currency RON. The event goes out only if the visitor accepted cookies and opened the order page within 7 days of the confirmation; reloading the page does not send it again. Payment-on-arrival requests, bank transfers and unfinished payments have no conversion.
+- **Google Ads.** Google Ads takes the conversion from Google Analytics 4 by importing conversions and attributes it to the campaign that brought the visitor.
+- **What changes on the site.** The privacy policy fills itself in with Google Analytics while the measurement is on. The public and booking pages allow the Google domains needed, and the dashboard explains what this rests on. The legal text stays yours; we recommend reading it with a lawyer.
 
 ### Legal details
 
@@ -377,7 +452,8 @@ Before payment, the site reads the total and the availability again. If the tota
 
 | Situation | What happens |
 |---|---|
-| The night was taken at the very moment of payment | the site automatically refunds the full amount and shows the guest the free rooms for the same dates |
+| The night was taken at the very moment of payment | the site releases the amount held on the card (with a payment collected on the spot, it refunds it in full) and shows the guest the free rooms for the same dates |
+| The promo code stopped after payment | the site releases the held amount, and the guest books again at the current price |
 | EasyCheck refuses the booking (price changed, minimum stay) | the site automatically refunds the full amount; if the price changed, the guest can continue with the new total |
 | EasyCheck does not respond | the site retries for 6 hours, then checks whether the booking arrived after all; if it did not, it refunds the amount and notifies the guest |
 | The outcome cannot be determined | the money stays untouched, the guest receives the message “We're checking the booking directly with your host” („Verificăm rezervarea direct cu gazda”), and after 24 hours you receive the alert and decide |
@@ -501,7 +577,7 @@ For the period that suits you, ask your accountant.
 
 ### Cookies
 
-By default, the site only uses strictly necessary cookies (the booking in progress and the dashboard), so it works without a banner. If you turn on Google Analytics (optional, off by default), the cookie banner appears, with “Decline” („Refuz”) as visible as “Accept”.
+By default, the site only uses strictly necessary cookies (the booking in progress and the dashboard), so it works without a banner. If you turn on Google Analytics (optional, off by default), the cookie banner appears, with “Decline” („Refuz”) as visible as “Accept”. The steps are in chapter 7, under “Statistics and conversions (Google Analytics 4)”.
 
 ### Guests' rights
 

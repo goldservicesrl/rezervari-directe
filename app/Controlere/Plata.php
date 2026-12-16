@@ -118,7 +118,9 @@ final class Plata
             $e = $rez['eveniment'];
             $app->dupaRaspuns(static function () use ($app, $e): void {
                 // Zăvorul comenzii ocupat sau o eroare: rândul rămâne neprocesat, iar cronul îl reia (reiaAnunturile).
-                if ($app->plataOnline()->dinAnunt($e)) {
+                // Taxa locală (15.12.2026): sesiunea are `metadata.taxa`, nu `metadata.comanda`; altfel, drumul rezervărilor.
+                $taxa = isset($e['data']['object']['metadata']['taxa']);
+                if ($taxa ? $app->taxaOnline()->dinAnunt($e) : $app->plataOnline()->dinAnunt($e)) {
                     $app->stripe()->procesat((string) $e['id']);
                 }
                 $app->emailuri()->trimite(5);

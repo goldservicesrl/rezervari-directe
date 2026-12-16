@@ -4,7 +4,7 @@
 {% if rezumat is defined %}<p class="pg-cautare-rezumat">{{ rezumat }}</p>{% endif %}
 <form class="pg-cautare-formular" method="get" action="{{ formular.actiune }}" role="search" aria-label="{{ t('cautare.formular') }}">
 {% for a in formular.ascunse %}<input type="hidden" name="{{ a.nume }}" value="{{ a.valoare }}">{% endfor %}
-<div class="pg-camp"><label for="pg-c-sosire">{{ t('bara.sosire') }}</label><input id="pg-c-sosire" name="sosire" type="date" value="{{ cerere.sosire ?? '' }}" required autocomplete="off"></div>
+{% if orase_select ?? null %}<div class="pg-camp"><label for="pg-c-oras">{{ t('cautare.oras') }}</label><select id="pg-c-oras" name="oras">{% for o in orase_select %}<option value="{{ o.slug }}"{% if o.ales %} selected{% endif %}>{{ o.nume }}</option>{% endfor %}</select></div>{% endif %}<div class="pg-camp"><label for="pg-c-sosire">{{ t('bara.sosire') }}</label><input id="pg-c-sosire" name="sosire" type="date" value="{{ cerere.sosire ?? '' }}" required autocomplete="off"></div>
 <div class="pg-camp"><label for="pg-c-plecare">{{ t('bara.plecare') }}</label><input id="pg-c-plecare" name="plecare" type="date" value="{{ cerere.plecare ?? '' }}" required autocomplete="off"></div>
 <div class="pg-camp pg-camp-mic"><label for="pg-c-adulti">{{ t('bara.adulti') }}</label><select id="pg-c-adulti" name="adulti">{% for n in adulti_optiuni %}<option value="{{ n }}"{% if n == (cerere.adulti ?? 2) %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
 <div class="pg-camp pg-camp-mic"><label for="pg-c-copii">{{ t('bara.copii') }}</label><select id="pg-c-copii" name="copii">{% for n in copii_optiuni %}<option value="{{ n }}"{% if n == (cerere.copii ?? 0) %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
@@ -32,6 +32,7 @@
 {% if r.poza ?? null %}<a class="pg-card-poza" href="{{ r.camera.url }}" tabindex="-1" aria-hidden="true"><img src="{{ r.poza.src }}" alt="" width="{{ r.poza.latime }}" height="{{ r.poza.inaltime }}" loading="lazy" decoding="async"></a>{% endif %}
 <div class="pg-card-nume">
 <h3 class="pg-card-titlu"><a href="{{ r.camera.url }}">{{ r.camera.titlu }}</a></h3>
+{% if r.proprietate ?? null %}<p class="pg-card-oras"><a href="{{ r.proprietate.url }}">{{ r.proprietate.nume }}</a>{% if r.proprietate.oras %}, {{ r.proprietate.oras }}{% endif %}</p>{% endif %}
 {% if r.camera.pret_de_la %}<p class="pg-card-de-la">{{ r.camera.pret_de_la.text }}</p>{% endif %}
 </div>
 </div>
@@ -64,6 +65,6 @@
 <p class="pg-cautare-mesaj">{{ t('cautare.ocupat') }}</p>
 {% if vecine %}<h2 class="pg-cautare-subtitlu">{{ t('cautare.vecine') }}</h2><ul class="pg-cautare-vecine">{% for v in vecine %}<li><a href="{{ v.url }}">{{ v.text }}</a></li>{% endfor %}</ul>{% endif %}
 {% endif %}
-{% if ocupate %}<h2 class="pg-cautare-subtitlu">{{ t('cautare.ocupate') }}</h2><ul class="pg-cautare-ocupate">{% for o in ocupate %}<li><a href="{{ o.url }}">{{ o.titlu }}</a></li>{% endfor %}</ul>{% endif %}
+{% if ocupate %}<h2 class="pg-cautare-subtitlu">{{ t('cautare.ocupate') }}</h2><ul class="pg-cautare-ocupate">{% for o in ocupate %}<li><a href="{{ o.url }}">{{ o.titlu }}</a>{% if o.proprietate ?? null %}, {{ o.proprietate }}{% endif %}</li>{% endfor %}</ul>{% endif %}
 {% endif %}
 </section>

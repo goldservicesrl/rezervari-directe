@@ -7,6 +7,7 @@
   "necesita": {"cazo": ">=1.0 <2.0", "model_vedere": "1"},
   "limbi": ["ro", "en"],
   "pentru": "apartament sau garsonieră în oraș, șederi scurte și lungi",
+  "proprietati": "una",
   "latime_rem": 54.25,
   "captura": "captura.webp",
   "componente": [],

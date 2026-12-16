@@ -64,6 +64,8 @@ final class Anunturi
         private Oglinda $oglinda,
         private Coada $coada,
         private Setari $setari,
+        /** Proprietatea (cheia) ale cărei anunțuri se primesc: secretele și rezumatul cheii sunt ale ei. */
+        private string $scop = '',
     ) {
     }
 
@@ -77,11 +79,11 @@ final class Anunturi
     public function secreteAcceptate(): array
     {
         $s = [];
-        $curent = $this->secrete->citeste('ec_whsec');
+        $curent = $this->secrete->citeste(Secrete::nume('ec_whsec', $this->scop));
         if ($curent !== null) {
             $s[] = $curent;
         }
-        $anterior = $this->secrete->citeste('ec_whsec_anterior');
+        $anterior = $this->secrete->citeste(Secrete::nume('ec_whsec_anterior', $this->scop));
         $rotit = $this->setari->get('ec.whsec_rotit_la');
         if ($anterior !== null && is_int($rotit) && $this->ceas->acum() - $rotit <= self::ROTIRE_SECUNDE) {
             $s[] = $anterior;
@@ -95,12 +97,12 @@ final class Anunturi
         if (!preg_match('~^whsec_[0-9A-Za-z]{16,128}$~', $secret)) {
             throw new \UnexpectedValueException('Secretul de semnare are o formă necunoscută.');
         }
-        $vechi = $this->secrete->citeste('ec_whsec');
+        $vechi = $this->secrete->citeste(Secrete::nume('ec_whsec', $this->scop));
         if ($vechi !== null && !hash_equals($vechi, $secret)) {
-            $this->secrete->pune('ec_whsec_anterior', $vechi);
+            $this->secrete->pune(Secrete::nume('ec_whsec_anterior', $this->scop), $vechi);
             $this->setari->pune('ec.whsec_rotit_la', $this->ceas->acum());
         }
-        $this->secrete->pune('ec_whsec', $secret);
+        $this->secrete->pune(Secrete::nume('ec_whsec', $this->scop), $secret);
     }
 
     /**
@@ -184,7 +186,8 @@ final class Anunturi
         $resurse = self::RESURSE[$tip] ?? ['disponibilitate', 'preturi', 'proprietate', 'camere'];
         if ($resurse !== []) {
             $this->oglinda->marcheazaInvechit($resurse);
-            $this->coada->pune(self::JOB, [], self::JOB);
+            // Jobul poartă proprietatea: citirea se face cu cheia ei (zece anunțuri ale aceleiași proprietăți fac tot un job).
+            $this->coada->pune(self::JOB, $this->scop === '' ? [] : ['scop' => $this->scop], self::JOB . ($this->scop === '' ? '' : ':' . $this->scop));
         }
         foreach ($this->observatori as $f) {
             $f($tip, $eveniment);

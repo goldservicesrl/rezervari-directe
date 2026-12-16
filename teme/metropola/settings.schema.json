@@ -1,0 +1,15 @@
+{
+  "setari": [
+    {"id": "culoare_fundal", "tip": "color", "implicit": "#f2f0eb"},
+    {"id": "culoare_text", "tip": "color", "implicit": "#111111"},
+    {"id": "culoare_accent", "tip": "color", "implicit": "#c23b25"},
+    {"id": "culoare_accent_contrast", "tip": "color", "implicit": "#ffffff"},
+    {"id": "culoare_linie", "tip": "color", "implicit": "#6b6a66"},
+    {"id": "culoare_suprafata", "tip": "color", "implicit": "#e6e3da"},
+    {"id": "font_titlu", "tip": "font", "implicit": "Archivo"},
+    {"id": "font_text", "tip": "font", "implicit": "Space Grotesk"},
+    {"id": "raza", "tip": "range", "min": 0, "max": 32, "implicit": 0},
+    {"id": "spatiu", "tip": "range", "min": 12, "max": 24, "implicit": 16},
+    {"id": "titlu_erou", "tip": "text", "implicit": "", "eticheta": {"ro": "Titlul de pe prima pagină", "en": "Home page title"}, "ajutor": {"ro": "Lăsați gol pentru numele site-ului.", "en": "Leave empty to use the site name."}}
+  ]
+}

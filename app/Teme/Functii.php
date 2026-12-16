@@ -149,6 +149,24 @@ final class Functii
         return $this->randeaza('contact', ($this->date)('contact', [])) . $this->randeaza('legal', ($this->date)('legal', []));
     }
 
+    /**
+     * Bannerul de consimțământ pentru Google Analytics 4 și scriptul lui: o singură dată, în zona nucleului, identic la toate
+     * temele; gol cât gazda nu a pornit măsurarea. HTML-ul e același pentru toți vizitatorii (cache-ul de pagini îl ține); alegerea
+     * și afișarea sunt ale scriptului `ga4.js`, după cookie-ul `pg_ga`.
+     */
+    public function consimtamant(): string
+    {
+        $id = $this->meta['ga4'] ?? null;
+        $modul = $this->activeNucleu['ga4.js'] ?? '';
+        if (!is_string($id) || $id === '' || $modul === '') {
+            return '';
+        }
+        $limba = (string) ($this->meta['limba'] ?? 'ro');
+        $ancora = \Cazo\Nucleu\Cai::ANCORE['cookie'][$limba] ?? \Cazo\Nucleu\Cai::ANCORE['cookie']['ro'];
+        return $this->randeaza('consimtamant', ['id' => $id, 'modul' => $modul, 'ancora' => $ancora,
+            'cookie_url' => \Cazo\Nucleu\Cai::legala($this->url, 'cookie', $limba), 'cookie' => \Cazo\Statistici\Ga4::COOKIE]);
+    }
+
     public function bara_rezervare(): string
     {
         $this->folosit('bara_rezervare');

@@ -1,0 +1,6 @@
+{#- Cardul unei camere: poza 4:5, capacitatea, numele, apoi capacitatea și prețul „de la”. -#}
+<article class="ga-card">
+{% if c.poza_principala %}<div class="ga-card-poza">{{ img(c.poza_principala, [480, 960], false, '(min-width: 48rem) 28vw, 100vw') }}</div>{% else %}<div class="ga-card-poza ga-card-poza--goala"></div>{% endif %}
+<h3 class="ga-card-nume"{% if c.titlu_limba != site.limba %} lang="{{ c.titlu_limba }}"{% endif %}><a href="{{ c.url }}">{{ c.titlu }}</a></h3>
+<p class="ga-card-rand"><span>{% include "partials/capacitate.twig" with {c: c} %}</span>{% if c.pret_de_la %}<span class="ga-card-pret">{{ t('card.de_la', {pret: c.pret_de_la.suma|lei}) }}</span>{% endif %}</p>
+</article>

@@ -23,7 +23,7 @@ require __DIR__ . '/lib/SchemaJson.php';
 require __DIR__ . '/lib/TransportTest.php';
 require __DIR__ . '/lib/FalsSmtp.php';
 // Dublurile EasyCheck și Stripe, cu testele care le folosesc, stau doar în depozitul de dezvoltare.
-foreach (['FalsEasyCheck', 'FalsSite', 'FalsPlati', 'FalsComenzi', 'DemoPrezentare', 'DemoComanda', 'FalsStripe'] as $dublura) {
+foreach (['FalsEasyCheck', 'FalsSite', 'FalsPlati', 'FalsComenzi', 'DemoPrezentare', 'DemoComanda', 'FalsStripe', 'MaiMulteChei'] as $dublura) {
     if (is_file(__DIR__ . '/lib/' . $dublura . '.php')) {
         require __DIR__ . '/lib/' . $dublura . '.php';
     }

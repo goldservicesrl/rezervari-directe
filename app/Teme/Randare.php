@@ -134,7 +134,7 @@ final class Randare
         // Înălțimea siglei gazdei stă în aceeași foaie, după variabile.
         $jetoane = $active->jetoane(Jetoane::css($setari, $tema->fonturi(), $tema->latime()) . $this->app->sigla()->css());
         $model = $this->app->modelVedere($limba);
-        $proba = $this->app->ecLicenta()->stare()['proba'];
+        $proba = $this->app->siteInProba();
         $componente = new Componente($this->app, $model, $t, $limba, $p['cerere'] ?? null, $p['ip24'] ?? '0.0.0.0/24');
         $componente->ocupateAcum = $p['ocupate'] ?? [];
         $meta = [
@@ -148,6 +148,8 @@ final class Randare
             'og_imagine' => $componente->imagineOg($p['poza_og'] ?? null),
             'og_locale' => $limba === 'ro' ? 'ro_RO' : 'en_US',
             'proba' => $proba,
+            // Google Analytics 4: ID-ul pornit de gazdă; bannerul și scriptul se pun din Functii::consimtamant.
+            'ga4' => $this->app->ga4()->id(),
             // Modul de pregătire: adresa paginii de publicare, doar pentru administratorul autentificat.
             'pregatire' => is_string($p['pregatire'] ?? null) ? $p['pregatire'] : null,
             // Alerta site publicat cu setări lipsă, tot doar pentru administratorul autentificat.
@@ -174,7 +176,9 @@ final class Randare
             'proprietate' => $model->proprietate(),
             'camere' => $model->camere(),
             'camera' => $p['model']['camera'] ?? null,
-            'pagina' => ['tip' => $p['pagina'], 'titlu' => $p['titlu'], 'sectiuni' => $sectiuni, 'corp' => $p['pagina'] === 'pagina' ? ($p['continut'] ?? '') : '', 'seo' => ['descriere' => $p['descriere'] ?? '']],
+            'pagina' => ['tip' => $p['pagina'], 'titlu' => $p['titlu'], 'sectiuni' => $sectiuni, 'corp' => $p['pagina'] === 'pagina' ? ($p['continut'] ?? '') : '', 'seo' => ['descriere' => $p['descriere'] ?? ''],
+                // Lista proprie a unei teme „mai-multe” (Controlere\Proprietati): orașul listei și proprietățile libere la datele din adresă.
+                'oras' => $p['model']['oras'] ?? null, 'disponibile' => $p['model']['disponibile'] ?? [], 'disponibile_rezumat' => $p['model']['rezumat'] ?? '', 'cautat' => $p['model']['cautat'] ?? false],
             'continut' => $model->continut(),
             'planuri' => $componente->planuri(),
             'setari' => $setari,
@@ -194,6 +198,10 @@ final class Randare
             'repere_atribuire' => $repere['atribuire'],
             // Notele de pe platforme.
             'recenzii' => $model->recenzii(),
+            // Mai multe chei EasyCheck: proprietățile site-ului și orașele lor (goale la o singură cheie); `proprietate` rămâne a paginii curente.
+            // Pe lista proprie a unei teme „mai-multe”, cardurile vin de la controler (filtrate pe oraș, cu `disponibilitate`).
+            'proprietati' => $p['model']['carduri'] ?? ($this->app->proprietati()->numar() >= 2 ? \Cazo\Controlere\Proprietati::carduri($this->app, $limba) : []),
+            'orase' => $this->app->proprietati()->numar() >= 2 ? \Cazo\Controlere\Proprietati::orase($this->app, $limba) : [],
         ];
         $html = MediuSandbox::randeaza($env, '@pagina/pagina', $context, $timp);
         if (strlen($html) > self::IESIRE_MAXIMA) {
@@ -467,7 +475,9 @@ final class Randare
             $corp .= $tema($interior);
         }
         // Zona de jos e reperul de subsol al paginii (<footer>); subsolurile decorative ale temelor sunt <div>.
-        $corp .= '<footer class="pg-nucleu pg-nucleu--jos" data-pg-nucleu="jos"><div class="pg-nucleu-latime">' . $f->zona('jos') . '</div></footer>';
+        $corp .= '<footer class="pg-nucleu pg-nucleu--jos" data-pg-nucleu="jos"><div class="pg-nucleu-latime">' . $f->zona('jos') . '</div></footer>'
+            // Bannerul de consimțământ GA4: în afara zonelor temei, doar cât gazda a pornit măsurarea.
+            . $f->consimtamant();
         // La o temă terță, zona nucleului are fontul de sistem al nucleului (un font terț poate desena glife goale).
         return substr($html, 0, $deschideri[0]['poz']) . '<body class="pg-corp' . ($terta ? ' pg-corp--terta' : '') . '">' . $corp . substr($html, $sfarsit);
     }

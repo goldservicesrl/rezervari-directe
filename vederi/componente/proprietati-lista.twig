@@ -1,0 +1,46 @@
+{#- Proprietățile unui site cu mai multe chei EasyCheck: lista de pe pagina de început și lista pe oraș (/<oraș>/), conținutul nucleului. -#}
+{#- `doar_formular`: tema are propriul șablon pentru lista proprietăților (templates/proprietati.json), deci nucleul dă doar formularul de căutare. -#}
+<section class="{{ doar_formular ? 'pg-proprietati pg-proprietati--formular' : 'pg-cautare pg-proprietati' }}" data-pg="proprietati"{% if doar_formular %} aria-label="{{ t('cautare.formular') }}"{% else %} aria-labelledby="pg-proprietati-titlu"{% endif %}>
+{% if not doar_formular %}<h1 id="pg-proprietati-titlu" class="pg-titlu-pagina">{{ titlu }}</h1>{% endif %}
+{% if orase and not doar_formular %}
+<nav class="pg-filtru-orase" aria-label="{{ t('proprietati.filtru') }}">
+<ul class="pg-filtru-lista">
+{% for o in orase %}<li><a class="pg-filtru-oras{% if o.activ %} pg-filtru-oras--activ{% endif %}" href="{{ o.url }}"{% if o.activ %} aria-current="page"{% endif %}>{{ o.nume }} <span class="pg-filtru-numar">{{ o.numar }}</span></a></li>
+{% endfor %}
+</ul>
+</nav>
+{% endif %}
+<form class="pg-cautare-formular" method="get" action="{{ formular.actiune }}" role="search" aria-label="{{ t('cautare.formular') }}">
+{% for a in formular.ascunse %}<input type="hidden" name="{{ a.nume }}" value="{{ a.valoare }}">{% endfor %}
+{% if orase_select %}<div class="pg-camp"><label for="pg-p-oras">{{ t('cautare.oras') }}</label><select id="pg-p-oras" name="oras">{% for o in orase_select %}<option value="{{ o.slug }}"{% if o.ales %} selected{% endif %}>{{ o.nume }}</option>{% endfor %}</select></div>{% endif %}<div class="pg-camp"><label for="pg-p-sosire">{{ t('bara.sosire') }}</label><input id="pg-p-sosire" name="sosire" type="date" required autocomplete="off"></div>
+<div class="pg-camp"><label for="pg-p-plecare">{{ t('bara.plecare') }}</label><input id="pg-p-plecare" name="plecare" type="date" required autocomplete="off"></div>
+<div class="pg-camp pg-camp-mic"><label for="pg-p-adulti">{{ t('bara.adulti') }}</label><select id="pg-p-adulti" name="adulti">{% for n in adulti_optiuni %}<option value="{{ n }}"{% if n == 2 %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+<div class="pg-camp pg-camp-mic"><label for="pg-p-copii">{{ t('bara.copii') }}</label><select id="pg-p-copii" name="copii">{% for n in copii_optiuni %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select></div>
+<button class="pg-buton" type="submit">{{ t('bara.cauta') }}</button>
+</form>
+{% if doar_formular %}{% elseif carduri %}
+<ul class="pg-cautare-lista pg-proprietati-lista">
+{% for p in carduri %}
+<li class="pg-card pg-card--proprietate">
+<div class="pg-card-cap pg-card-cap--proprietate">
+{% if p.poza ?? null %}<a class="pg-card-poza pg-card-poza--proprietate" href="{{ p.url }}" tabindex="-1" aria-hidden="true"><img src="{{ p.poza.src }}" alt="" width="{{ p.poza.latime }}" height="{{ p.poza.inaltime }}" loading="lazy" decoding="async"></a>{% endif %}
+<div class="pg-card-nume">
+<h2 class="pg-card-titlu"><a href="{{ p.url }}">{{ p.nume }}</a></h2>
+{% if p.oras %}<p class="pg-card-oras">{{ p.oras }}</p>{% endif %}
+{% if p.descriere %}<p class="pg-card-descriere">{{ p.descriere }}</p>{% endif %}
+</div>
+</div>
+<ul class="pg-card-fapte">
+<li>{{ p.unitati }}</li>
+{% if p.pret_de_la %}<li>{{ p.pret_de_la }}</li>{% endif %}
+{% if p.anulare %}<li>{{ p.anulare }}</li>{% endif %}
+{% if p.avans %}<li>{{ p.avans }}</li>{% endif %}
+</ul>
+<a class="pg-buton-secundar pg-card-alege" href="{{ p.url }}">{{ t('proprietati.vezi') }}<span class="pg-ascuns"> {{ p.nume }}</span></a>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="pg-cautare-mesaj">{{ t('proprietati.goala') }}</p>
+{% endif %}
+</section>

@@ -288,7 +288,7 @@ final class BlocLegal
             'sal_url' => self::SAL,
             'sal_img' => $this->app->active()->nucleu()[self::SAL_IMAGINE] ?? '',
             'an' => (int) substr($this->app->azi(), 0, 4),
-            'nume' => (string) ($p['nume'] ?? ($o['denumire'] ?? '')),
+            'nume' => $this->app->numeListare ?? (string) ($p['nume'] ?? ($o['denumire'] ?? '')),
             'email' => (string) ($p['contact']['email'] ?? ''),
             'telefon' => (string) ($p['contact']['telefon'] ?? ''),
             'mentiune_ec' => ['url' => self::MENTIUNE_EC_URL, 'text' => $this->t->t('legal.mentiune_ec')],

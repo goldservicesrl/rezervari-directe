@@ -7,11 +7,45 @@
 <p>{{ t('admin.teme.activa', {tema: activa}) }} <a href="{% if incorporat|default(false) %}#setari-tema{% else %}{{ url.baza }}{{ activa_slug }}/setari{% endif %}">{{ t('admin.teme.personalizati') }}</a></p>
 {% if anterioara %}<form method="post" action="{{ url.revino }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><button type="submit" class="pa-buton-secundar">{{ t('admin.teme.revino', {tema: anterioara}) }}</button></form>{% endif %}
 
+<section class="pa-card pa-incarca" id="pa-incarca" aria-labelledby="pa-incarca-titlu">
+<h2 id="pa-incarca-titlu">{{ t('admin.teme.incarca_titlu') }}</h2>
+<p>{{ t('admin.teme.incarca_explicatie', {mb: limite.mb}) }}</p>
+{% set err_zip = eroare_cod in ['fisier', 'marime'] %}
+<form method="post" action="{{ url.incarca }}" enctype="multipart/form-data" class="pa-formular pa-incarca-forma"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<p><label for="pa-tema-zip">{{ t('admin.teme.incarca_fisier') }}</label><input id="pa-tema-zip" name="tema" type="file" accept=".zip,application/zip" required{% if err_zip %} aria-invalid="true" aria-describedby="pa-tema-zip-e"{% endif %}>
+{% if err_zip %}<span class="pa-eroare" id="pa-tema-zip-e">{{ eroare }}</span>{% endif %}</p>
+<button type="submit" class="pa-buton">{{ t('admin.teme.incarca') }}</button></form>
+</section>
+
+{% if terte or ultima or eroare_cod in ['reauth', 'confirmare', 'activa'] %}
+<section class="pa-card" id="pa-teme-incarcate" aria-labelledby="pa-teme-incarcate-titlu">
+<h2 id="pa-teme-incarcate-titlu">{{ t('admin.teme.terte') }}</h2>
+{% if eroare_cod in ['reauth', 'confirmare', 'activa'] %}<p class="pa-eroare">{{ eroare }}</p>{% endif %}
+{% if terte %}
+<ul class="pa-teme">
+{% for x in terte %}{% include 'admin/_tema_card.twig' with {x: x, tert: true} %}{% endfor %}
+</ul>
+{% endif %}
+{% if ultima %}
+<div id="pa-tema-raport">
+<h3>{{ t('admin.teme.ultima_respinsa', {tema: ultima.nume}) }}</h3>
+{% include 'admin/_raport_tema.twig' with {raport: ultima.raport} %}
+</div>
+{% endif %}
+</section>
+{% endif %}
+
 <h2>{{ t('admin.teme.oficiale') }}</h2>
 <p>{{ t('admin.teme.oficiale_explicatie') }}</p>
 <ul class="pa-teme">
-{% for x in oficiale %}{% include 'admin/_tema_card.twig' with {x: x, tert: false} %}{% endfor %}
+{% for x in oficiale|filter(x => x.potrivita) %}{% include 'admin/_tema_card.twig' with {x: x, tert: false} %}{% endfor %}
 </ul>
+{% set alteOficiale = oficiale|filter(x => not x.potrivita) %}
+{% if alteOficiale %}<details class="pa-avansat"><summary>{{ t('admin.teme.alte_teme') }}</summary><p class="pa-ajutor">{{ t('admin.teme.alte_teme_ajutor') }}</p>
+<ul class="pa-teme">
+{% for x in alteOficiale %}{% include 'admin/_tema_card.twig' with {x: x, tert: false} %}{% endfor %}
+</ul></details>{% endif %}
+
 
 {% if vreme is defined and vreme %}
 <section class="pa-card" aria-labelledby="pa-vreme-titlu" id="pa-vreme"><h2 id="pa-vreme-titlu">{{ t('admin.pret.vreme_titlu') }}</h2>
@@ -29,32 +63,4 @@
 </section>
 {% endif %}
 
-<details class="pa-teme-avansat" id="pa-teme-avansat"{% if avansat_deschis %} open{% endif %}>
-<summary>{{ t('admin.teme.avansat') }}</summary>
-<p>{{ t('admin.teme.avansat_explicatie') }}</p>
-{% if eroare_cod in ['reauth', 'confirmare', 'activa'] %}<p class="pa-eroare">{{ eroare }}</p>{% endif %}
-<h2>{{ t('admin.teme.terte') }}</h2>
-{% if terte %}
-<ul class="pa-teme">
-{% for x in terte %}{% include 'admin/_tema_card.twig' with {x: x, tert: true} %}{% endfor %}
-</ul>
-{% else %}
-<p>{{ t('admin.teme.terte_gol') }}</p>
-{% endif %}
-
-<h2>{{ t('admin.teme.incarca_titlu') }}</h2>
-<p>{{ t('admin.teme.incarca_explicatie', {mb: limite.mb}) }}</p>
-{% set err_zip = eroare_cod in ['fisier', 'marime'] %}
-<form method="post" action="{{ url.incarca }}" enctype="multipart/form-data" class="pa-formular"><input type="hidden" name="_csrf" value="{{ csrf }}">
-<p><label for="pa-tema-zip">{{ t('admin.teme.incarca_fisier') }}</label><input id="pa-tema-zip" name="tema" type="file" accept=".zip,application/zip" required{% if err_zip %} aria-invalid="true" aria-describedby="pa-tema-zip-e"{% endif %}>
-{% if err_zip %}<span class="pa-eroare" id="pa-tema-zip-e">{{ eroare }}</span>{% endif %}</p>
-{% include 'admin/_reauth.twig' with {id: 'incarca'} %}
-<button type="submit" class="pa-buton">{{ t('admin.teme.incarca') }}</button></form>
-{% if ultima %}
-<div id="pa-tema-raport">
-<h3>{{ t('admin.teme.ultima_respinsa', {tema: ultima.nume}) }}</h3>
-{% include 'admin/_raport_tema.twig' with {raport: ultima.raport} %}
-</div>
-{% endif %}
-</details>
 {% endblock %}

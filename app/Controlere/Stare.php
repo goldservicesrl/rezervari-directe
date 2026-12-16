@@ -68,6 +68,12 @@ final class Stare
         $refresh = null;
         if ($legata) {
             $d += self::date($app, $t, $limba, $cm);
+            // GA4: marcajul pentru conversia `purchase`, doar la o rezervare cu card confirmată și netrimisă încă.
+            if ($app->ga4()->poateCere($cm)) {
+                $rg = Raspuns::html('');
+                $d['ga4'] = ['url' => $app->url()->cale('/_api/comanda/' . $ref . '/ga4', $limba), 'csrf' => $app->jetonCsrf($c, $rg)];
+                $cookies = $rg->cookies();
+            }
             if ($cm['stare'] === 'noua' && $cm['cod_confirmat_la'] === null) {
                 $o = $app->comenzi()->oaspete($cm);
                 $r0 = Raspuns::html('');
@@ -111,6 +117,21 @@ final class Stare
             return Raspuns::json(['eroare' => 'negasit'], 404);
         }
         return Raspuns::json(['ref' => $ref, 'stare' => $cm['stare'], 'in_lucru' => in_array($cm['stare'], self::IN_LUCRU, true)]);
+    }
+
+    /**
+     * GA4: datele conversiei `purchase`, date o singură dată. Cere cookie-ul comenzii, acordul `pg_ga` și o rezervare
+     * cu card confirmată de EasyCheck; `Ga4::revendica` marchează atomic pe server, deci o a doua cerere primește `trimite: false`.
+     */
+    public static function ga4(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
+    {
+        $ref = (string) $p['ref'];
+        $cm = $app->comenzi()->dupaRef($ref);
+        if ($cm === null || !$app->linkOaspete()->cookieValid($c->cookie(LinkOaspete::COOKIE), $ref)) {
+            return Raspuns::json(['eroare' => 'negasit'], 404);
+        }
+        $x = $app->ga4()->revendica($cm, $c);
+        return Raspuns::json($x === null ? ['trimite' => false] : ['trimite' => true] + $x);
     }
 
     public static function cod(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns

@@ -1,0 +1,23 @@
+{#- Camerele proprietății ca carduri: poza, capacitatea, fișa pe scurt, prețul „de la” și legătura spre pagina camerei. -#}
+{% if camere|length > 0 %}
+<section id="camere" class="ca-camere ca-sectiune" aria-labelledby="{{ sectiune.id }}-t">
+<div class="ca-latime">
+<h2 id="{{ sectiune.id }}-t" class="ca-titlu">{{ t(sectiune.setari.titlu) }}</h2>
+<ul class="ca-camere-grila">
+{% for c in camere %}
+<li>
+<article class="ca-card ca-card--camera" aria-labelledby="{{ sectiune.id }}-c{{ loop.index }}">
+{% if c.poza_principala %}<div class="ca-card-poza">{{ img(c.poza_principala, [480, 960], false, '(min-width: 64rem) 15rem, (min-width: 40rem) 40vw, 90vw') }}</div>{% else %}<div class="ca-card-poza ca-fara-poza" aria-hidden="true"></div>{% endif %}
+<div class="ca-card-corp">
+<h3 id="{{ sectiune.id }}-c{{ loop.index }}" class="ca-card-titlu"{% if c.titlu_limba != site.limba %} lang="{{ c.titlu_limba }}"{% endif %}><a class="ca-legatura-card" href="{{ c.url }}">{{ c.titlu }}</a></h3>
+{% if c.oaspeti_max %}<p class="ca-card-fapte">{% include "partials/numar.twig" with {n: c.oaspeti_max, cheie: 'ca.oaspeti_max'} %}</p>{% endif %}
+{% if c.fisa.pat or c.fisa.suprafata_mp %}<p class="ca-card-fapte">{% if c.fisa.pat %}{{ c.fisa.pat }}{% endif %}{% if c.fisa.pat and c.fisa.suprafata_mp %} · {% endif %}{% if c.fisa.suprafata_mp %}{{ c.fisa.suprafata_mp }} m²{% endif %}</p>{% endif %}
+{% if c.pret_de_la %}<p class="ca-card-pret">{{ t('ca.de_la') }} <strong>{{ c.pret_de_la.suma|lei }}</strong> {{ t('ca.noapte') }}</p>{% endif %}
+</div>
+</article>
+</li>
+{% endfor %}
+</ul>
+</div>
+</section>
+{% endif %}

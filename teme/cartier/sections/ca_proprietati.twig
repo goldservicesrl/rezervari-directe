@@ -1,0 +1,43 @@
+{#- Proprietățile: filtrul pe oraș (legături spre paginile orașelor), legenda calendarului și câte un card cu calendarul disponibilității. -#}
+<section id="proprietati" class="ca-proprietati ca-sectiune" aria-labelledby="{{ sectiune.id }}-t">
+<div class="ca-latime">
+<div class="ca-prop-cap">
+<div class="ca-prop-titlu">
+<h2 id="{{ sectiune.id }}-t" class="ca-titlu">{{ t('ca.proprietati') }}</h2>
+<ul class="ca-legenda" aria-hidden="true">
+<li><span class="ca-leg ca-leg--libera"></span>{{ t('ca.disponibil') }}</li>
+<li><span class="ca-leg ca-leg--ocupata"></span>{{ t('ca.ocupat') }}</li>
+<li><span class="ca-leg ca-leg--aleasa"></span>{{ t('ca.aleasa') }}</li>
+</ul>
+</div>
+{% if orase|length > 1 %}
+<nav class="ca-filtru" aria-label="{{ t('ca.filtru') }}">
+<ul>
+<li><a href="{{ site.url_baza }}"{% if not pagina.oras %} aria-current="page"{% endif %}>{{ t('ca.toate') }}</a></li>
+{% for o in orase %}<li><a href="{{ o.url }}"{% if pagina.oras and pagina.oras.slug == o.slug %} aria-current="page"{% endif %}>{{ o.nume }}</a></li>{% endfor %}
+</ul>
+</nav>
+{% endif %}
+</div>
+{% if proprietati|length > 0 %}
+<ul class="ca-prop-grila">
+{% for p in proprietati %}
+<li>
+<article class="ca-card" aria-labelledby="{{ sectiune.id }}-p{{ loop.index }}">
+{% if p.poza_mare %}<div class="ca-card-poza">{{ img(p.poza_mare, [480, 960], false, '(min-width: 64rem) 15rem, (min-width: 40rem) 40vw, 90vw') }}</div>{% else %}<div class="ca-card-poza ca-fara-poza" aria-hidden="true"></div>{% endif %}
+<div class="ca-card-corp">
+{% if p.oras %}<p class="ca-card-loc">{{ p.oras }}</p>{% endif %}
+<h3 id="{{ sectiune.id }}-p{{ loop.index }}" class="ca-card-titlu"><a class="ca-legatura-card" href="{{ p.url }}">{{ p.nume }}</a></h3>
+<p class="ca-card-fapte">{{ p.unitati }}{% if p.oaspeti_max %} · {% include "partials/numar.twig" with {n: p.oaspeti_max, cheie: 'ca.oaspeti_max'} %}{% endif %}</p>
+{% include "partials/calendar.twig" %}
+{% if p.pret_suma %}<p class="ca-card-pret">{{ t('ca.de_la') }} <strong>{{ p.pret_suma|lei }}</strong> {{ t('ca.noapte') }}</p>{% endif %}
+</div>
+</article>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="ca-gol">{{ t('ca.nu_sunt') }}</p>
+{% endif %}
+</div>
+</section>

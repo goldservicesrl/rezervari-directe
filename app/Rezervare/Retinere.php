@@ -59,6 +59,7 @@ final class Retinere
      */
     public function expira(array $c, string $din, string $actor): string
     {
+        $this->app->pentruComanda($c);
         $id = (int) $c['id'];
         $trimisa = ($c['trimisa_la'] ?? null) !== null || ($c['ec_rezervare'] ?? null) !== null;
         $orfana = ($c['ec_rezervare'] ?? null) !== null ? 'de_anulat' : ($trimisa ? 'de_cautat' : null);
@@ -79,6 +80,7 @@ final class Retinere
      */
     public function capturaImposibila(array $c, string $motiv, string $actor, string $lacat): string
     {
+        $this->app->pentruComanda($c);
         $id = (int) $c['id'];
         // Doar cel care ține lacătul capturii (PlataOnline::captureaza) refuză comanda: nicio captură nu e în drum.
         if (!$this->app->masinaStari()->trece($id, 'card', 'de_capturat', 'de_rambursat', $actor, ['blocat_pana' => null, 'urmatoarea_incercare' => null, 'eroare_cod' => $motiv,

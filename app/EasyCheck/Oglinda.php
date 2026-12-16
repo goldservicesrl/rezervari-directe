@@ -48,6 +48,8 @@ final class Oglinda
         private Setari $setari,
         private string $privat,
         private ?Jurnal $jurnal = null,
+        /** Proprietatea (scopul ei, Proprietati): gol la prima proprietate, ca la un site cu o singură cheie. */
+        private string $scop = '',
     ) {
     }
 
@@ -68,7 +70,7 @@ final class Oglinda
 
     public function rand(string $resursa): ?array
     {
-        return $this->baza->rand('SELECT * FROM {ec_resurse} WHERE resursa = ?', [$resursa]);
+        return $this->baza->rand('SELECT * FROM {ec_resurse} WHERE resursa = ? AND proprietate = ?', [$resursa, $this->scop]);
     }
 
     /**
@@ -79,7 +81,7 @@ final class Oglinda
      */
     public function corp(string $resursa): ?array
     {
-        $c = $this->baza->valoare('SELECT corp FROM {ec_resurse} WHERE resursa = ?', [$resursa]);
+        $c = $this->baza->valoare('SELECT corp FROM {ec_resurse} WHERE resursa = ? AND proprietate = ?', [$resursa, $this->scop]);
         $d = is_string($c) ? json_decode($c, true) : null;
         if (!is_array($d)) {
             return null;
@@ -128,7 +130,7 @@ final class Oglinda
                 continue;
             }
             $this->asiguraRand($r);
-            $this->baza->executa('UPDATE {ec_resurse} SET invechit = 1 WHERE resursa = ?', [$r]);
+            $this->baza->executa('UPDATE {ec_resurse} SET invechit = 1 WHERE resursa = ? AND proprietate = ?', [$r, $this->scop]);
         }
     }
 
@@ -140,12 +142,18 @@ final class Oglinda
     public function goleste(): void
     {
         $this->baza->tranzactie(function (Baza $b): void {
-            foreach (['nopti', 'nopti_pret', 'planuri', 'taxe_ec', 'totaluri', 'ec_mesaje'] as $t) {
+            foreach (['nopti', 'nopti_pret', 'planuri', 'taxe_ec'] as $t) {
                 if ($b->tabelExista($t)) {
+                    $b->executa('DELETE FROM ' . $b->t($t) . ' WHERE proprietate = ?', [$this->scop]);
+                }
+            }
+            // Totalurile și mesajele sunt ale site-ului (cheia totalului poartă proprietatea); la o proprietate scoasă se golesc toate.
+            foreach (['totaluri', 'ec_mesaje'] as $t) {
+                if ($b->tabelExista($t) && ($this->scop === '' || $t === 'totaluri')) {
                     $b->executa('DELETE FROM ' . $b->t($t));
                 }
             }
-            $b->executa('DELETE FROM {ec_resurse}');
+            $b->executa('DELETE FROM {ec_resurse} WHERE proprietate = ?', [$this->scop]);
             $this->setari->pune('ec.versiune_continut', $this->versiuneContinut() + 1);
         });
         $this->schimbaGeneratiaCache();
@@ -159,7 +167,7 @@ final class Oglinda
     public function scadente(): array
     {
         $randuri = [];
-        foreach ($this->baza->toate('SELECT resursa, verificat_la, invechit, fereastra, reincercare_la FROM {ec_resurse}') as $r) {
+        foreach ($this->baza->toate('SELECT resursa, verificat_la, invechit, fereastra, reincercare_la FROM {ec_resurse} WHERE proprietate = ?', [$this->scop]) as $r) {
             $randuri[$r['resursa']] = $r;
         }
         $fereastra = $this->fereastraText();
@@ -182,7 +190,7 @@ final class Oglinda
     public function invechite(): array
     {
         // Doar resursele oglinzii: rândul `mesaje` îl citește MesajeEc, sub funcția lui.
-        return array_values(array_filter(array_map('strval', $this->baza->executa('SELECT resursa FROM {ec_resurse} WHERE invechit = 1 ORDER BY resursa')->fetchAll(\PDO::FETCH_COLUMN)),
+        return array_values(array_filter(array_map('strval', $this->baza->executa('SELECT resursa FROM {ec_resurse} WHERE invechit = 1 AND proprietate = ? ORDER BY resursa', [$this->scop])->fetchAll(\PDO::FETCH_COLUMN)),
             static fn (string $r): bool => isset(self::RESURSE[$r])));
     }
 
@@ -220,7 +228,7 @@ final class Oglinda
                 throw $e;
             }
             if ($r->status === 304) {
-                $this->baza->executa('UPDATE {ec_resurse} SET verificat_la = ?, invechit = 0, ultima_eroare = NULL, esecuri = 0, reincercare_la = NULL WHERE resursa = ?', [$acum, $resursa]);
+                $this->baza->executa('UPDATE {ec_resurse} SET verificat_la = ?, invechit = 0, ultima_eroare = NULL, esecuri = 0, reincercare_la = NULL WHERE resursa = ? AND proprietate = ?', [$acum, $resursa, $this->scop]);
                 return 'neschimbat';
             }
             $corp = $r->json();
@@ -231,8 +239,8 @@ final class Oglinda
         } catch (\Throwable $e) {
             $esecuri = (int) ($rand['esecuri'] ?? 0) + 1;
             $pauza = min(self::PAUZA_MAXIMA, 60 * (2 ** min(10, $esecuri - 1)));
-            $this->baza->executa('UPDATE {ec_resurse} SET ultima_eroare = ?, esecuri = ?, reincercare_la = ? WHERE resursa = ?',
-                [mb_substr(Jurnal::mascheaza(self::descrie($e)), 0, 480), $esecuri, $this->ceas->moment($pauza), $resursa]);
+            $this->baza->executa('UPDATE {ec_resurse} SET ultima_eroare = ?, esecuri = ?, reincercare_la = ? WHERE resursa = ? AND proprietate = ?',
+                [mb_substr(Jurnal::mascheaza(self::descrie($e)), 0, 480), $esecuri, $this->ceas->moment($pauza), $resursa, $this->scop]);
             throw $e;
         }
     }
@@ -246,11 +254,11 @@ final class Oglinda
     {
         $acum = $this->ceas->moment();
         $hash = $corpBrut === null ? $stareFaraCorp : self::amprenta($corp);
-        $vechi = (string) ($this->baza->valoare('SELECT hash FROM {ec_resurse} WHERE resursa = ?', [$resursa]) ?? '');
+        $vechi = (string) ($this->baza->valoare('SELECT hash FROM {ec_resurse} WHERE resursa = ? AND proprietate = ?', [$resursa, $this->scop]) ?? '');
         if ($vechi === $hash) {
             $this->baza->executa(
-                'UPDATE {ec_resurse} SET etag = ?, corp = ?, citit_la = ?, verificat_la = ?, invechit = 0, ultima_eroare = NULL, esecuri = 0, reincercare_la = NULL, fereastra = ? WHERE resursa = ?',
-                [$etag, $corpBrut, $acum, $acum, $fereastra, $resursa]
+                'UPDATE {ec_resurse} SET etag = ?, corp = ?, citit_la = ?, verificat_la = ?, invechit = 0, ultima_eroare = NULL, esecuri = 0, reincercare_la = NULL, fereastra = ? WHERE resursa = ? AND proprietate = ?',
+                [$etag, $corpBrut, $acum, $acum, $fereastra, $resursa, $this->scop]
             );
             return $stareFaraCorp ?? 'neschimbat';
         }
@@ -261,8 +269,8 @@ final class Oglinda
             }
             $b->executa(
                 'UPDATE {ec_resurse} SET etag = ?, corp = ?, hash = ?, citit_la = ?, verificat_la = ?, schimbat_la = ?, invechit = 0,
-                    versiune = versiune + 1, ultima_eroare = NULL, esecuri = 0, reincercare_la = NULL, fereastra = ? WHERE resursa = ?',
-                [$etag, $corpBrut, $hash, $acum, $acum, $acum, $fereastra, $resursa]
+                    versiune = versiune + 1, ultima_eroare = NULL, esecuri = 0, reincercare_la = NULL, fereastra = ? WHERE resursa = ? AND proprietate = ?',
+                [$etag, $corpBrut, $hash, $acum, $acum, $acum, $fereastra, $resursa, $this->scop]
             );
             if ($continut) {
                 $this->setari->pune('ec.versiune_continut', $this->versiuneContinut() + 1);
@@ -277,7 +285,7 @@ final class Oglinda
         foreach ($this->laSchimbare[$resursa] ?? [] as $f) {
             $f($corp, $resursa);
         }
-        $this->jurnal?->info('Oglinda EasyCheck: ' . $resursa . ' nou', ['versiune' => (int) $this->baza->valoare('SELECT versiune FROM {ec_resurse} WHERE resursa = ?', [$resursa])]);
+        $this->jurnal?->info('Oglinda EasyCheck: ' . $resursa . ' nou', ['versiune' => (int) $this->baza->valoare('SELECT versiune FROM {ec_resurse} WHERE resursa = ? AND proprietate = ?', [$resursa, $this->scop])]);
         return $stareFaraCorp ?? 'schimbat';
     }
 
@@ -309,19 +317,19 @@ final class Oglinda
     {
         switch ($resursa) {
             case 'disponibilitate':
-                $randuri = Proiectii::disponibilitate($corp);
-                $this->baza->executa('DELETE FROM {nopti}');
-                $this->insereazaMulte('nopti', ['camera', 'zi', 'libere', 'inchis'], $randuri);
+                $randuri = $this->cuProprietatea(Proiectii::disponibilitate($corp));
+                $this->baza->executa('DELETE FROM {nopti} WHERE proprietate = ?', [$this->scop]);
+                $this->insereazaMulte('nopti', ['proprietate', 'camera', 'zi', 'libere', 'inchis'], $randuri);
                 break;
             case 'preturi':
                 $p = Proiectii::preturi($corp);
-                $this->baza->executa('DELETE FROM {nopti_pret}');
-                $this->insereazaMulte('nopti_pret', ['camera', 'plan', 'zi', 'pret', 'sejur_minim', 'sejur_minim_prin', 'sejur_maxim', 'sosire_inchisa', 'plecare_inchisa', 'inchis'], $p['nopti']);
-                $this->baza->executa('DELETE FROM {planuri}');
-                $this->insereazaMulte('planuri', ['id', 'titlu', 'fel', 'tip', 'prag_nopti', 'mod', 'din_plan', 'regula', 'rotunjire', 'pe_persoana', 'avans_procent', 'anulare_zile', 'masa', 'masa_eticheta', 'masa_eticheta_en', 'ordine'], $p['planuri']);
-                $v = (int) ($this->baza->valoare("SELECT versiune FROM {taxe_ec} WHERE nume = 'taxe'") ?? 0);
-                $this->baza->upsert('taxe_ec', ['nume' => 'taxe', 'corp' => json_encode($p['taxe'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), 'versiune' => $v + 1],
-                    ['nume'], ['corp', 'versiune']);
+                $this->baza->executa('DELETE FROM {nopti_pret} WHERE proprietate = ?', [$this->scop]);
+                $this->insereazaMulte('nopti_pret', ['proprietate', 'camera', 'plan', 'zi', 'pret', 'sejur_minim', 'sejur_minim_prin', 'sejur_maxim', 'sosire_inchisa', 'plecare_inchisa', 'inchis'], $this->cuProprietatea($p['nopti']));
+                $this->baza->executa('DELETE FROM {planuri} WHERE proprietate = ?', [$this->scop]);
+                $this->insereazaMulte('planuri', ['proprietate', 'id', 'titlu', 'fel', 'tip', 'prag_nopti', 'mod', 'din_plan', 'regula', 'rotunjire', 'pe_persoana', 'avans_procent', 'anulare_zile', 'masa', 'masa_eticheta', 'masa_eticheta_en', 'ordine'], $this->cuProprietatea($p['planuri']));
+                $v = (int) ($this->baza->valoare("SELECT versiune FROM {taxe_ec} WHERE nume = 'taxe' AND proprietate = ?", [$this->scop]) ?? 0);
+                $this->baza->upsert('taxe_ec', ['proprietate' => $this->scop, 'nume' => 'taxe', 'corp' => json_encode($p['taxe'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), 'versiune' => $v + 1],
+                    ['proprietate', 'nume'], ['corp', 'versiune']);
                 break;
             case 'eu':
                 Proiectii::eu($corp);
@@ -333,6 +341,21 @@ final class Oglinda
                 Proiectii::poze(null, $corp);
                 break;
         }
+    }
+
+    /** Rândurile proiecțiilor primesc proprietatea oglinzii. @param list<array> $randuri @return list<array> */
+    private function cuProprietatea(array $randuri): array
+    {
+        foreach ($randuri as &$r) {
+            $r = ['proprietate' => $this->scop] + $r;
+        }
+        return $randuri;
+    }
+
+    /** Proprietatea oglinzii (scopul ei). */
+    public function scop(): string
+    {
+        return $this->scop;
     }
 
     /** Cei mai mulți parametri legați într-o singură instrucțiune: SQLite mai vechi de 3.32 primește cel mult 999. */
@@ -366,7 +389,7 @@ final class Oglinda
 
     private function asiguraRand(string $resursa): void
     {
-        $this->baza->upsert('ec_resurse', ['resursa' => $resursa, 'invechit' => 0, 'versiune' => 0], ['resursa'], []);
+        $this->baza->upsert('ec_resurse', ['proprietate' => $this->scop, 'resursa' => $resursa, 'invechit' => 0, 'versiune' => 0], ['proprietate', 'resursa'], []);
     }
 
     private function fereastraText(): string

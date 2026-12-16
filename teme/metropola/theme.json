@@ -1,0 +1,24 @@
+{
+  "slug": "metropola",
+  "nume": {"ro": "Metropola", "en": "Metropola"},
+  "versiune": "1.0.0",
+  "autor": {"nume": "Cazo"},
+  "licenta": "LicenseRef-Cazo",
+  "necesita": {"cazo": ">=1.0 <2.0", "model_vedere": "1"},
+  "limbi": ["ro", "en"],
+  "latime_rem": 84,
+  "pentru": "firme cu mai multe proprietăți în mai multe orașe, cu lista orașelor și a proprietăților pe prima pagină",
+  "proprietati": "mai-multe",
+  "captura": "captura.webp",
+  "componente": [],
+  "continut": [],
+  "fonturi": [
+    {"familie": "Archivo", "fisier": "assets/fonts/archivo-latin.woff2", "licenta": "OFL-1.1", "preincarcat": true},
+    {"familie": "Space Grotesk", "fisier": "assets/fonts/space-grotesk-latin.woff2", "licenta": "OFL-1.1", "preincarcat": true},
+    {"familie": "Archivo", "fisier": "assets/fonts/archivo-latin-ext.woff2", "licenta": "OFL-1.1"},
+    {"familie": "Space Grotesk", "fisier": "assets/fonts/space-grotesk-latin-ext.woff2", "licenta": "OFL-1.1"}
+  ],
+  "css": ["assets/css/metropola.css"],
+  "stiluri": [],
+  "buget": {"css_kb_gz": 14, "js_kb_gz": 0}
+}

@@ -1,0 +1,11 @@
+{#- Camerele proprietății: grilă de 3 coloane, câte un card pe tip de cameră. -#}
+{% if camere|length > 0 %}
+<section class="ga-camere"{% if sectiune.setari.cu_titlu %} aria-labelledby="{{ sectiune.id }}-t"{% else %} aria-label="{{ t('camere.titlu') }}"{% endif %}>
+<div class="ga-latime">
+{% if sectiune.setari.cu_titlu %}<div class="ga-cap"><h2 id="{{ sectiune.id }}-t" class="ga-titlu">{{ t('camere.titlu') }}</h2></div>{% endif %}
+<ul class="ga-grila">
+{% for c in camere %}<li>{% include "partials/card_camera.twig" with {c: c} %}</li>{% endfor %}
+</ul>
+</div>
+</section>
+{% endif %}

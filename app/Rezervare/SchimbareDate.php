@@ -1446,6 +1446,7 @@ final class SchimbareDate
 
     private function subZavor(int $comandaId, callable $f): string
     {
+        $this->app->pentruComanda($comandaId);
         $r = $this->app->zavor()->cuZavor('comanda:' . $comandaId, 60, $f);
         return $r[0] === true ? (string) $r[1] : 'ocupat';
     }

@@ -1,0 +1,8 @@
+{% if proprietate.descriere %}
+<section class="mt-sectiune mt-text" aria-labelledby="{{ sectiune.id }}-t">
+<div class="mt-latime mt-text-interior">
+<h2 id="{{ sectiune.id }}-t" class="mt-titlu-sectiune">{{ t('proprietate.despre') }}</h2>
+<div class="mt-text-corp"{% if proprietate.descriere_limba != site.limba %} lang="{{ proprietate.descriere_limba }}"{% endif %}>{% for x in (proprietate.descriere_paragrafe ?? [proprietate.descriere]) %}<p>{{ x }}</p>{% endfor %}</div>
+</div>
+</section>
+{% endif %}

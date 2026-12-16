@@ -1,0 +1,12 @@
+{#- Pagina unei proprietăți (și prima pagină a unui site cu o singură proprietate): numele, orașul, căutarea pe datele ei și poza în arc. -#}
+{% set poza = proprietate.poze|first %}
+<section class="ca-erou ca-erou--proprietate" aria-labelledby="{{ sectiune.id }}-t">
+<div class="ca-latime ca-erou-grila">
+<div class="ca-erou-text">
+{% if pagina.oras %}<p class="ca-firimituri"><a href="{{ pagina.oras.url }}">{{ pagina.oras.nume }}</a></p>{% elseif proprietate.adresa.localitate %}<p class="ca-firimituri">{{ proprietate.adresa.localitate }}</p>{% endif %}
+<h1 id="{{ sectiune.id }}-t" class="ca-titlu-pagina">{{ proprietate.nume }}</h1>
+<div id="cauta" class="ca-bara">{{ cazo.bara_rezervare() }}</div>
+</div>
+{% if poza %}<div class="ca-erou-poza ca-arc">{{ img(poza, [480, 960], true, '(min-width: 64rem) 28vw, 70vw') }}</div>{% endif %}
+</div>
+</section>

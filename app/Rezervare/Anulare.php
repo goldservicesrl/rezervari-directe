@@ -817,7 +817,8 @@ final class Anulare
         $b = $this->app->baza();
         // cu funcția etapei 3 aprinsă, și anulările fără hotărâre („Hotărâți ce returnați” în EasyCheck).
         $vii = $this->app->modEc()->comenziAprinse() ? "'confirmata', 'anulare_ceruta', 'de_capturat', 'anulare_de_lamurit'" : "'confirmata', 'anulare_ceruta', 'de_capturat'";
-        $prima = $b->valoare("SELECT MIN(creat_la) FROM {comenzi} WHERE stare IN ($vii) AND ec_rezervare IS NOT NULL");
+        [$filtru, $parametri] = $this->app->filtruProprietate();
+        $prima = $b->valoare("SELECT MIN(creat_la) FROM {comenzi} WHERE stare IN ($vii) AND ec_rezervare IS NOT NULL AND $filtru", $parametri);
         if ($prima === null) {
             return $rez;
         }
@@ -1144,17 +1145,17 @@ final class Anulare
     /** Un cursor al listei incrementale, din `ec_cursoare`. */
     private function cursor(string $nume): ?string
     {
-        $v = $this->app->baza()->valoare('SELECT valoare FROM {ec_cursoare} WHERE nume = ?', [$nume]);
+        $v = $this->app->baza()->valoare('SELECT valoare FROM {ec_cursoare} WHERE nume = ? AND proprietate = ?', [$nume, $this->app->scop()]);
         return is_string($v) && $v !== '' ? $v : null;
     }
 
     private function puneCursor(string $nume, ?string $valoare): void
     {
         if ($valoare === null) {
-            $this->app->baza()->executa('DELETE FROM {ec_cursoare} WHERE nume = ?', [$nume]);
+            $this->app->baza()->executa('DELETE FROM {ec_cursoare} WHERE nume = ? AND proprietate = ?', [$nume, $this->app->scop()]);
             return;
         }
-        $this->app->baza()->upsert('ec_cursoare', ['nume' => $nume, 'valoare' => mb_substr($valoare, 0, 191)], ['nume'], ['valoare']);
+        $this->app->baza()->upsert('ec_cursoare', ['proprietate' => $this->app->scop(), 'nume' => $nume, 'valoare' => mb_substr($valoare, 0, 191)], ['proprietate', 'nume'], ['valoare']);
     }
 
     // ---- miezul ----
@@ -1605,6 +1606,8 @@ final class Anulare
     /** $f sub zăvorul comenzii; zăvorul ocupat: „ocupat”. */
     private function subZavor(int $id, callable $f): string
     {
+        // O comandă = o proprietate: clientul, oglinda și cheia ei, pe toată durata lucrului.
+        $this->app->pentruComanda($id);
         $r = $this->app->zavor()->cuZavor('comanda:' . $id, 60, $f);
         return $r[0] === true ? (string) $r[1] : 'ocupat';
     }

@@ -12,13 +12,13 @@ return [
         $b = $m->baza(false);
         egal([], $b->tabele());
         $migrator = $m->migrator($b);
-        egal(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0020', '0021', '0022', '0023', '0024', '0025', '0026', '0027', '0028', '0029', '0030', '0031', '0035', '0038', '0039', '0040', '0045', '0046', '0050', '0055', '0056', '0057', '0060', '0061', '0062', '0065', '0070', '0075', '0080'], $migrator->inAsteptare());
-        egal(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0020', '0021', '0022', '0023', '0024', '0025', '0026', '0027', '0028', '0029', '0030', '0031', '0035', '0038', '0039', '0040', '0045', '0046', '0050', '0055', '0056', '0057', '0060', '0061', '0062', '0065', '0070', '0075', '0080'], $migrator->migreaza());
+        egal(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0020', '0021', '0022', '0023', '0024', '0025', '0026', '0027', '0028', '0029', '0030', '0031', '0035', '0038', '0039', '0040', '0045', '0046', '0050', '0055', '0056', '0057', '0060', '0061', '0062', '0065', '0070', '0075', '0080', '0085', '0090', '0100', '0101'], $migrator->inAsteptare());
+        egal(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0020', '0021', '0022', '0023', '0024', '0025', '0026', '0027', '0028', '0029', '0030', '0031', '0035', '0038', '0039', '0040', '0045', '0046', '0050', '0055', '0056', '0057', '0060', '0061', '0062', '0065', '0070', '0075', '0080', '0085', '0090', '0100', '0101'], $migrator->migreaza());
         egal([], $migrator->inAsteptare());
         $tabele = $b->tabele();
         sort($tabele);
         egal(['acorduri', 'alerte', 'audit', 'camere_local', 'coduri_email', 'coduri_rezerva', 'comenzi', 'comenzi_jurnal', 'contestari', 'continut', 'csp_rapoarte', 'date_externe', 'date_legale', 'ec_anunturi', 'ec_buget', 'ec_comenzi', 'ec_comenzi_rezultate', 'ec_cursoare', 'ec_mesaje', 'ec_plati', 'ec_resurse', 'emailuri', 'gdpr_easycheck', 'gdpr_stergeri', 'jetoane_utilizator', 'joburi', 'lansari', 'limite', 'local_camere', 'local_cereri', 'local_ical_nopti', 'local_ical_surse', 'local_idem', 'local_inchise', 'local_rezervari', 'local_trecere', 'local_unitati',
-            'migrari', 'nopti', 'nopti_pret', 'oferte_destinatari', 'oferte_dezabonari', 'oferte_trimiteri', 'operatii_plata', 'pagini', 'planuri', 'planuri_local', 'plati', 'poze', 'poze_local', 'redirectari', 'reduceri_local', 'repere', 'sabloane_email', 'sarcini', 'schimbari_date', 'secrete', 'sesiuni_admin', 'setari', 'stripe_evenimente', 'taxe_ec', 'teme',
+            'migrari', 'nopti', 'nopti_pret', 'oferte_destinatari', 'oferte_dezabonari', 'oferte_trimiteri', 'operatii_plata', 'pagini', 'planuri', 'planuri_local', 'plati', 'poze', 'poze_local', 'proprietati', 'redirectari', 'reduceri_local', 'repere', 'sabloane_email', 'sarcini', 'schimbari_date', 'secrete', 'sesiuni_admin', 'setari', 'stripe_evenimente', 'taxa_plati', 'taxe_ec', 'teme',
             'teme_setari', 'texte_legale', 'totaluri', 'utilizatori', 'zavoare'], $tabele);
         egal('test', $b->valoare('SELECT lansare FROM {migrari} WHERE versiune = ?', ['0001']));
         adevarat($m->baza()->dialect()->nume() === $m->dialect);
@@ -75,7 +75,7 @@ return [
             array_map('unlink', glob($vechi . '/*.php') ?: []);
             rmdir($vechi);
         }
-        egal(['0056', '0057', '0060', '0061', '0062', '0065', '0070', '0075', '0080'], $m->migrator($b)->migreaza());
+        egal(['0056', '0057', '0060', '0061', '0062', '0065', '0070', '0075', '0080', '0085', '0090', '0100', '0101'], $m->migrator($b)->migreaza());
         adevarat($b->coloanaExista('schimbari_date', 'eliberari'));
         adevarat($b->coloanaExista('comenzi', 'taxa_la_sosire'));
         // Pe o bază la zi, 0056 nu schimbă nimic și nu dă eroare.
@@ -187,7 +187,7 @@ return [
         $alta = new Baza($b->pdo(), $b->dialect(), $m->prefix() . 'b_');
         egal([], $alta->tabele());
         $m->migrator($alta)->migreaza();
-        egal(67, count($alta->tabele()));
+        egal(69, count($alta->tabele()));
         $alta->insereaza('setari', ['cheie' => 'izolat', 'valoare' => '1', 'actualizat_la' => $m->ceas()->moment()]);
         egal(null, $b->valoare('SELECT 1 FROM {setari} WHERE cheie = ?', ['izolat']));
         foreach ($alta->tabele() as $t) {

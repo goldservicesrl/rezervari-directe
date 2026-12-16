@@ -13,6 +13,7 @@ use Cazo\EasyCheck\Client;
 use Cazo\EasyCheck\Conectare;
 use Cazo\EasyCheck\Licenta;
 use Cazo\EasyCheck\Oglinda;
+use Cazo\EasyCheck\Proprietati;
 use Cazo\EasyCheck\Poze;
 use Cazo\EasyCheck\Sincronizare;
 use Cazo\EasyCheck\Transport;
@@ -83,6 +84,12 @@ final class Aplicatie
 
     /** Răspunsul trimis din funcția de oprire după o eroare fatală a temei (Plasa); îl citesc probele. */
     public ?Raspuns $raspunsDupaFatala = null;
+
+    /**
+     * Numele firmei pe paginile care nu sunt ale unei proprietăți (lista proprietăților unui site cu mai multe chei): blocul legal
+     * din subsol îl spune în locul numelui primei proprietăți. Null pe celelalte pagini.
+     */
+    public ?string $numeListare = null;
 
     /** Transportul EasyCheck al testelor unitare (null = cURL). */
     public ?Transport $transportEc = null;
@@ -215,6 +222,11 @@ final class Aplicatie
         return $this->instante[__FUNCTION__] ??= new IndexOrb($this->chei);
     }
 
+    public function ga4(): \Cazo\Statistici\Ga4
+    {
+        return $this->instante[__FUNCTION__] ??= new \Cazo\Statistici\Ga4($this);
+    }
+
     public function csrf(): Csrf
     {
         return $this->instante[__FUNCTION__] ??= new Csrf($this->chei);
@@ -269,12 +281,12 @@ final class Aplicatie
 
     public function ecBuget(): Buget
     {
-        return $this->instante[__FUNCTION__] ??= new Buget($this->baza(), $this->ceas(), $this->limitator());
+        return $this->instante[$this->k(__FUNCTION__)] ??= new Buget($this->baza(), $this->ceas(), $this->limitator(), $this->scop());
     }
 
     public function ecLicenta(): Licenta
     {
-        return $this->instante[__FUNCTION__] ??= new Licenta($this->setari(), $this->ceas(), $this->ecBuget());
+        return $this->instante[$this->k(__FUNCTION__)] ??= new Licenta($this->setariProprietate(), $this->ceas(), $this->ecBuget());
     }
 
     /**
@@ -284,8 +296,8 @@ final class Aplicatie
      */
     public function ecClient(?string $cheie = null): Client
     {
-        if ($cheie === null && isset($this->instante[__FUNCTION__])) {
-            return $this->instante[__FUNCTION__];
+        if ($cheie === null && isset($this->instante[$this->k(__FUNCTION__)])) {
+            return $this->instante[$this->k(__FUNCTION__)];
         }
         $e = $this->config->easycheck();
         $transport = $this->transportEc ?? new TransportCurl($e['permite_http']);
@@ -296,11 +308,12 @@ final class Aplicatie
         if ($this->modLocal()) {
             $c = new Client($this->transportLocal ?? new \Cazo\Local\TransportLocal($this), static fn (): string => \Cazo\Local\Mod::CHEIE, null, \Cazo\Local\Mod::BAZA, $e['timeouts']);
             $c->observa($this->ecLicenta()->observa(...));
-            return $this->instante[__FUNCTION__] = $c;
+            return $this->instante[$this->k(__FUNCTION__)] = $c;
         }
-        $c = new Client($transport, fn (): ?string => $this->secrete()->citeste('ec_cheie'), $this->ecBuget(), $e['baza'], $e['timeouts']);
+        $scop = $this->scop();
+        $c = new Client($transport, fn (): ?string => $this->secrete()->citeste(Secrete::nume('ec_cheie', $scop)), $this->ecBuget(), $e['baza'], $e['timeouts']);
         $c->observa($this->ecLicenta()->observa(...));
-        return $this->instante[__FUNCTION__] = $c;
+        return $this->instante[$this->k(__FUNCTION__)] = $c;
     }
 
     // ---- site-ul fără cheie EasyCheck ----
@@ -325,9 +338,146 @@ final class Aplicatie
      * Cheia folosită acum de client: cea EasyCheck salvată sau, în modul local, cheia fixă a site-ului (prefixul ei,
      * `cazoloc0`, ajunge în `comenzi.cheie_prefix`). Null: nicio cheie.
      */
-    public function cheieEc(): ?string
+    public function cheieEc(?string $scop = null): ?string
     {
-        return $this->modLocal() ? \Cazo\Local\Mod::CHEIE : $this->secrete()->citeste('ec_cheie');
+        return $this->modLocal() ? \Cazo\Local\Mod::CHEIE : $this->secrete()->citeste(Secrete::nume('ec_cheie', $scop ?? $this->scop()));
+    }
+
+    /** Cheia EasyCheck salvată pentru proprietatea dată (curentă, la nevoie), și în modul local, unde cheia site-ului e alta (`cheieEc`). */
+    public function cheieSalvata(?string $scop = null): ?string
+    {
+        return $this->secrete()->citeste(Secrete::nume('ec_cheie', $scop ?? $this->scop()));
+    }
+
+    // ---- proprietățile: mai multe chei EasyCheck pe un site ----
+
+    /** Scopul proprietății cu care lucrează cererea; null până la prima întrebare (atunci, proprietatea dintâi). */
+    private ?string $scop = null;
+
+    /** Proprietățile site-ului, câte una pe cheie legată. */
+    public function proprietati(): Proprietati
+    {
+        return $this->instante[__FUNCTION__] ??= new Proprietati($this->baza(), $this->ceas());
+    }
+
+    /**
+     * Scopul proprietății curente: gol la prima proprietate (un site cu o singură cheie lucrează ca înainte), altfel
+     * id-ul proprietății. Oglinda, clientul, licența, secretele și setările cheii se aleg după el.
+     */
+    public function scop(): string
+    {
+        return $this->scop ??= $this->proprietati()->scopImplicit();
+    }
+
+    /** Lucrul din restul cererii privește proprietatea cu scopul dat (pagina ei, camera ei, comanda ei). */
+    public function seteazaScop(string $scop): void
+    {
+        $this->scop = $scop;
+    }
+
+    /** Rulează $f cu proprietatea dată, apoi întoarce proprietatea de dinainte. */
+    public function inProprietate(string $scop, \Closure $f): mixed
+    {
+        $vechi = $this->scop();
+        $this->scop = $scop;
+        try {
+            return $f();
+        } finally {
+            $this->scop = $vechi;
+        }
+    }
+
+    /** Rulează $f pe rând cu fiecare proprietate; întoarce rezultatele după scop. @return array<string,mixed> */
+    public function peFiecareProprietate(\Closure $f): array
+    {
+        $rez = [];
+        foreach ($this->proprietati()->scopuri() as $scop) {
+            $rez[$scop] = $this->inProprietate($scop, $f);
+        }
+        return $rez;
+    }
+
+    /** Scopul proprietății unei comenzi (o comandă = o proprietate): coloana ei, altfel prefixul cheii ei, altfel proprietatea dintâi. */
+    public function scopComanda(array $c): string
+    {
+        $p = $this->proprietati();
+        $id = $c['proprietate'] ?? null;
+        if (is_string($id) && ($r = $p->dupaId($id)) !== null) {
+            return (string) $r['scop'];
+        }
+        $prefix = $c['cheie_prefix'] ?? null;
+        if (is_string($prefix) && $prefix !== '' && ($r = $p->dupaPrefix($prefix)) !== null) {
+            return (string) $r['scop'];
+        }
+        return $p->scopImplicit();
+    }
+
+    /** Restul lucrului privește proprietatea comenzii (oglinda, clientul și cheia ei). @param array|int $comanda rândul sau id-ul */
+    public function pentruComanda(array|int $comanda): void
+    {
+        $c = is_int($comanda) ? $this->baza()->rand('SELECT id, proprietate, cheie_prefix FROM {comenzi} WHERE id = ?', [$comanda]) : $comanda;
+        if ($c !== null) {
+            $this->scop = $this->scopComanda($c);
+        }
+    }
+
+    /**
+     * Condiția SQL care alege comenzile proprietății curente (coloana `proprietate`; la prima proprietate și comenzile mai vechi,
+     * fără ea). Un site fără proprietăți (modul local) nu filtrează.
+     * @return array{0:string, 1:list<string>}
+     */
+    public function filtruProprietate(string $alias = ''): array
+    {
+        $r = $this->proprietati()->dupaScop($this->scop());
+        if ($r === null) {
+            return ['1 = 1', []];
+        }
+        $col = ($alias !== '' ? $alias . '.' : '') . 'proprietate';
+        if ($r['scop'] === $this->proprietati()->scopImplicit()) {
+            return ["($col = ? OR $col IS NULL)", [(string) $r['id']]];
+        }
+        return ["$col = ?", [(string) $r['id']]];
+    }
+
+    /** Setările proprietății curente (rezumatul cheii, licența, anunțurile, rotirea). */
+    public function setariProprietate(): Setari
+    {
+        return $this->setari()->pentru($this->scop());
+    }
+
+    /** Cheia memoriei unui obiect care depinde de proprietate: numele, cu scopul după el (scopul gol: numele singur). */
+    private function k(string $nume): string
+    {
+        $s = $this->scop();
+        return $s === '' ? $nume : $nume . '@' . $s;
+    }
+
+    /** Clientul unei proprietăți anume, oricare ar fi proprietatea curentă. */
+    public function ecClientPentru(string $scop): Client
+    {
+        return $this->inProprietate($scop, fn (): Client => $this->ecClient());
+    }
+
+    /** Orice cheie e de probă: banda „Site în probă” și noindex pentru tot site-ul. Citit din rezumatul fiecărei chei. */
+    public function siteInProba(): bool
+    {
+        foreach ($this->proprietati()->scopuri() as $scop) {
+            if (($this->setari()->pentru($scop)->get('ec.cheie')['mod'] ?? null) === 'proba') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Toate cheile site-ului sunt live: doar atunci site-ul se poate publica fără banda de probă. */
+    public function toateCheileLive(): bool
+    {
+        foreach ($this->proprietati()->scopuri() as $scop) {
+            if (($this->setari()->pentru($scop)->get('ec.cheie')['mod'] ?? null) !== 'live') {
+                return false;
+            }
+        }
+        return true;
     }
 
     public function localDepozit(): \Cazo\Local\Depozit
@@ -384,54 +534,74 @@ final class Aplicatie
      */
     public function uitaLegatura(): void
     {
-        foreach (['ecClient', 'ecOglinda', 'ecSincronizare', 'ecConectare', 'ecAnunturi', 'total', 'paritate', 'pretNoapte', 'motorLocal', 'varianteText', 'cerereCash', 'modPlata'] as $k) {
-            unset($this->instante[$k]);
+        $uitate = ['ecClient', 'ecOglinda', 'ecSincronizare', 'ecConectare', 'ecAnunturi', 'total', 'paritate', 'pretNoapte', 'motorLocal', 'varianteText', 'cerereCash', 'modPlata', 'oferte', 'stareSite'];
+        foreach (array_keys($this->instante) as $k) {
+            if (in_array(explode('@', (string) $k, 2)[0], $uitate, true) || str_starts_with((string) $k, 'modelVedere')) {
+                unset($this->instante[$k]);
+            }
         }
+        $this->proprietati()->uita();
+        $this->scop = null;
     }
 
     public function ecOglinda(): Oglinda
     {
-        if (!isset($this->instante[__FUNCTION__])) {
-            $o = new Oglinda($this->baza(), $this->ceas(), $this->ecClient(), $this->setari(), $this->privat(), $this->jurnal());
-            $o->laSchimbare('eu', function (?array $corp): void {
+        if (!isset($this->instante[$this->k(__FUNCTION__)])) {
+            $scop = $this->scop();
+            $o = new Oglinda($this->baza(), $this->ceas(), $this->ecClient(), $this->setariProprietate(), $this->privat(), $this->jurnal(), $scop);
+            // Fiecare oglindă lucrează cu proprietatea ei, oricare ar fi proprietatea curentă când se termină citirea.
+            $o->laSchimbare('eu', function (?array $corp) use ($scop): void {
                 if ($corp !== null) {
-                    $vechi = $this->ecLicenta()->cheie();
-                    $this->ecLicenta()->dinEu($corp);
-                    $this->ecLicenta()->dupaRezumat($vechi);
-                    // Modul cheii intră în antete (noindex la proba), deci și în paginile ținute în cache.
-                    if (Licenta::schimbaPaginile($vechi, $this->ecLicenta()->cheie())) {
-                        $this->ecOglinda()->schimbaContinutul();
-                    }
+                    $this->inProprietate($scop, function () use ($corp, $scop): void {
+                        $vechi = $this->ecLicenta()->cheie();
+                        $this->ecLicenta()->dinEu($corp);
+                        $this->ecLicenta()->dupaRezumat($vechi);
+                        // Rândul proprietății (lista de pe site și din panou) ține aceleași date ca rezumatul cheii.
+                        $rand = $this->proprietati()->dupaScop($scop);
+                        if ($rand !== null && ($nou = $this->ecLicenta()->cheie()) !== null && ($nou['proprietate'] ?? null) === $rand['id']) {
+                            $this->proprietati()->dinRezumat($rand['id'], $nou, Conectare::prefix($this->cheieEc($scop)));
+                        }
+                        // Modul cheii intră în antete (noindex la proba), deci și în paginile ținute în cache.
+                        if (Licenta::schimbaPaginile($vechi, $this->ecLicenta()->cheie())) {
+                            $this->ecOglinda()->schimbaContinutul();
+                        }
+                    });
                 }
             });
-            $poze = function (): void {
-                $o = $this->ecOglinda();
-                if ($this->ecPoze()->dinOglinda($o->corp('proprietate'), $o->corp('camere')) > 0) {
-                    $this->planificator()->grabeste('poze:prelucreaza');
-                }
+            $poze = function (?array $corp = null, string $resursa = '') use ($scop): void {
+                $this->inProprietate($scop, function () use ($resursa): void {
+                    $o = $this->ecOglinda();
+                    if ($resursa === 'proprietate' && ($rand = $this->proprietati()->dupaScop($this->scop())) !== null && is_array($p = $o->corp('proprietate'))) {
+                        $this->proprietati()->dinProprietate($rand['id'], $p);
+                    }
+                    if ($this->ecPoze()->dinOglinda($o->corp('proprietate'), $o->corp('camere')) > 0) {
+                        $this->planificator()->grabeste('poze:prelucreaza');
+                    }
+                });
             };
             // Prețurile noi din oglindă: grilele ținute minte de PretNoapte în aceeași cerere nu mai sunt valabile.
-            $o->laSchimbare('preturi', function (): void {
-                if (isset($this->instante['pretNoapte'])) {
-                    $this->instante['pretNoapte']->golesteCache();
+            $o->laSchimbare('preturi', function () use ($scop): void {
+                $cheie = $scop === '' ? 'pretNoapte' : 'pretNoapte@' . $scop;
+                if (isset($this->instante[$cheie])) {
+                    $this->instante[$cheie]->golesteCache();
                 }
             });
             $o->laSchimbare('proprietate', $poze);
             $o->laSchimbare('camere', $poze);
-            $this->instante[__FUNCTION__] = $o;
+            $this->instante[$this->k(__FUNCTION__)] = $o;
         }
-        return $this->instante[__FUNCTION__];
+        return $this->instante[$this->k(__FUNCTION__)];
     }
 
     public function ecSincronizare(): Sincronizare
     {
-        return $this->instante[__FUNCTION__] ??= new Sincronizare($this->ecOglinda(), $this->ecBuget(), $this->ecLicenta(), $this->zavor(), $this->ceas(), $this->jurnal());
+        return $this->instante[$this->k(__FUNCTION__)] ??= new Sincronizare($this->ecOglinda(), $this->ecBuget(), $this->ecLicenta(), $this->zavor(), $this->ceas(), $this->jurnal());
     }
 
     public function ecAnunturi(): Anunturi
     {
-        if (!isset($this->instante[__FUNCTION__])) {
-            $a = new Anunturi($this->baza(), $this->ceas(), $this->secrete(), $this->ecOglinda(), $this->coada(), $this->setari());
+        if (!isset($this->instante[$this->k(__FUNCTION__)])) {
+            $a = new Anunturi($this->baza(), $this->ceas(), $this->secrete(), $this->ecOglinda(), $this->coada(), $this->setariProprietate(), $this->scop());
             // Răspunsul gazdei la o cerere cash: anunțul nu poartă id-ul, deci jobul citește toate cererile în așteptare.
             $a->observa(function (string $tip, array $eveniment = []): void {
                 if (str_starts_with($tip, 'cerere.')) {
@@ -462,9 +632,9 @@ final class Aplicatie
                     $this->transfer()->dinAnunt($tip, $eveniment);
                 }
             });
-            $this->instante[__FUNCTION__] = $a;
+            $this->instante[$this->k(__FUNCTION__)] = $a;
         }
-        return $this->instante[__FUNCTION__];
+        return $this->instante[$this->k(__FUNCTION__)];
     }
 
     public function ecPoze(): Poze
@@ -476,7 +646,7 @@ final class Aplicatie
     /** „Starea site-ului” trimisă la EasyCheck: declarația și semnul de viață cu alertele de acum. */
     public function stareSite(): \Cazo\EasyCheck\StareSite
     {
-        return $this->instante[__FUNCTION__] ??= new \Cazo\EasyCheck\StareSite($this);
+        return $this->instante[$this->k(__FUNCTION__)] ??= new \Cazo\EasyCheck\StareSite($this);
     }
 
     /** „Adresa site-ului”: domeniul gazdei sau subdomeniul gratuit cazo.ro, cu trecerea pe el. */
@@ -487,18 +657,36 @@ final class Aplicatie
 
     public function ecConectare(): Conectare
     {
-        return $this->instante[__FUNCTION__] ??= new Conectare(
+        return $this->instante[$this->k(__FUNCTION__)] ??= new Conectare(
             fn (string $cheie): Client => $this->ecClient($cheie),
             $this->ecClient(),
             $this->secrete(),
-            $this->setari(),
+            $this->setariProprietate(),
             $this->ecOglinda(),
             $this->ecLicenta(),
             $this->ecAnunturi(),
             $this->ecBuget(),
             $this->ceas(),
-            $this->url()->absolut('/easycheck-anunt'),
+            $this->adresaAnunt($this->scop()),
+            null,
+            $this->scop(),
+            $this->proprietati(),
         );
+    }
+
+    /** Cheile EasyCheck ale site-ului, ca grup: adăugare, înlocuire, scoatere (mai multe chei). */
+    public function ecChei(): \Cazo\EasyCheck\Chei
+    {
+        return $this->instante[__FUNCTION__] ??= new \Cazo\EasyCheck\Chei($this);
+    }
+
+    /**
+     * Adresa anunțurilor EasyCheck ale unei proprietăți: prima păstrează adresa de până acum, celelalte au id-ul proprietății
+     * în cale, ca fiecare cheie să-și aibă adresa (și secretul) ei.
+     */
+    public function adresaAnunt(string $scop): string
+    {
+        return $this->url()->absolut('/easycheck-anunt' . ($scop === '' ? '' : '/' . $scop));
     }
 
     // ---- comenzile, cererea cash, e-mailurile, panoul minim ----
@@ -510,7 +698,7 @@ final class Aplicatie
 
     public function comenzi(): Comenzi
     {
-        return $this->instante[__FUNCTION__] ??= new Comenzi($this->baza(), $this->ceas(), $this->chei, $this->indexOrb(), $this->linkOaspete());
+        return $this->instante[__FUNCTION__] ??= new Comenzi($this->baza(), $this->ceas(), $this->chei, $this->indexOrb(), $this->linkOaspete(), fn (array $c) => $this->pentruComanda($c));
     }
 
     public function masinaStari(): MasinaStari
@@ -791,6 +979,12 @@ final class Aplicatie
         return $this->instante[__FUNCTION__] ??= new \Cazo\Rezervare\Retinere($this);
     }
 
+    /** Taxa locală plătită online după fișa de check-in (15.12.2026, Plati\TaxaOnline). */
+    public function taxaOnline(): \Cazo\Plati\TaxaOnline
+    {
+        return $this->instante[__FUNCTION__] ??= new \Cazo\Plati\TaxaOnline($this);
+    }
+
     public function plataOnline(): PlataOnline
     {
         return $this->instante[__FUNCTION__] ??= new PlataOnline($this);
@@ -880,8 +1074,8 @@ final class Aplicatie
 
     public function pretNoapte(): PretNoapte
     {
-        if (!isset($this->instante[__FUNCTION__])) {
-            $p = new PretNoapte($this->baza());
+        if (!isset($this->instante[$this->k(__FUNCTION__)])) {
+            $p = new PretNoapte($this->baza(), $this->scop());
             // reducerile locale în calendar și în „de la” la „Prețul de pe site-ul meu”; la „Prețul din
             // EasyCheck”, o diferență găsită de paritate ascunde sumele pe zi.
             try {
@@ -890,19 +1084,19 @@ final class Aplicatie
                 if ($sursa === 'site' && !$this->modLocal() && $this->reduceriLocale()->active() !== []) {
                     $p->reduceri = $this->reduceriLocale();
                 } elseif ($sursa === 'easycheck') {
-                    $p->faraSumePeZi = \Cazo\Pret\Paritate::diferentaDin($this->setari());
+                    $p->faraSumePeZi = \Cazo\Pret\Paritate::diferentaDin($this->setariProprietate());
                 }
             } catch (\Throwable) {
                 // Înaintea migrării 0020 sau fără cheie: prețul pe noapte rămâne cel din oglindă.
             }
-            $this->instante[__FUNCTION__] = $p;
+            $this->instante[$this->k(__FUNCTION__)] = $p;
         }
-        return $this->instante[__FUNCTION__];
+        return $this->instante[$this->k(__FUNCTION__)];
     }
 
     public function motorLocal(): MotorLocal
     {
-        return $this->instante[__FUNCTION__] ??= new MotorLocal($this->baza(), $this->pretNoapte(), $this->modLocal() ? null : $this->reduceriLocale(), fn (): string => $this->azi());
+        return $this->instante[$this->k(__FUNCTION__)] ??= new MotorLocal($this->baza(), $this->pretNoapte(), $this->modLocal() ? null : $this->reduceriLocale(), fn (): string => $this->azi(), $this->scop());
     }
 
     // ---- prețul site-ului și datele externe ----
@@ -916,8 +1110,9 @@ final class Aplicatie
 
     public function paritate(): \Cazo\Pret\Paritate
     {
-        return $this->instante[__FUNCTION__] ??= new \Cazo\Pret\Paritate($this->pretNoapte(), $this->setari(), $this->ceas(),
-            fn (array $sejururi): array => (new TotalEasyCheck($this->ecClient(), $this->includeTotal(), $this->taxaIncasare()))->cere($sejururi));
+        $scop = $this->scop();
+        return $this->instante[$this->k(__FUNCTION__)] ??= new \Cazo\Pret\Paritate($this->pretNoapte(), $this->setariProprietate(), $this->ceas(),
+            fn (array $sejururi): array => (new TotalEasyCheck($this->ecClientPentru($scop), $this->includeTotal(), $this->taxaIncasare()))->cere($sejururi));
     }
 
     public function dateExterne(): \Cazo\DateExterne\Depozit
@@ -1029,12 +1224,13 @@ final class Aplicatie
 
     public function total(): Total
     {
-        return $this->instante[__FUNCTION__] ??= new Total(
+        $scop = $this->scop();
+        return $this->instante[$this->k(__FUNCTION__)] ??= new Total(
             $this->baza(),
             $this->ceas(),
             $this->pretNoapte(),
             $this->motorLocal(),
-            fn (): TotalEasyCheck => new TotalEasyCheck($this->ecClient(), $this->includeTotal(), $this->taxaIncasare()),
+            fn (): TotalEasyCheck => new TotalEasyCheck($this->ecClientPentru($scop), $this->includeTotal(), $this->taxaIncasare()),
             $this->ecLicenta(),
             $this->ecBuget(),
             fn (): array => $this->capacitatiCamere(),
@@ -1042,13 +1238,14 @@ final class Aplicatie
             fn (): string => $this->reduceriLocale()->versiune() . ':' . $this->azi(),
             fn (): int => $this->noptiMaxSite(),
             fn (): array => $this->includeTotal() + ['incasare' => $this->taxaIncasare()],
+            $scop,
         );
     }
 
     /** Tarifele arătate oaspetelui pentru datele alese: cel mai bun pe fiecare politică de anulare și masă. */
     public function oferte(): \Cazo\Pret\Oferte
     {
-        return $this->instante[__FUNCTION__] ??= new \Cazo\Pret\Oferte($this->pretNoapte(), fn (): array => $this->capacitatiCamere(),
+        return $this->instante[$this->k(__FUNCTION__)] ??= new \Cazo\Pret\Oferte($this->pretNoapte(), fn (): array => $this->capacitatiCamere(),
             fn (array $plan, string $sosire): bool => $this->modPlata()->ascuns($plan, $sosire));
     }
 
@@ -1240,6 +1437,35 @@ final class Aplicatie
         return $this->instante[__FUNCTION__] ??= new TemeTerte($this);
     }
 
+    /** Felul de temă (`una` sau `mai-multe`) pe care îl cere un site cu $chei chei EasyCheck (implicit, câte are acum). */
+    public function felTemaNecesar(?int $chei = null): string
+    {
+        return ($chei ?? $this->proprietati()->numar()) >= 2 ? 'mai-multe' : 'una';
+    }
+
+    /** Tema se potrivește numărului de chei al site-ului: la o cheie, teme `una`; la două sau mai multe, doar `mai-multe` (regula se aplică la activare și la legarea cheilor). */
+    public function temaPotrivita(Tema $t, ?int $chei = null): bool
+    {
+        return $t->proprietati() === $this->felTemaNecesar($chei);
+    }
+
+    /** Temele de felul dat (`una` sau `mai-multe`) pe care site-ul le poate activa: oficiale (și private permise) și terțe instalate. @return list<Tema> */
+    public function temePentru(string $fel): array
+    {
+        $rez = [];
+        foreach ($this->catalog()->oficiale() as $t) {
+            if ($t->proprietati() === $fel) {
+                $rez[] = $t;
+            }
+        }
+        foreach ($this->catalog()->terte() as $x) {
+            if (($x['stare'] ?? '') === 'instalata' && ($t = $this->catalog()->tema((string) $x['slug'])) !== null && $t->proprietati() === $fel) {
+                $rez[] = $t;
+            }
+        }
+        return $rez;
+    }
+
     /** Uită tema activă calculată (după activare sau la previzualizare, în aceeași cerere). */
     public function uitaTemaActiva(): void
     {
@@ -1270,8 +1496,31 @@ final class Aplicatie
 
     public function modelVedere(string $limba): ModelVedere
     {
-        return $this->instante[__FUNCTION__ . $limba] ??= new ModelVedere($this->baza(), $this->ecOglinda(), $this->ecPoze(), $this->pretNoapte(), $this->url(),
+        $k = $this->k(__FUNCTION__ . $limba);
+        if (isset($this->instante[$k])) {
+            return $this->instante[$k];
+        }
+        $m = new ModelVedere($this->baza(), $this->ecOglinda(), $this->ecPoze(), $this->pretNoapte(), $this->url(),
             $this->traducator($limba), $this->azi(), $this->ecLicenta()->stare()['valida'], \Cazo\Legal\BlocLegal::accesibilitate($this), fn (): ?array => $this->sigla()->pentruTema());
+        if ($this->proprietati()->numar() >= 2) {
+            // Mai multe chei: meniul duce la pagina proprietății, iar slugurile camerelor sunt unice pe tot site-ul.
+            $scop = $this->scop();
+            $m->urlProprietate = function () use ($scop, $limba): ?string {
+                $r = $this->proprietati()->dupaScop($scop);
+                return $r === null ? null : \Cazo\Controlere\Proprietati::url($this, $r, $limba);
+            };
+            $m->sluguriOcupate = function () use ($scop, $limba): array {
+                $ocupate = [];
+                foreach ($this->proprietati()->toate() as $r) {
+                    if ($r['scop'] === $scop) {
+                        break;
+                    }
+                    $ocupate = array_merge($ocupate, $this->inProprietate((string) $r['scop'], fn (): array => $this->modelVedere($limba)->sluguriCamere()));
+                }
+                return $ocupate;
+            };
+        }
+        return $this->instante[$k] = $m;
     }
 
     /** Sigla site-ului: a site-ului, în ambele moduri (cu EasyCheck și fără cheie). */
@@ -1333,7 +1582,7 @@ final class Aplicatie
     {
         try {
             $s = $this->setari();
-            return $s->get('site.publicat', false) !== true || (($s->get('ec.cheie')['mod'] ?? null) === 'proba');
+            return $s->get('site.publicat', false) !== true || $this->siteInProba();
         } catch (\Throwable) {
             return true;
         }
@@ -1373,8 +1622,8 @@ final class Aplicatie
      */
     public function varianteText(): array
     {
-        if (isset($this->instante[__FUNCTION__])) {
-            return $this->instante[__FUNCTION__];
+        if (isset($this->instante[$this->k(__FUNCTION__)])) {
+            return $this->instante[$this->k(__FUNCTION__)];
         }
         $v = [];
         try {
@@ -1389,7 +1638,7 @@ final class Aplicatie
             // Înaintea instalării sau cu baza indisponibilă: textele obișnuite.
             return [];
         }
-        return $this->instante[__FUNCTION__] = $v;
+        return $this->instante[$this->k(__FUNCTION__)] = $v;
     }
 
     /** Joburile modulelor; fiecare etapă își adaugă aici executanții. */
@@ -1423,8 +1672,10 @@ final class Aplicatie
         $coada->inregistreaza(\Cazo\EasyCheck\MesajeEc::JOB, function (): void {
             $this->mesajeEc()->sarcina();
         });
-        $coada->inregistreaza(Anunturi::JOB, function (): void {
-            $r = $this->ecSincronizare()->ruleaza($this->ecOglinda()->invechite(), 15.0, $this->caleaAnuntului);
+        $coada->inregistreaza(Anunturi::JOB, function (array $date = []): void {
+            // Jobul poartă proprietatea anunțului (cheia lui); fără ea, prima proprietate, ca înainte de mai multe chei.
+            $scop = is_string($date['scop'] ?? null) ? $date['scop'] : $this->proprietati()->scopImplicit();
+            $r = $this->inProprietate($scop, fn (): array => $this->ecSincronizare()->ruleaza($this->ecOglinda()->invechite(), 15.0, $this->caleaAnuntului));
             if (!empty($r['ocupat'])) {
                 throw new \RuntimeException('Sincronizarea rulează deja; anunțul se reia.');
             }
@@ -1515,11 +1766,22 @@ final class Aplicatie
             if ($this->cheieEc() === null) {
                 return 'fără cheie EasyCheck';
             }
-            // Anunțurile rămase neprocesate marchează întâi resursele lor ca învechite.
-            $recuperate = $this->ecAnunturi()->recupereaza();
-            $r = $this->ecSincronizare()->ruleaza(null, 10.0);
-            return ($recuperate > 0 ? "anunțuri recuperate: $recuperate, " : '') . 'citite: ' . json_encode($r['citite'], JSON_UNESCAPED_UNICODE) . ($r['erori'] !== [] ? ', erori: ' . implode(', ', array_keys($r['erori'])) : '')
-                . ($r['amanate'] !== [] ? ', amânate: ' . implode(', ', $r['amanate']) : '');
+            // Fiecare cheie își citește oglinda cu bugetul ei; la mai multe chei, linia spune și proprietatea.
+            $multe = $this->proprietati()->numar() > 1;
+            $linii = [];
+            foreach ($this->proprietati()->scopuri() as $scop) {
+                $linii[] = $this->inProprietate($scop, function () use ($multe, $scop): string {
+                    if ($this->cheieEc() === null) {
+                        return '';
+                    }
+                    // Anunțurile rămase neprocesate marchează întâi resursele lor ca învechite.
+                    $recuperate = $this->ecAnunturi()->recupereaza();
+                    $r = $this->ecSincronizare()->ruleaza(null, 10.0);
+                    return ($multe ? ($this->proprietati()->dupaScop($scop)['slug'] ?? 'proprietate') . ': ' : '') . ($recuperate > 0 ? "anunțuri recuperate: $recuperate, " : '') . 'citite: ' . json_encode($r['citite'], JSON_UNESCAPED_UNICODE) . ($r['erori'] !== [] ? ', erori: ' . implode(', ', array_keys($r['erori'])) : '')
+                        . ($r['amanate'] !== [] ? ', amânate: ' . implode(', ', $r['amanate']) : '');
+                });
+            }
+            return implode(' | ', array_filter($linii, static fn (string $x): bool => $x !== ''));
         });
         // fără cheie EasyCheck, calendarele iCal puse de gazdă se citesc la fiecare N minute (15 implicit), cu
         // cronul din cPanel sau cu vizitele; nopțile găsite se închid pe site.
@@ -1534,13 +1796,22 @@ final class Aplicatie
         // Cererile cash (prioritatea 2): retrimiterile scadente, răspunsurile gazdei, comenzile cu codul neconfirmat.
         // Starea site-ului spre EasyCheck: declarația când e de trimis și starea la schimbare ori la 15 minute. Cheamă
         // EasyCheck doar atunci; în rest, o citire a alertelor de acum.
-        $p->inregistreaza('ec:stare', 60, 3, fn (): string => $this->stareSite()->sarcina());
+        $p->inregistreaza('ec:stare', 60, 3, fn (): string => implode(' | ', array_filter(array_map('strval', $this->peFiecareProprietate(fn (): string => $this->stareSite()->sarcina())), static fn (string $x): bool => $x !== '')));
+        // Plățile taxei locale (15.12.2026): rapoartele spre EasyCheck rămase netrimise (rețeaua, 5xx), doar când există ce trimite.
+        if ($this->taxaFolosita()) {
+            $p->inregistreaza(\Cazo\Plati\TaxaOnline::JOB, 60, 2, function (): string {
+                if ($this->modLocal() || $this->baza()->valoare("SELECT 1 FROM {taxa_plati} WHERE raport = 'de_trimis' LIMIT 1") === null) {
+                    return 'niciun raport de trimis';
+                }
+                return $this->taxaOnline()->sarcina();
+            });
+        }
         // Rapoartele plăților către EasyCheck (prioritatea 2): doar cu `functii.plati` pornit în EasyCheck și pe
         // site-urile cu rezervări plătite cu cardul în EasyCheck.
         if ($this->platiCuCard()) {
             $p->inregistreaza('ec:plati', 60, 2, fn (): string => $this->raportPlati()->sarcina());
             // comenzile EasyCheck (rambursările hotărâte de gazdă acolo), cu funcția aprinsă și cât rămâne ceva de încheiat.
-            $p->inregistreaza('ec:comenzi', 60, 1, fn (): string => $this->ecComenzi()->sarcina());
+            $p->inregistreaza('ec:comenzi', 60, 1, fn (): string => implode(' | ', array_filter(array_map('strval', $this->peFiecareProprietate(fn (): string => $this->ecComenzi()->sarcina())), static fn (string $x): bool => $x !== '')));
             // cererile de anulare ale oaspeților rămase netrimise la EasyCheck (rețeaua, 5xx); doar plățile cu cardul le au.
             $p->inregistreaza('ec:cereri_anulare', 60, 2, function (): string {
                 if ($this->modLocal() || $this->baza()->valoare("SELECT 1 FROM {comenzi} WHERE stare = 'anulare_ceruta' AND ec_cerere_stare = 'de_trimis' LIMIT 1") === null) {
@@ -1653,9 +1924,12 @@ final class Aplicatie
                 $this->planificator()->grabeste('poze:prelucreaza');
             }
             // Cheia EasyCheck anterioară dispare după cele 24 de ore ale rotirii (M6b).
-            $rot = $this->setari()->get('ec.rotire');
-            if (is_array($rot) && is_int($rot['la'] ?? null) && $this->ceas()->acum() - $rot['la'] > 86400 && $this->secrete()->citeste('ec_cheie_anterioara') !== null) {
-                $this->secrete()->sterge('ec_cheie_anterioara');
+            foreach ($this->proprietati()->scopuri() as $scop) {
+                $rot = $this->setari()->pentru($scop)->get('ec.rotire');
+                $anterioara = Secrete::nume('ec_cheie_anterioara', $scop);
+                if (is_array($rot) && is_int($rot['la'] ?? null) && $this->ceas()->acum() - $rot['la'] > 86400 && $this->secrete()->citeste($anterioara) !== null) {
+                    $this->secrete()->sterge($anterioara);
+                }
             }
             // Jurnalul alertelor din panou: cât a ales gazda, de la început 365 de zile.
             $this->baza()->executa('DELETE FROM {alerte} WHERE la < ?', [$this->ceas()->moment(-$this->gdpr()->alerteZile() * 86400)]);
@@ -1704,6 +1978,16 @@ final class Aplicatie
     }
 
     /** Site-ul are rezervări plătite cu cardul ajunse în EasyCheck: rapoartele plăților au rost. */
+    /** Site-ul a deschis măcar un link de plată a taxei locale (sarcina `ec:taxa` se înregistrează doar atunci). */
+    private function taxaFolosita(): bool
+    {
+        try {
+            return $this->baza()->valoare('SELECT 1 FROM {taxa_plati} LIMIT 1') !== null;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     private function platiCuCard(): bool
     {
         try {
@@ -1758,8 +2042,14 @@ final class Aplicatie
             if ($this->cheieEc() === null) {
                 return 'fără cheie EasyCheck';
             }
-            $r = $this->anulare()->sincronizeaza();
-            return "citite: {$r['citite']}, anulate: {$r['anulate']}, ocupate: {$r['ocupate']}";
+            // Fiecare cheie are lista ei de rezervări și cursoarele ei.
+            $t = ['citite' => 0, 'anulate' => 0, 'ocupate' => 0];
+            foreach ($this->peFiecareProprietate(fn (): array => $this->cheieEc() === null ? $t : $this->anulare()->sincronizeaza()) as $r) {
+                foreach ($t as $k => $_) {
+                    $t[$k] += (int) $r[$k];
+                }
+            }
+            return "citite: {$t['citite']}, anulate: {$t['anulate']}, ocupate: {$t['ocupate']}";
         });
     }
 
@@ -1873,6 +2163,9 @@ final class Aplicatie
 
     public function trateaza(Cerere $c): Raspuns
     {
+        // Fiecare cerere pornește cu proprietatea dintâi; rutele și comenzile o schimbă pe a lor.
+        $this->scop = null;
+        $this->numeListare = null;
         $rez = $this->router()->rezolva($c);
         $limba = $rez['limba'];
         $ruta = $rez['ruta'] ?? null;
@@ -1890,6 +2183,9 @@ final class Aplicatie
             } elseif ($ruta === null && (int) $rez['status'] === 404 && $c->esteCitire() && ($red = $this->redirectare($c->cale)) !== null) {
                 // Redirectările gazdei (M6b, SEO): o adresă veche, fără rută, trimite spre cea nouă.
                 $r = Raspuns::redirectare($red['la'], $red['cod']);
+            } elseif ($ruta === null && (int) $rez['status'] === 404 && $c->esteCitire() && ($pp = $this->paginaProprietati($c, $limba)) !== null) {
+                // Mai multe chei EasyCheck: /<oraș> și /<oraș>/<proprietate> nu sunt rute din tabel (orașele vin din bază).
+                $r = $pp;
             } elseif ($ruta === null) {
                 $r = Erori::pagina($t, (int) $rez['status'], $this->url()->cale('/', $limba));
                 if ($rez['status'] === 405) {
@@ -1934,6 +2230,24 @@ final class Aplicatie
             }
         }
         return Antete::aplica($r, $profil, $this->config->origine(), $this->optiuniAntete($c, $profil));
+    }
+
+    /**
+     * Lista pe oraș și pagina unei proprietăți, la un site cu mai multe chei: adresele `/<oraș>` și `/<oraș>/<proprietate>`, cerute
+     * după toate rutele tabelului. Null când adresa nu e de felul acesta sau site-ul are o singură cheie.
+     */
+    private function paginaProprietati(Cerere $c, string $limba): ?Raspuns
+    {
+        if ($this->proprietati()->numar() < 2) {
+            return null;
+        }
+        [, $rest] = $this->router()->separaLimba($c->cale);
+        if (!preg_match('~^/(' . Cai::SLUG . ')(?:/(' . Cai::SLUG . '))?/?$~', $rest, $m)) {
+            return null;
+        }
+        return isset($m[2]) && $m[2] !== ''
+            ? \Cazo\Controlere\Proprietati::proprietate($this, $c, ['oras' => $m[1], 'slug' => $m[2]], $limba)
+            : \Cazo\Controlere\Proprietati::oras($this, $c, ['oras' => $m[1]], $limba);
     }
 
     /**
@@ -2105,6 +2419,7 @@ final class Aplicatie
             $s = $this->setari();
             $o['tema_cu_js'] = $this->temaActiva()->areJs();
             $o['hsts'] = (bool) $s->get('https.verificat', false);
+            $o['ga4'] = $this->ga4()->activ();
             // Până la „Publică site-ul”: vizibil oricui, cu noindex; cu o cheie EasyCheck de probă, la fel.
             $o['noindex'] = $this->noindex() || $profil !== 'public';
         } catch (\Throwable) {

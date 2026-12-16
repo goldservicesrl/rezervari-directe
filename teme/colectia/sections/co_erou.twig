@@ -1,0 +1,26 @@
+{#- Prima pagină și lista unui oraș: titlul mare, orașele ca rânduri, fotografia și căutarea comună care trece peste marginea de jos. Titlul: setarea temei sau numele site-ului; pe pagina unui oraș, numele orașului. -#}
+{% set titlu = pagina.oras ? pagina.oras.nume : (setari.titlu_erou ?: site.nume) %}
+{% set foto = null %}
+{% for p in proprietati %}{% if foto is null and p.poza_mare and (not pagina.oras or p.oras_slug == pagina.oras.slug) %}{% set foto = p.poza_mare %}{% endif %}{% endfor %}
+<section class="co-erou" aria-labelledby="{{ sectiune.id }}-t">
+<div class="co-latime co-erou-grila">
+<div class="co-erou-text">
+{% set lung = titlu|length > 24 ? ' co-erou-titlu--lung' : (titlu|length > 12 ? ' co-erou-titlu--mediu' : '') %}
+<h1 id="{{ sectiune.id }}-t" class="co-erou-titlu{{ lung }}">{{ titlu }}</h1>
+{% if orase|length > 0 %}
+<ul class="co-orase-rand" aria-label="{{ t('orase.lista') }}">
+{% for o in orase %}
+<li><a href="{{ o.url }}"{% if pagina.oras and pagina.oras.slug == o.slug %} aria-current="page"{% endif %}><span class="co-orase-nume">{{ o.nume }}</span><span class="co-orase-nr">{% include "partials/numar.twig" with {n: o.numar, cheie: 'orase.proprietati'} %}</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true" focusable="false"><path d="m4 12h16m-6-6 6 6-6 6"/></svg></a></li>
+{% endfor %}
+</ul>
+{% endif %}
+</div>
+<div class="co-erou-poza">
+{% if setari.poza_erou and not pagina.oras %}<img src="{{ setari.poza_erou }}" alt="" width="816" height="1020" fetchpriority="high" decoding="async">
+{% elseif foto %}{{ img(foto, [960, 1440], true, '(min-width: 48rem) 40vw, 100vw') }}{% endif %}
+</div>
+</div>
+<div id="cauta" class="co-latime co-cauta-loc">
+<div class="co-cauta pg-pe-suprafata">{{ cazo.continut() }}</div>
+</div>
+</section>

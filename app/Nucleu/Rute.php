@@ -66,6 +66,8 @@ final class Rute
             new Ruta('POST', '/comanda/' . $ref . '/cod', [Stare::class, 'cod'], 'rezervare', limbi: true, nume: 'comanda-cod'),
             new Ruta('POST', '/comanda/' . $ref . '/cod-nou', [Stare::class, 'codNou'], 'rezervare', limbi: true, nume: 'comanda-cod-nou'),
             new Ruta('GET', '/_api/comanda/' . $ref, [Stare::class, 'api'], 'tehnic', limbi: true, nume: 'api-comanda'),
+            // GA4: datele conversiei `purchase`, o singură dată pe comandă.
+            new Ruta('POST', '/_api/comanda/' . $ref . '/ga4', [Stare::class, 'ga4'], 'tehnic', limbi: true, nume: 'api-comanda-ga4'),
             new Ruta('GET', '/r/' . $token . '.ics', [Stare::class, 'ics'], 'tehnic', limbi: true, nume: 'rmea-ics'),
             // calendarul site-ului fără cheie EasyCheck, câte unul pe cameră, la adresa secretă pusă pe platforme.
             new Ruta('GET', '/calendar/{jeton:[0-9A-Za-z]{32,43}}/{camera:[a-z0-9_]{1,40}}.ics', [\Cazo\Controlere\AdminLocal::class, 'ics'], 'tehnic', nume: 'calendar-site'),
@@ -85,6 +87,10 @@ final class Rute
             // Plata online: întoarcerea din Checkout și renunțarea.
             new Ruta('GET', '/plata/intoarcere', [Plata::class, 'intoarcere'], 'rezervare', limbi: true, nume: 'plata-intoarcere'),
             new Ruta('GET', '/plata/renuntare', [Plata::class, 'renuntare'], 'rezervare', limbi: true, nume: 'plata-renuntare'),
+
+            // Taxa locală plătită online după fișa de check-in (15.12.2026): jetonul semnat de EasyCheck, 64 de caractere hexazecimale.
+            new Ruta('GET', '/taxa/{jeton_taxa:[0-9a-f]{64}}', [\Cazo\Controlere\Taxa::class, 'deschide'], 'rezervare', limbi: true, nume: 'taxa'),
+            new Ruta('GET', '/taxa/{jeton_taxa:[0-9a-f]{64}}/intoarcere', [\Cazo\Controlere\Taxa::class, 'intoarcere'], 'rezervare', limbi: true, nume: 'taxa-intoarcere'),
 
             // Panoul minim: autentificarea, cererile cash cu butoanele de probă, codul de 6 cifre, întrerupătorul.
             new Ruta('GET', '/admin/', [Admin::class, 'acasa'], 'admin', nume: 'admin'),
@@ -147,7 +153,7 @@ final class Rute
             new Ruta('POST', '/admin/pagini/{id:noua|[1-9][0-9]{0,9}}', [AdminContinut::class, 'pagina'], 'admin', nume: 'admin-pagina-salveaza'),
             new Ruta('POST', '/admin/pagini/{id:[1-9][0-9]{0,9}}/sterge', [AdminContinut::class, 'paginaSterge'], 'admin', nume: 'admin-pagina-sterge'),
             new Ruta('GET', '/admin/seo', [AdminContinut::class, 'seo'], 'admin', nume: 'admin-seo'),
-            new Ruta('POST', '/admin/seo/{actiune:titluri|redirectare|sterge-redirectare}', [AdminContinut::class, 'seoActiune'], 'admin', nume: 'admin-seo-actiune'),
+            new Ruta('POST', '/admin/seo/{actiune:titluri|statistici|redirectare|sterge-redirectare}', [AdminContinut::class, 'seoActiune'], 'admin', nume: 'admin-seo-actiune'),
             new Ruta('GET', '/admin/emailuri/sabloane', [AdminContinut::class, 'sabloane'], 'admin', nume: 'admin-sabloane'),
             new Ruta('POST', '/admin/emailuri/sabloane', [AdminContinut::class, 'sabloane'], 'admin', nume: 'admin-sabloane-salveaza'),
             new Ruta('GET', '/admin/legal/texte', [\Cazo\Controlere\AdminCompus::class, 'vechi'], 'admin', nume: 'admin-texte-legale'),
@@ -189,7 +195,7 @@ final class Rute
             new Ruta('POST', '/admin/sistem/copii/{actiune:creeaza|descarca|restaureaza|sterge}', [AdminSistem::class, 'copii'], 'admin', nume: 'admin-sistem-copii'),
             new Ruta('POST', '/admin/sistem/pachet', [AdminSistem::class, 'pachet'], 'admin', nume: 'admin-sistem-pachet'),
             new Ruta('GET', '/admin/conexiuni', [AdminSistem::class, 'conexiuni'], 'admin', nume: 'admin-conexiuni'),
-            new Ruta('POST', '/admin/conexiuni/{actiune:cheie|revino|anunturi|sincronizeaza}', [AdminSistem::class, 'conexiuniActiune'], 'admin', nume: 'admin-conexiuni-actiune'),
+            new Ruta('POST', '/admin/conexiuni/{actiune:cheie|revino|anunturi|sincronizeaza|proprietate|scoate}', [AdminSistem::class, 'conexiuniActiune'], 'admin', nume: 'admin-conexiuni-actiune'),
             // Adresa site-ului (trecerea pe subdomeniul cazo.ro rezervat pentru cheie).
             new Ruta('POST', '/admin/adresa/{actiune:treci|verifica|renunta}', [\Cazo\Controlere\AdminAdresa::class, 'actiune'], 'admin', nume: 'admin-adresa-actiune'),
             // site-ul fără cheie EasyCheck: proprietatea, camerele și prețurile, calendarul, trecerea.
@@ -236,6 +242,9 @@ final class Rute
             // Anunțurile EasyCheck.
             new Ruta('POST', '/easycheck-anunt', [AnuntEasyCheck::class, 'primeste'], 'tehnic',
                 faraCsrf: 'anunțul vine de la serverul EasyCheck, fără sesiune; îl autentifică semnătura HMAC (EasyCheck-Semnatura)', nume: 'easycheck-anunt'),
+            // Mai multe chei: fiecare cheie adăugată după prima are adresa ei de anunț, cu id-ul proprietății.
+            new Ruta('POST', '/easycheck-anunt/{prop:prop_[0-9a-f]{16}}', [AnuntEasyCheck::class, 'primeste'], 'tehnic',
+                faraCsrf: 'anunțul vine de la serverul EasyCheck, fără sesiune; îl autentifică semnătura HMAC (EasyCheck-Semnatura)', nume: 'easycheck-anunt-proprietate'),
 
             // Anunțurile Stripe.
             new Ruta('POST', '/stripe-anunt', [Plata::class, 'anunt'], 'tehnic',

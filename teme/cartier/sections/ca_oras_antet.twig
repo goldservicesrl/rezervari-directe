@@ -1,0 +1,11 @@
+{#- Pagina unui oraș (/<oraș>/): numele orașului, câte proprietăți are și căutarea comună, deja pe oraș. -#}
+{% if pagina.tip == 'proprietati' and pagina.oras %}
+<section class="ca-oras-antet" aria-labelledby="{{ sectiune.id }}-t">
+<div class="ca-latime">
+<p class="ca-firimituri"><a href="{{ site.url_baza }}">{{ site.nume }}</a></p>
+<h1 id="{{ sectiune.id }}-t" class="ca-titlu-pagina">{{ pagina.oras.nume }}</h1>
+<p class="ca-oras-nr-text">{% include "partials/numar.twig" with {n: proprietati|length, cheie: 'ca.nr'} %}</p>
+<div id="cauta" class="ca-cautare">{{ cazo.continut() }}</div>
+</div>
+</section>
+{% endif %}

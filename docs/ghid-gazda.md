@@ -140,7 +140,7 @@ Panoul (`https://domeniul-dumneavoastră.ro/admin/`) are patru meniuri:
 - **Rezervări și plăți**: **Rezervări**, o singură listă, cu ce s-a plătit, cum și ce rămâne de plătit la sosire pe fiecare rând, plus plățile online, avansurile și raportul lunar pentru contabilitate; **Cum plătesc oaspeții**: metodele de plată, contul bancar, cheia Stripe și ce plătește oaspetele pe site; **Mesajele către oaspeți**.
 - **Setări**: **Legătura cu EasyCheck**, cu datele firmei, care vin din EasyCheck; **Legal și datele oaspeților**; **E-mail**; **Echipa**; **Întreținere**: actualizările, copiile de siguranță, jurnalul și diagnosticul pentru firma de găzduire.
 
-Setările folosite rar stau pe pagina lor, sub **Avansat**: tema proprie, copia setărilor temei, adresele site-ului vechi, selectorul DKIM (doar când semnătura lipsește), numele serviciului de hărți, durata maximă a sejurului, confirmarea adresei de e-mail a oaspetelui, diagnosticul și tabelul sarcinilor automate. **Contul meu** e sus, în dreapta. Adresele vechi ale paginilor (de exemplu `/admin/poze`) duc la pagina nouă.
+Setările folosite rar stau pe pagina lor, sub **Avansat**: copia setărilor temei, adresele site-ului vechi, selectorul DKIM (doar când semnătura lipsește), numele serviciului de hărți, durata maximă a sejurului, confirmarea adresei de e-mail a oaspetelui, diagnosticul și tabelul sarcinilor automate. **Contul meu** e sus, în dreapta. Adresele vechi ale paginilor (de exemplu `/admin/poze`) duc la pagina nouă.
 
 ## 4. Legătura cu EasyCheck
 
@@ -172,6 +172,23 @@ O cheie EasyCheck de probă merge doar cu o cheie Stripe de test, iar una live d
 - **Taxa locală inclusă în prețul din EasyCheck.** În ghidul de tarifare din EasyCheck, la pasul „Site-ul”, puteți alege ca prețul pe noapte să cuprindă deja taxa locală, doar pentru rezervările de pe site; platformele primesc prețurile la fel ca acum. Bifa pornește oprită. Cu ea pornită, totalul de pe site e prețul nopților, iar oaspetele vede taxa pe rândul informativ „Din care taxa locală”. De exemplu, la 249 lei pe noapte pentru 2 oaspeți, 60 de lei pentru al treilea și o taxă locală de 12 lei pe persoană pe noapte, 2 nopți cu 2 adulți și un copil costă 618 lei, din care taxa locală 72 lei (cu bifa oprită, 690 lei). În panou, la **Ce plătește oaspetele pe site**, apare nota că taxa e inclusă în prețurile din EasyCheck, iar la „Taxa locală” alegeți doar când o încasați: online, cu restul plății, sau la sosire. Factura și registrul taxei locale din EasyCheck despart taxa din preț.
 - **„Prețul de pe site-ul meu”**: totalul îl calculează site-ul, pornind de la grila de prețuri din EasyCheck, plus reducerile pe care le definiți în panoul site-ului (rezervare timpurie, ultimul moment, sejur lung). EasyCheck păstrează totalul exact cum îl primește. Când adăugați a doua reducere, panoul vă cere să alegeți dacă reducerile se cumulează sau se aplică doar cea mai mare.
 
+### Codul promoțional
+
+Codul promoțional merge doar la cheile cu „Prețul din EasyCheck”. EasyCheck calculează reducerea, iar site-ul trimite codul scris de oaspete.
+
+Codurile le creați în EasyCheck, la **Site web › Legătura cu site-ul › Coduri promoționale**, pe fiecare proprietate. La un cod alegeți reducerea (în procente sau în lei), perioada în care se poate rezerva, perioada nopților sejurului, sejurul minim în nopți, numărul maxim de folosiri și starea, activ sau oprit.
+
+Pe pagina rezervării, sub rezumat, oaspetele găsește câmpul „Cod promoțional (opțional)” și butonul „Aplicați codul”. Codul se scrie cu litere mari sau mici. După aplicare:
+
+- prețul afișat include reducerea, iar lângă câmp apare mesajul „Codul … este aplicat”;
+- la „Ce include totalul” apare rândul „Reducere cu codul …”, cu suma scăzută. Rândul „Nopțile” arată deja cazarea după reducere, deci rândul de reducere e informativ, iar suma rândurilor rămâne totalul;
+- reducerea se scade din prețul nopților, nu din taxele suplimentare și nu din taxa locală. O taxă locală în procente se calculează din prețul nopților după reducere;
+- codul rămâne pe comandă: cererea sau rezervarea pleacă la EasyCheck cu codul și cu totalul redus. Folosirea se numără o singură dată, la rezervarea scrisă, iar o rezervare anulată eliberează folosirea.
+
+Un cod care nu se aplică își arată motivul lângă câmp, în câteva cuvinte, iar prețul rămâne cel fără cod. Motivele sunt: cod necunoscut, oprit, încă nevalabil, expirat, valabil pentru alte nopți, valabil de la un sejur mai lung sau ajuns la numărul maxim de folosiri. Când un cod se oprește între aplicare și trimitere, pagina revine cu motivul lângă câmp și cu prețul fără cod. Când se oprește după plata cu cardul, site-ul eliberează suma rezervată pe card, iar oaspetele reia rezervarea la prețul de acum.
+
+La „Prețul de pe site-ul meu” câmpul lipsește, iar un cod din adresa paginii este ignorat. Reducerile acelei surse sunt cele din panoul site-ului. Cheile de probă aplică și refuză codurile la fel, fără să consume folosiri.
+
 ### Site-ul de sine stătător (fără cheie EasyCheck)
 
 Site-ul merge și singur, fără cheia API EasyCheck. Instalatorul vă întreabă, la pasul 4, „Legați site-ul de EasyCheck?”. Cu „Completez datele aici, în site”, completați chiar acolo proprietatea și prima cameră, iar restul din panou:
@@ -188,6 +205,21 @@ Plățile merg ca în modul cu EasyCheck: cu cardul (Stripe), prin transfer banc
 
 - *de la EasyCheck la site-ul de sine stătător*: site-ul păstrează camerele, pozele, textele, datele firmei și rezervările viitoare primite, toate editabile în panou; prețul pe noapte și cel de weekend se precompletează din tariful de bază, iar dumneavoastră le verificați și salvați fiecare cameră. Nopțile ocupate atunci în EasyCheck rămân închise, până puneți calendarul iCal din EasyCheck;
 - *de la site-ul de sine stătător la EasyCheck*: site-ul trece pe datele din EasyCheck și trimite o singură dată în EasyCheck rezervările viitoare făcute pe site. Cele cu plata la sosire ajung acolo drept cereri, pe care le acceptați în EasyCheck. Ce nu poate trimite (de exemplu o cameră fără pereche în EasyCheck sau un preț calculat altfel acolo) apare pe aceeași pagină, cu motivul; pe acestea le adăugați direct în calendarul EasyCheck.
+
+### Mai multe chei EasyCheck pe un site
+
+Un site poate lega mai multe chei EasyCheck, câte una pe proprietate. Proprietățile pot fi în orașe diferite, iar oaspetele caută și rezervă din aceeași pagină.
+
+- **Legarea.** În panou, la **Setări › Legătura cu EasyCheck**, la „Adăugați sau schimbați o cheie”, lipiți cheia din EasyCheck. Cheia unei proprietăți noi se adaugă pe site, iar cheia unei proprietăți din listă o înlocuiește pe a ei. Proprietatea apare pe site după prima sincronizare, care pornește imediat. Anunțul de la EasyCheck al fiecărei chei îl înregistrează site-ul singur.
+- **Aceeași firmă.** Cheile trebuie să fie ale aceleiași firme. Site-ul compară codul fiscal din EasyCheck, iar la altă firmă panoul spune „Cheia e a altei firme”. Când unei proprietăți îi lipsește codul fiscal, completați datele firmei în EasyCheck și încercați din nou. Așa rămân un singur cont Stripe și un singur vânzător în datele legale.
+- **Pagini pe oraș și pe proprietate.** Fiecare proprietate are pagina ei, la adresa `/oraș/proprietate`, chiar și când are un singur apartament. Pagina de început arată proprietățile, cu filtru pe oraș, pagina `/oraș` le arată pe cele din orașul respectiv, iar căutarea (cu câmpul „Orașul”) cuprinde toate proprietățile. Orașul vine din adresa din EasyCheck. Îl schimbați în panou, la proprietate, în câmpul „Orașul de pe site”; câmpul gol păstrează orașul din EasyCheck.
+- **E-mailul și telefonul pe proprietate.** La fiecare proprietate din listă completați „Adresa expeditorului” și „Telefonul de contact”, apoi apăsați „Salvați proprietatea”. E-mailurile rezervărilor ei pleacă de pe adresa aceasta și poartă telefonul ei. Câmpurile goale folosesc adresa expeditorului de la **Setări › E-mail** și telefonul din EasyCheck.
+- **Site public doar cu toate cheile live.** O singură cheie de probă ține tot site-ul în probă: banda „Site de probă” rămâne pe pagini, iar motoarele de căutare îl ignoră. Site-ul iese din probă când toate cheile sunt live.
+- **O comandă are o singură proprietate.** Dacă o rezervare amestecă camere din proprietăți diferite, comanda se face pentru proprietatea primei camere.
+- **Sursa prețului.** Fiecare cheie are sursa ei (vezi „Sursa prețului”), deci o proprietate poate folosi „Prețul din EasyCheck”, iar alta „Prețul de pe site-ul meu”.
+- **Scoaterea unei chei.** Tot de pe această pagină scoateți o cheie din site. Ultima cheie rămâne legată, fiindcă site-ul are nevoie de cel puțin una.
+
+Un site cu mai multe chei folosește o temă pentru mai multe proprietăți (vezi „Temele pentru una sau pentru mai multe proprietăți”).
 
 ### Subdomeniul gratuit cazo.ro
 
@@ -259,9 +291,18 @@ Avansul îl setați în EasyCheck, pe planul tarifar, ca procent din total:
 - **între 1% și 99%**: la „Cât plătiți acum”, oaspetele alege cât plătește acum: avansul (restul la sosire), ales implicit, sau toată suma;
 - **0%**: oaspetele nu plătește nimic la rezervare, iar rezervarea pleacă drept cerere cu plata la sosire, pe care o acceptați în EasyCheck.
 
+### Plata cu verificarea nopților
+
+La plata cu cardul, oaspetele autorizează suma: banca o rezervă pe card, dar încă nu o încasează. Site-ul trimite apoi rezervarea la EasyCheck cu opțiunea „doar dacă nopțile sunt libere”, iar EasyCheck verifică nopțile chiar în clipa în care scrie rezervarea. Între verificare și scriere nu mai poate intra altă rezervare. Rezultatul are două variante:
+
+- Nopțile sunt libere: EasyCheck scrie rezervarea, site-ul încasează suma rezervată și confirmă comanda.
+- Nopțile s-au ocupat între timp: EasyCheck nu scrie nimic, iar site-ul eliberează suma rezervată pe card. Comanda trece în starea „Suma rezervată pe card, eliberată”, cu motivul „Nopți ocupate la scrierea rezervării”. Pe pagina comenzii, oaspetele citește că nopțile s-au ocupat între timp, că suma s-a eliberat înainte de încasare și că banii au rămas în contul lui, cu butonul spre camerele libere pentru aceleași date. Primește același text pe e-mail. Site-ul nu reîncearcă singur: oaspetele alege alte date și rezervă din nou. Nu primiți alertă, fiindcă nu e o eroare, iar comisionul Stripe nu se aplică unei sume neîncasate.
+
+O plată încasată pe loc (de exemplu, capturată din Stripe Dashboard) nu mai are această verificare. Rezervarea pleacă la EasyCheck ca înainte, iar o noapte ocupată între timp duce la alerta de suprapunere, pe care o rezolvați în EasyCheck.
+
 ### Comisionul Stripe
 
-Plata se încasează imediat. Dacă EasyCheck refuză apoi rezervarea (de exemplu, s-a ocupat noaptea chiar în acel moment), site-ul returnează automat toată suma, iar comisionul Stripe rămâne la dumneavoastră.
+Cu plata cu cardul, suma se rezervă întâi pe card și se încasează abia după ce EasyCheck confirmă rezervarea. Dacă EasyCheck refuză rezervarea înainte de confirmare (de exemplu, s-a ocupat noaptea chiar în acel moment), site-ul eliberează suma rezervată, fără rambursare și fără comision. Comisionul Stripe rămâne la dumneavoastră doar pentru o sumă deja încasată pe care site-ul o returnează.
 
 ### Când plata online se oprește
 
@@ -312,9 +353,30 @@ Softul vine cu teme gata făcute, fiecare cu alt stil. În panou, la **Aspect**:
 - vedeți fiecare temă cu datele dumneavoastră, inclusiv pagina de comandă și „Rezervarea mea”;
 - personalizați culorile, fonturile și secțiunile, cu previzualizare;
 - reveniți oricând la o variantă anterioară;
-- încărcați o temă făcută de altcineva; panoul o verifică înainte de activare.
+- încărcați o temă primită ca arhivă (vezi „Încărcarea unei teme”).
 
 Indiferent de temă, prețul, plata, textele legale, calendarul și formularul de comandă rămân ale softului: tema le aranjează și le colorează, fără să le poată schimba sau ascunde.
+
+### Încărcarea unei teme
+
+Încărcarea e la fel de simplă ca într-un site obișnuit: descărcați arhiva, apoi o încărcați din panou.
+
+1. Descărcați arhiva temei, un fișier `.zip`. Temele pentru mai multe proprietăți stau pe pagina versiunii Cazo din GitHub (github.com/goldservicesrl/rezervari-directe/releases), câte un fișier `cazo-tema-<nume>-<versiune>.zip`.
+2. Deschideți **Aspect**. Sus, în caseta **Încărcați o temă**, alegeți fișierul, fără să-l dezarhivați, apoi apăsați **Încărcați și verificați**. Parola nu se cere.
+3. Site-ul verifică fiecare fișier. Tema care trece verificarea apare imediat sub casetă, la **Temele încărcate de dumneavoastră**, cu butonul **Activați**. O temă respinsă rămâne neinstalată, iar raportul arată fiecare problemă, cu fișierul și rândul.
+4. Apăsați **Previzualizare** ca să vedeți tema cu datele site-ului, apoi **Activați**. Tema pentru mai multe proprietăți se previzualizează și pe un site cu o singură cheie, dar se activează abia când legați a doua cheie.
+
+Ștergerea unei teme încărcate cere în continuare confirmarea ei.
+
+### Temele pentru una sau pentru mai multe proprietăți
+
+Fiecare temă e făcută pentru o proprietate („una”) sau pentru mai multe („mai-multe”). Site-ul aplică regula singur: cu o singură cheie EasyCheck folosește doar teme „una”, cu două sau mai multe chei doar teme „mai-multe”.
+
+- La **Aspect**, temele potrivite stau sus. Celelalte sunt mai jos, sub „Teme pentru alt număr de proprietăți”, cu o explicație. Le puteți previzualiza oricând, dar le activați abia când numărul cheilor se potrivește.
+- La a doua cheie, dacă tema activă e „una”, panoul cere acordul dumneavoastră într-un singur pas, cu caseta „Activez tema „…”, făcută pentru mai multe proprietăți”. Cu caseta bifată, cheia se adaugă și tema „mai-multe” se activează. Fără bifă, cheia nu se adaugă.
+- Temele „mai-multe” (Colecția, Metropola, Cartier și Galeria) nu vin în arhiva programului. Le descărcați de pe pagina versiunii Cazo din GitHub (github.com/goldservicesrl/rezervari-directe/releases), câte un fișier `cazo-tema-<nume>-<versiune>.zip` pe temă. Le încărcați la **Aspect**, în caseta **Încărcați o temă** (vezi „Încărcarea unei teme”); după validare apar în lista temelor. Pe un site cu o singură cheie le puteți încărca și previzualiza, dar le activați abia la a doua cheie.
+- Când a doua cheie se leagă fără nicio temă „mai-multe” încărcată, panoul vă spune să descărcați una de pe pagina versiunii și să o încărcați la **Aspect**, în caseta **Încărcați o temă**. După încărcare adăugați din nou cheia, cu caseta de activare bifată.
+- La scoaterea cheilor până rămâne una, bifați trecerea pe o temă „una”, iar site-ul trece pe tema implicită.
 
 ### Conținutul
 
@@ -330,6 +392,17 @@ Textele sunt opționale și scurte. Lângă fiecare vedeți regula: scrieți des
 ### Limbile
 
 Site-ul e în română și în engleză: româna la adresa principală, engleza sub `/en/`. Panoul vă arată ce traduceri mai lipsesc.
+
+### Statistici și conversii (Google Analytics 4)
+
+Google Analytics 4 e opțional și oprit implicit. Cât e oprit, site-ul nu trimite nimic spre Google și nu are banner de cookie-uri.
+
+- **ID-ul.** În panou, la **Site › Google și limbi**, în blocul „Statistici de vizitare (Google Analytics 4)”, scrieți „ID Google Analytics 4” și apăsați „Salvează statisticile”. ID-ul începe cu `G-` și continuă cu litere mari și cifre, de exemplu `G-AB12CD34EF`; îl găsiți în contul Google Analytics, la datele fluxului web. Un câmp gol oprește măsurarea, iar bannerul dispare.
+- **Bannerul.** Cu ID-ul setat, vizitatorul vede un banner mic, cu „Accept” și „Refuz” la fel de vizibile. Alegerea se păstrează 6 luni și se schimbă oricând din linkul „Cookie-uri” din subsol. Scriptul Google se încarcă abia după „Accept”; până atunci nu pleacă nimic spre Google.
+- **Acordul.** „Accept” acoperă statisticile și măsurarea reclamelor Google. Personalizarea reclamelor rămâne oprită.
+- **Conversia.** O rezervare plătită cu cardul și confirmată de EasyCheck trimite o singură dată evenimentul „purchase”, cu codul rezervării din EasyCheck, valoarea totală în lei și moneda RON. Evenimentul pleacă doar dacă vizitatorul a acceptat cookie-urile și deschide pagina comenzii în 7 zile de la confirmare; reîncărcarea paginii nu-l mai trimite. Cererile cu plata la sosire, transferurile bancare și plățile nefinalizate nu au conversie.
+- **Google Ads.** Google Ads preia conversia din Google Analytics 4 prin importul conversiilor și o atribuie campaniei care a adus vizitatorul.
+- **Pe site.** Politica de confidențialitate se completează singură cu Google Analytics cât timp măsurarea e pornită. Paginile publice și cele de rezervare permit domeniile Google necesare, iar panoul explică de ce. Textul legal rămâne al dumneavoastră; vă recomandăm să-l citiți cu un jurist.
 
 ### Datele legale
 
@@ -377,7 +450,8 @@ Totul funcționează și fără JavaScript, și de pe telefon.
 
 | Situația | Ce se întâmplă |
 |---|---|
-| Noaptea s-a ocupat chiar în momentul plății | site-ul returnează automat toată suma și îi arată oaspetelui camerele libere pentru aceleași date |
+| Noaptea s-a ocupat chiar în momentul plății | site-ul eliberează suma rezervată pe card (cu o plată încasată pe loc, o returnează integral) și îi arată oaspetelui camerele libere pentru aceleași date |
+| Codul promoțional s-a oprit după plată | site-ul eliberează suma rezervată, iar oaspetele reia rezervarea cu prețul de acum |
 | EasyCheck refuză rezervarea (preț schimbat, sejur minim) | site-ul returnează automat toată suma; la un preț schimbat, oaspetele poate continua cu noul total |
 | EasyCheck nu răspunde | site-ul reîncearcă timp de 6 ore, apoi verifică dacă rezervarea a ajuns totuși; dacă nu a ajuns, returnează suma și îl anunță pe oaspete |
 | Rezultatul nu se poate afla | banii rămân neatinși, oaspetele primește mesajul „Verificăm rezervarea direct cu gazda”, iar după 24 de ore dumneavoastră primiți alerta și decideți |
@@ -501,7 +575,7 @@ Pentru termenul care vi se potrivește, întrebați contabilul.
 
 ### Cookie-urile
 
-Implicit, site-ul folosește doar cookie-urile strict necesare (comanda în curs și panoul), deci funcționează fără banner. Dacă porniți Google Analytics (opțional, oprit implicit), apare bannerul de cookie-uri, cu „Refuz” la fel de vizibil ca „Accept”.
+Implicit, site-ul folosește doar cookie-urile strict necesare (comanda în curs și panoul), deci funcționează fără banner. Dacă porniți Google Analytics (opțional, oprit implicit), apare bannerul de cookie-uri, cu „Refuz” la fel de vizibil ca „Accept”. Pașii sunt în capitolul 7, la „Statistici și conversii (Google Analytics 4)”.
 
 ### Drepturile oaspeților
 

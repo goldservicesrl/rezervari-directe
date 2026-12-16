@@ -1,0 +1,14 @@
+{#- Pagina camerei: legătura înapoi la proprietate, titlul mare, capacitatea, descrierea scurtă și prețul „de la”, cu poza principală 4:5. -#}
+{% set prop_url = meniu.principal|length > 1 ? (meniu.principal|slice(1, 1)|first).url : site.url_baza %}
+<section class="ga-prop" aria-labelledby="{{ sectiune.id }}-t">
+<div class="ga-latime ga-prop-grila">
+<div class="ga-prop-text">
+<nav class="ga-firimituri" aria-label="{{ t('firimituri.eticheta') }}"><ol><li><a href="{{ prop_url }}">{{ proprietate.nume }}</a></li></ol></nav>
+<h1 id="{{ sectiune.id }}-t" class="ga-prop-titlu"{% if camera.titlu_limba != site.limba %} lang="{{ camera.titlu_limba }}"{% endif %}>{{ camera.titlu }}</h1>
+<p class="ga-prop-loc ga-gri">{% include "partials/capacitate.twig" with {c: camera} %}</p>
+{% if camera.descriere %}<p class="ga-descriere">{{ camera.descriere|scurtat(160) }}</p>{% endif %}
+{% if camera.pret_de_la %}<p class="ga-prop-pret">{{ t('card.de_la', {pret: camera.pret_de_la.suma|lei}) }}</p>{% endif %}
+</div>
+{% if camera.poza_principala %}<figure class="ga-prop-poza">{{ img(camera.poza_principala, [480, 960, 1440], true, '(min-width: 48rem) 38vw, 100vw', true) }}</figure>{% endif %}
+</div>
+</section>

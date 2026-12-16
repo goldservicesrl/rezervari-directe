@@ -49,7 +49,11 @@
         "titlu": {"type": "string"},
         "sectiuni": {"type": "array", "maxItems": 50, "items": {"type": "object", "required": ["id", "tip", "sablon", "setari", "blocuri"]}},
         "corp": {"type": "string", "description": "HTML curățat de nucleu, doar pe paginile gazdei; tema îl afișează prin cazo.continut()."},
-        "seo": {"type": "object"}
+        "seo": {"type": "object"},
+        "oras": {"type": ["object", "null"], "description": "Orașul listei (nume, slug, url) pe lista proprie a unei teme `mai-multe` (templates/proprietati.json și oras.json), sau null pe pagina de început; pe pagina unei proprietăți (șablonul acasa), orașul ei."},
+        "disponibile": {"type": "array", "description": "Doar pe lista proprie a unei teme `mai-multe`, când adresa are sosire și plecare: proprietățile libere la acele date (id, nume, oras, url, poza, oaspeti, total), cea mai ieftină ofertă a fiecăreia. Gol fără date în adresă.", "items": {"type": "object"}},
+        "disponibile_rezumat": {"type": "string", "description": "Datele căutate scrise de nucleu („20 - 23 decembrie 2026 · 3 nopți · 2 oaspeți”); gol fără căutare."},
+        "cautat": {"type": "boolean", "description": "Adresa listei are o căutare (sosire și plecare); fără ea, tema nu afirmă nimic despre disponibilitate."}
       }
     },
     "continut": {"type": "object", "description": "Blocurile de conținut administrate în panou, după cheie."},
@@ -75,7 +79,9 @@
     "acces": {"description": "Modelul de conținut (accesul și check-in-ul), în așteptare."},
     "parcare": {"description": "Modelul de conținut, în așteptare."},
     "recenzii": {"description": "Modelul de conținut, în așteptare."},
-    "pret": {"description": "Modelul de conținut (de exemplu sejur_lung), în așteptare."}
+    "pret": {"description": "Modelul de conținut (de exemplu sejur_lung), în așteptare."},
+    "proprietati": {"type": "array", "description": "Proprietățile site-ului cu mai multe chei EasyCheck (listă goală la o singură cheie): id, nume, oras, oras_slug, url, poza, unitati, pret_de_la, anulare, avans, descriere. `proprietate` rămâne proprietatea paginii curente.", "items": {"type": "object", "required": ["id", "nume", "url"], "properties": {"id": {"type": "string"}, "nume": {"type": "string"}, "oras": {"type": "string"}, "oras_slug": {"type": "string"}, "url": {"type": "string"}, "poza": {"type": ["object", "null"]}, "poza_mare": {"type": ["object", "null"], "description": "Prima poză a proprietății în forma din model, pentru img()."}, "unitati": {"type": "string"}, "pret_de_la": {"type": ["string", "null"]}, "pret_suma": {"type": ["integer", "null"]}, "anulare": {"type": ["string", "null"]}, "avans": {"type": ["string", "null"]}, "descriere": {"type": "string"}, "oaspeti_max": {"type": ["integer", "null"]}, "disponibilitate": {"type": ["array", "null"], "description": "Doar pe listele proprii ale temelor mai-multe: 14 zile de luni, {zi, numar, stare}, cu stare libera, ocupata, trecuta sau aleasa."}}}},
+    "orase": {"type": "array", "description": "Orașele proprietăților site-ului cu mai multe chei (listă goală la o singură cheie): nume, slug, url (lista orașului, /<oras>) și numar (proprietățile lui).", "items": {"type": "object", "required": ["nume", "slug", "url", "numar"], "properties": {"nume": {"type": "string"}, "slug": {"type": "string"}, "url": {"type": "string"}, "numar": {"type": "integer"}}}}
   },
   "$defs": {
     "poza": {

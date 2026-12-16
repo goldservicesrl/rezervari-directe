@@ -17,6 +17,39 @@
 {% include 'admin/_reauth.twig' with {id: 'spre-ec'} %}
 <button type="submit" class="pa-buton">{{ t('admin.local.leg.spre_ec_buton') }}</button></form></section>
 {% else %}
+{% if proprietati|length > 1 %}
+<section class="pa-chei" aria-labelledby="pa-chei-titlu">
+<h2 id="pa-chei-titlu">{{ t('admin.conexiuni.chei_titlu') }}</h2>
+<p class="pa-ajutor">{{ t('admin.conexiuni.chei_ajutor') }}</p>
+<ul class="pa-chei-lista">
+{% for p in proprietati %}
+<li class="pa-card pa-cheie{% if p.aleasa %} pa-cheie--aleasa{% endif %}">
+<div class="pa-cheie-cap">
+<h3 class="pa-cheie-nume">{{ p.nume ?: t('admin.conexiuni.cheie.proprietate') }}</h3>
+<span class="pa-cheie-stare {{ {activa: 'pa-cheie-ok', invalida: 'pa-cheie-rau', inactiva: 'pa-cheie-rau', citire: 'pa-cheie-atentie', necunoscuta: 'pa-cheie-atentie'}[p.stare] }}">{{ p.stare_text }}</span>
+</div>
+<p class="pa-cheie-meta">{{ t('admin.conexiuni.cheie.cheia', {ultimele4: p.ultimele4 ?? ''}) }} · {{ t('admin.conexiuni.mod.' ~ p.mod) }}{% if p.oras %} · {{ p.oras }}{% endif %}</p>
+<form method="post" action="{{ url.baza }}proprietate" class="pa-formular"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="proprietate" value="{{ p.id }}">
+<p><label for="pa-oras-{{ loop.index }}">{{ t('admin.conexiuni.cheie.oras') }}</label><span class="pa-ajutor" id="pa-oras-aj-{{ loop.index }}">{{ p.oras_ec ? t('admin.conexiuni.cheie.oras_ajutor', {oras: p.oras_ec}) : t('admin.conexiuni.cheie.oras_ajutor_gol') }}</span><input id="pa-oras-{{ loop.index }}" name="oras" type="text" maxlength="120" value="{{ p.oras_panou }}" autocomplete="off" aria-describedby="pa-oras-aj-{{ loop.index }}"></p>
+<p><label for="pa-exp-{{ loop.index }}">{{ t('admin.conexiuni.cheie.expeditor') }}</label><span class="pa-ajutor" id="pa-exp-aj-{{ loop.index }}">{{ t('admin.conexiuni.cheie.expeditor_ajutor') }}</span><input id="pa-exp-{{ loop.index }}" name="expeditor_email" type="email" maxlength="191" value="{{ p.expeditor }}" autocomplete="off" aria-describedby="pa-exp-aj-{{ loop.index }}"></p>
+<p><label for="pa-tel-{{ loop.index }}">{{ t('admin.conexiuni.cheie.telefon') }}</label><span class="pa-ajutor" id="pa-tel-aj-{{ loop.index }}">{{ t('admin.conexiuni.cheie.telefon_ajutor') }}</span><input id="pa-tel-{{ loop.index }}" name="telefon" type="tel" maxlength="40" value="{{ p.telefon }}" autocomplete="off" aria-describedby="pa-tel-aj-{{ loop.index }}"></p>
+<div class="pa-actiuni"><button type="submit" class="pa-buton">{{ t('admin.conexiuni.cheie.salveaza') }}</button>
+{% if not p.aleasa %}<a class="pa-buton-secundar" href="{{ p.url_detalii }}">{{ t('admin.conexiuni.cheie.detalii') }}<span class="pa-ascuns"> {{ p.nume }}</span></a>{% else %}<span class="pa-ajutor">{{ t('admin.conexiuni.cheie.aleasa') }}</span>{% endif %}</div>
+</form>
+{% if proprietati|length > 1 %}
+<details class="pa-avansat"><summary>{{ t('admin.conexiuni.cheie.scoate') }}<span class="pa-ascuns"> {{ p.nume }}</span></summary>
+<p class="pa-ajutor">{{ t('admin.conexiuni.cheie.scoate_ajutor') }}</p>
+<form method="post" action="{{ url.baza }}scoate"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="proprietate" value="{{ p.id }}">
+{% if tema_la_scoatere %}<p><input type="checkbox" id="pa-scoate-tema-{{ loop.index }}" name="accepta_tema" value="1"><label for="pa-scoate-tema-{{ loop.index }}">{{ t('admin.conexiuni.tema_acord', {tema: tema_la_scoatere.nume, fel: t('admin.conexiuni.tema_fel.' ~ tema_la_scoatere.fel)}) }}</label></p>{% endif %}
+{% include 'admin/_reauth.twig' with {id: 'scoate-' ~ loop.index} %}
+<button type="submit" class="pa-buton-secundar">{{ t('admin.conexiuni.cheie.scoate') }}</button></form></details>
+{% endif %}
+</li>
+{% endfor %}
+</ul>
+</section>
+<div id="pa-detalii-cheie"></div>
+{% endif %}
 {% for a in alerte %}<div class="{{ a.clasa }}"{% if a.clasa == 'pa-eroare' %} role="alert"{% endif %}><p>{{ a.text }}</p>
 {% if a.tehnic %}<p><label for="pa-ec-tehnic">{{ t('admin.conexiuni.anunturi_tehnic_eticheta') }}</label><textarea id="pa-ec-tehnic" class="pa-de-copiat" readonly rows="5">{{ a.tehnic }}</textarea></p>{% endif %}</div>
 {% endfor %}
@@ -29,8 +62,8 @@
 </dl>
 <p class="pa-ajutor">{{ t('admin.conexiuni.sursa_ajutor') }}</p>
 <div class="pa-actiuni">
-<form method="post" action="{{ url.baza }}sincronizeaza"><input type="hidden" name="_csrf" value="{{ csrf }}"><button type="submit" class="pa-buton-secundar">{{ t('admin.conexiuni.sincronizeaza') }}</button></form>
-{% if anunturi_de_reparat %}<form method="post" action="{{ url.baza }}anunturi"><input type="hidden" name="_csrf" value="{{ csrf }}"><button type="submit" class="pa-buton-secundar" aria-describedby="pa-ec-anunturi-ajutor">{{ t('conexiuni.ec.reporneste') }}</button></form>{% endif %}
+<form method="post" action="{{ url.baza }}sincronizeaza"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="proprietate" value="{{ proprietate_aleasa }}"><button type="submit" class="pa-buton-secundar">{{ t('admin.conexiuni.sincronizeaza') }}</button></form>
+{% if anunturi_de_reparat %}<form method="post" action="{{ url.baza }}anunturi"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="proprietate" value="{{ proprietate_aleasa }}"><button type="submit" class="pa-buton-secundar" aria-describedby="pa-ec-anunturi-ajutor">{{ t('conexiuni.ec.reporneste') }}</button></form>{% endif %}
 </div>
 {% if anunturi_de_reparat %}<p class="pa-ajutor" id="pa-ec-anunturi-ajutor">{{ t('admin.conexiuni.anunturi_ajutor') }}</p>{% endif %}
 {% else %}
@@ -47,19 +80,21 @@
 {% endif %}
 {% if cheie and not anunturi_de_reparat %}
 <p>{{ t('admin.conexiuni.anunturi_ajutor') }}</p>
-<form method="post" action="{{ url.baza }}anunturi"><input type="hidden" name="_csrf" value="{{ csrf }}"><button type="submit" class="pa-buton-secundar">{{ t('conexiuni.ec.reporneste') }}</button></form>
+<form method="post" action="{{ url.baza }}anunturi"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="proprietate" value="{{ proprietate_aleasa }}"><button type="submit" class="pa-buton-secundar">{{ t('conexiuni.ec.reporneste') }}</button></form>
 {% endif %}
 </details>
 {% endif %}
 {% if rotire %}<div class="pa-info"><p>{{ rotire }}</p>
-<form method="post" action="{{ url.baza }}revino"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<form method="post" action="{{ url.baza }}revino"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="proprietate" value="{{ proprietate_aleasa }}">
 {% include 'admin/_reauth.twig' with {id: 'revino'} %}
 <button type="submit" class="pa-buton-secundar">{{ t('admin.conexiuni.revino') }}</button></form></div>{% endif %}
-<h2>{{ t('admin.conexiuni.cheie_noua_titlu') }}</h2>
+<h2>{{ t(proprietati|length > 1 ? 'admin.conexiuni.cheie_noua_titlu_multe' : 'admin.conexiuni.cheie_noua_titlu') }}</h2>
 <form method="post" action="{{ url.baza }}cheie"><input type="hidden" name="_csrf" value="{{ csrf }}">
-<p><label for="pa-ec">{{ t('admin.conexiuni.cheie_noua') }}</label><span class="pa-ajutor" id="pa-ec-ajutor">{{ t('admin.conexiuni.cheie_noua_ajutor') }}</span><input id="pa-ec" class="pa-lat" name="cheie" type="password" autocomplete="off" required aria-describedby="pa-ec-ajutor"></p>
+<p><label for="pa-ec">{{ t('admin.conexiuni.cheie_noua') }}</label><span class="pa-ajutor" id="pa-ec-ajutor">{{ t(proprietati|length > 1 ? 'admin.conexiuni.cheie_noua_ajutor_multe' : 'admin.conexiuni.cheie_noua_ajutor') }}</span><input id="pa-ec" class="pa-lat" name="cheie" type="password" autocomplete="off" required aria-describedby="pa-ec-ajutor"></p>
+{% if tema_la_adaugare %}<p><input type="checkbox" id="pa-ec-tema" name="accepta_tema" value="1"><label for="pa-ec-tema">{{ t('admin.conexiuni.tema_acord', {tema: tema_la_adaugare.nume, fel: t('admin.conexiuni.tema_fel.' ~ tema_la_adaugare.fel)}) }}</label></p>{% endif %}
 {% include 'admin/_reauth.twig' with {id: 'ec'} %}
 <button type="submit" class="pa-buton">{{ t('admin.plati.salveaza_cheia') }}</button></form>
+{% if proprietati|length == 1 %}<p class="pa-ajutor">{{ t('admin.conexiuni.cheie_adauga_ajutor') }}</p>{% endif %}
 {% if trecere %}
 <section class="pa-card" aria-labelledby="pa-trecere"><h2 id="pa-trecere">{{ t('admin.local.trecere.titlu') }}</h2>
 <p>{{ t('admin.local.trecere.explicatie') }}</p>

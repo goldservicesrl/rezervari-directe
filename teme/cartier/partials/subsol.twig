@@ -1,0 +1,17 @@
+{#- Subsolul închis al temei: numele, orașele și legăturile legale. Contactul și blocul legal sunt ale nucleului, sub el. -#}
+<div class="ca-subsol">
+<div class="ca-latime ca-subsol-interior">
+<p class="ca-subsol-nume">{{ site.nume }}</p>
+{% if orase|length > 0 %}
+<div class="ca-subsol-col">
+<p class="ca-subsol-eticheta">{{ t('ca.orase') }}</p>
+<ul>{% for o in orase %}<li><a href="{{ o.url }}">{{ o.nume }}</a></li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if meniu.subsol|length > 0 %}
+<div class="ca-subsol-col">
+<ul>{% for m in meniu.subsol %}<li><a href="{{ m.url }}">{{ m.titlu }}</a></li>{% endfor %}</ul>
+</div>
+{% endif %}
+</div>
+</div>

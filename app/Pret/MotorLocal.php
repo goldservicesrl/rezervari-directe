@@ -36,14 +36,14 @@ defined('CAZO') or exit;
 final class MotorLocal
 {
     /** @param ?\Closure(): string $azi ziua de azi în ora României (zilele dinaintea sosirii) */
-    public function __construct(private Baza $baza, private PretNoapte $pret, private ?ReduceriLocale $reduceri = null, private ?\Closure $azi = null)
+    public function __construct(private Baza $baza, private PretNoapte $pret, private ?ReduceriLocale $reduceri = null, private ?\Closure $azi = null, private string $scop = '')
     {
     }
 
     /** Taxele din oglindă (taxe_ec), sau null înainte de prima citire a prețurilor. */
     public function taxe(): ?array
     {
-        $c = $this->baza->valoare("SELECT corp FROM {taxe_ec} WHERE nume = 'taxe'");
+        $c = $this->baza->valoare("SELECT corp FROM {taxe_ec} WHERE nume = 'taxe' AND proprietate = ?", [$this->scop]);
         $d = is_string($c) ? json_decode($c, true) : null;
         return is_array($d) ? $d : null;
     }

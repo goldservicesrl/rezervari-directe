@@ -43,7 +43,7 @@ final class Abonati
     public function cuEasyCheck(): bool
     {
         try {
-            return !$this->app->modLocal() && $this->app->secrete()->citeste('ec_cheie') !== null && $this->app->stareSite()->functie('abonati');
+            return !$this->app->modLocal() && $this->app->cheieSalvata() !== null && $this->app->stareSite()->functie('abonati');
         } catch (\Throwable) {
             return false;
         }

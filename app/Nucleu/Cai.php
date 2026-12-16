@@ -22,6 +22,9 @@ final class Cai
         'termeni' => ['ro' => '/termeni', 'en' => '/terms'],
         'confidentialitate' => ['ro' => '/confidentialitate', 'en' => '/privacy'],
         'accesibilitate' => ['ro' => '/accesibilitate', 'en' => '/accessibility'],
+        // Mai multe chei EasyCheck: lista pe oraș și pagina fiecărei proprietăți (Controlere\Proprietati); cele din urmă rute, după toate celelalte.
+        'oras' => ['ro' => '/{slug}', 'en' => '/{slug}'],
+        'proprietate' => ['ro' => '/{oras}/{slug}', 'en' => '/{oras}/{slug}'],
     ];
 
     /** Paginile legale ale nucleului, în ordinea linkurilor din blocul legal. */

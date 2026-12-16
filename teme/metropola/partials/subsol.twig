@@ -1,0 +1,14 @@
+{#- Subsolul negru: numele site-ului, orașele și legăturile legale. Contactul și blocul legal le pune nucleul, după el. -#}
+<div class="mt-subsol">
+<div class="mt-latime mt-subsol-interior">
+<p class="mt-subsol-nume">{{ site.nume }}</p>
+{% if orase|length > 0 %}<nav class="mt-subsol-col" aria-labelledby="mt-subsol-orase">
+<p id="mt-subsol-orase" class="mt-subsol-titlu">{{ t('subsol.orase') }}</p>
+<ul>{% for o in orase %}<li><a href="{{ o.url }}">{{ o.nume }}</a></li>{% endfor %}</ul>
+</nav>{% endif %}
+{% if meniu.subsol|length > 0 %}<nav class="mt-subsol-col" aria-labelledby="mt-subsol-legal">
+<p id="mt-subsol-legal" class="mt-subsol-titlu">{{ t('subsol.legal') }}</p>
+<ul>{% for m in meniu.subsol %}<li><a href="{{ m.url }}">{{ m.titlu }}</a></li>{% endfor %}</ul>
+</nav>{% endif %}
+</div>
+</div>

@@ -1,0 +1,35 @@
+{
+  "slug": "proba-mai-multe",
+  "nume": {
+    "ro": "Probă mai multe proprietăți",
+    "en": "Several properties test"
+  },
+  "versiune": "1.0.0",
+  "autor": {
+    "nume": "Autorul temei"
+  },
+  "licenta": "LicenseRef-Cazo",
+  "necesita": {
+    "cazo": ">=0.1 <2.0",
+    "model_vedere": "1"
+  },
+  "limbi": [
+    "ro",
+    "en"
+  ],
+  "latime_rem": 70,
+  "pentru": "temă de probă pentru site-uri cu mai multe proprietăți, doar pentru teste",
+  "proprietati": "mai-multe",
+  "componente": [],
+  "continut": [],
+  "fonturi": [],
+  "css": [
+    "assets/css/pornire.css"
+  ],
+  "stiluri": [],
+  "buget": {
+    "css_kb_gz": 10,
+    "js_kb_gz": 0
+  },
+  "privata": true
+}

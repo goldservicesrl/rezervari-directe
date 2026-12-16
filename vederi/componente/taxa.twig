@@ -1,0 +1,18 @@
+{#- Plata taxei locale cerută de EasyCheck după fișa de check-in (15.12.2026, Controlere\Taxa): doar starea; plata se face pe pagina Stripe. -#}
+<section class="pg-rmea" data-pg="taxa" aria-labelledby="pg-taxa-titlu">
+<h1 id="pg-taxa-titlu" class="pg-titlu-pagina">{{ t('taxa.titlu') }}</h1>
+{% if stare == 'platita' %}
+<p class="pg-comanda-mesaj" role="status">{{ t('taxa.platita', {nume: nume}) }}</p>
+{% elseif stare == 'neplatita' %}
+<p class="pg-comanda-mesaj" role="status">{{ t('taxa.neplatita') }}</p>
+<p><a class="pg-buton" href="{{ reia }}">{{ t('taxa.reia') }}</a></p>
+{% elseif stare == 'eroare' %}
+<p class="pg-comanda-mesaj" role="status">{{ t('taxa.eroare') }}</p>
+<p><a class="pg-buton" href="{{ reia }}">{{ t('taxa.reia') }}</a></p>
+{% elseif stare == 'expirata' %}
+<p class="pg-comanda-mesaj" role="status">{{ t('taxa.expirata') }}</p>
+{% else %}
+<p class="pg-comanda-mesaj" role="status">{{ t('taxa.indisponibila') }}</p>
+{% endif %}
+<p><a href="{{ acasa }}">{{ t('taxa.acasa') }}</a></p>
+</section>

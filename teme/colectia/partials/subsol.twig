@@ -1,0 +1,18 @@
+{#- Subsolul temei: numele site-ului, orașele și proprietățile; contactul și blocul legal vin de la nucleu, sub el. -#}
+<div class="co-subsol">
+<div class="co-latime co-subsol-interior">
+<p class="co-subsol-nume">{{ site.nume }}</p>
+{% if orase|length > 0 %}
+<div class="co-subsol-col">
+<p class="co-subsol-eticheta">{{ t('meniu.orase') }}</p>
+<ul>{% for o in orase %}<li><a href="{{ o.url }}">{{ o.nume }}</a></li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if proprietati|length > 0 %}
+<div class="co-subsol-col">
+<p class="co-subsol-eticheta">{{ t('meniu.proprietati') }}</p>
+<ul>{% for p in proprietati|slice(0, 8) %}<li><a href="{{ p.url }}">{{ p.nume }}</a></li>{% endfor %}</ul>
+</div>
+{% endif %}
+</div>
+</div>

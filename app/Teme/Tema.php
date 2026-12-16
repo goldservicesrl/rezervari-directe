@@ -51,6 +51,9 @@ final class Tema
         if (!$oficiala && isset($m['js'])) {
             throw new \UnexpectedValueException('theme.json: temele terțe sunt fără JavaScript.');
         }
+        if (array_key_exists('proprietati', $m) && !in_array($m['proprietati'], self::PROPRIETATI, true)) {
+            throw new \UnexpectedValueException('theme.json: proprietati este „una” sau „mai-multe”.');
+        }
         if (array_key_exists('privata', $m) && !is_bool($m['privata'])) {
             throw new \UnexpectedValueException('theme.json: privata este true sau false.');
         }
@@ -114,6 +117,18 @@ final class Tema
         if ($l !== null && (!is_string($l) || trim($l) === '' || mb_strlen($l) > 200)) {
             throw new \UnexpectedValueException('theme.json: licenta e un text de cel mult 200 de caractere (de exemplu un identificator SPDX).');
         }
+    }
+
+    /** Valorile cheii `proprietati` din manifest. */
+    public const PROPRIETATI = ['una', 'mai-multe'];
+
+    /**
+     * Câte proprietăți are site-ul pe care merge tema: `una` (un site cu o singură cheie EasyCheck) sau `mai-multe` (două sau mai multe
+     * chei). O temă fără câmp, de exemplu una terță mai veche, e `una`.
+     */
+    public function proprietati(): string
+    {
+        return ($this->manifest['proprietati'] ?? 'una') === 'mai-multe' ? 'mai-multe' : 'una';
     }
 
     public function nume(string $limba): string

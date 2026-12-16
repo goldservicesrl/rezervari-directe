@@ -10,7 +10,8 @@
 {% if not tert or x.stare == 'instalata' %}
 <div class="pa-tema-actiuni">
 <a class="pa-tema-legatura" href="{{ url.baza }}{{ x.slug }}/previzualizare">{{ t('admin.teme.previzualizare') }}<span class="pa-ascuns">: {{ x.nume }}</span></a>
-{% if not x.activa %}<form method="post" action="{{ url.baza }}{{ x.slug }}/activeaza"><input type="hidden" name="_csrf" value="{{ csrf }}"><button type="submit" class="pa-buton">{{ t('admin.teme.activeaza') }}<span class="pa-ascuns">: {{ x.nume }}</span></button></form>{% endif %}
+{% if not x.activa and not x.potrivita %}<p class="pa-ajutor pa-tema-nepotrivita">{{ t('admin.teme.nepotrivita_' ~ (x.proprietati == 'una' ? 'una' : 'mai_multe')) }}</p>{% endif %}
+{% if not x.activa and x.potrivita %}<form method="post" action="{{ url.baza }}{{ x.slug }}/activeaza"><input type="hidden" name="_csrf" value="{{ csrf }}"><button type="submit" class="pa-buton">{{ t('admin.teme.activeaza') }}<span class="pa-ascuns">: {{ x.nume }}</span></button></form>{% endif %}
 </div>
 {% else %}<p>{{ t('admin.teme.stare.' ~ x.stare) }}</p>{% endif %}
 {% if tert %}

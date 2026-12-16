@@ -30,6 +30,18 @@ final class ModelVedere
     public const VERSIUNE = '1';
 
     private ?array $camere = null;
+
+    /**
+     * Numele din antetul site-ului când pagina nu e a unei proprietăți (lista proprietăților unui site cu mai multe chei): al firmei.
+     * Null: numele proprietății.
+     */
+    public ?string $numeSite = null;
+
+    /** Adresa paginii proprietății acestui model, la un site cu mai multe chei (meniul „Camere” duce acolo); null la o singură cheie. */
+    public ?\Closure $urlProprietate = null;
+
+    /** Slugurile camerelor luate de proprietățile dinaintea acesteia (unice pe tot site-ul), pentru limba modelului; null la o singură cheie. */
+    public ?\Closure $sluguriOcupate = null;
     /** @var list<string>|null */
     private ?array $pozeAscunse = null;
 
@@ -122,7 +134,8 @@ final class ModelVedere
             'adresa' => [
                 // Adresa clădirii, fără scară, etaj și apartament: modelul temelor e public.
                 'strada' => \Cazo\Legal\Adresa::publica((string) ($p['adresa']['strada'] ?? '')),
-                'localitate' => (string) ($p['adresa']['localitate'] ?? ''),
+                // Pe lista proprietăților, antetul nu arată orașul primei proprietăți.
+                'localitate' => $this->numeSite !== null ? '' : (string) ($p['adresa']['localitate'] ?? ''),
                 'judet' => (string) ($p['adresa']['judet'] ?? ''),
             ],
             'coordonate' => is_array($coord) && is_numeric($coord['lat'] ?? null) && is_numeric($coord['lng'] ?? null) ? ['lat' => (float) $coord['lat'], 'lng' => (float) $coord['lng']] : null,
@@ -192,6 +205,9 @@ final class ModelVedere
     /** Numele proprietății; înaintea primei sincronizări, domeniul site-ului (pagina are mereu un titlu). */
     public function nume(): string
     {
+        if ($this->numeSite !== null) {
+            return $this->numeSite;
+        }
         $n = trim((string) ($this->oglinda->corp('proprietate')['nume'] ?? ''));
         return $n !== '' ? $n : (string) parse_url($this->url->absolut('/'), PHP_URL_HOST);
     }
@@ -211,7 +227,8 @@ final class ModelVedere
             $alocate[$r['camera']][] = $r;
         }
         $lista = [];
-        $folosite = [];
+        // Slugurile camerelor sunt unice pe tot site-ul: proprietatea dinaintea alteia își păstrează slugul, cea de după primește sufix.
+        $folosite = $this->sluguriOcupate !== null ? array_fill_keys(($this->sluguriOcupate)(), true) : [];
         foreach (array_slice((array) ($this->oglinda->corp('camere')['camere'] ?? []), 0, self::CAMERE_MAX) as $i => $c) {
             if (!is_array($c) || !is_string($c['id'] ?? null)) {
                 continue;
@@ -228,6 +245,12 @@ final class ModelVedere
         }
         unset($c);
         return $this->camere = $lista;
+    }
+
+    /** @return list<string> slugurile camerelor acestei proprietăți, în limba modelului */
+    public function sluguriCamere(): array
+    {
+        return array_column($this->camere(), 'slug');
     }
 
     public function cameraDupaSlug(string $slug): ?array
@@ -264,6 +287,11 @@ final class ModelVedere
         foreach (['ro', 'en'] as $l) {
             $rez[$l] = $this->slug($c ?? ['id' => $id, 'titlu' => $id], $loc, $l);
         }
+        // În limba modelului, slugul din listă (cu sufixul de unicitate pe tot site-ul, la mai multe chei).
+        $cam = $this->cameraDupaId($id);
+        if ($cam !== null) {
+            $rez[$this->limba()] = $cam['slug'];
+        }
         return $rez;
     }
 
@@ -272,11 +300,16 @@ final class ModelVedere
     {
         $l = $this->limba();
         $principal = [
-            ['titlu' => $this->t->t('meniu.acasa'), 'url' => $this->url->cale('/', $l), 'activ' => $activ === 'acasa'],
-            // la o singură unitate, „Apartamentul” (sau „Camere”) duce direct la pagina ei, nu la o listă cu un card.
-            ['titlu' => $this->t->t('meniu.camere'), 'url' => count($this->camere()) === 1 ? (string) $this->camere()[0]['url'] : $this->url->cale(Cai::cale('camere', $l), $l),
-                'activ' => $activ === 'camere' || $activ === 'camera'],
+            ['titlu' => $this->t->t('meniu.acasa'), 'url' => $this->url->cale('/', $l), 'activ' => $activ === 'acasa' && $this->urlProprietate === null || $this->numeSite !== null],
         ];
+        if ($this->urlProprietate === null) {
+            // la o singură unitate, „Apartamentul” (sau „Camere”) duce direct la pagina ei, nu la o listă cu un card.
+            $principal[] = ['titlu' => $this->t->t('meniu.camere'), 'url' => count($this->camere()) === 1 ? (string) $this->camere()[0]['url'] : $this->url->cale(Cai::cale('camere', $l), $l),
+                'activ' => $activ === 'camere' || $activ === 'camera'];
+        } elseif ($this->numeSite === null) {
+            // Mai multe chei: lista camerelor e pagina proprietății, nu o pagină comună.
+            $principal[] = ['titlu' => $this->nume(), 'url' => ($this->urlProprietate)(), 'activ' => $activ === 'acasa' || $activ === 'camere' || $activ === 'camera'];
+        }
         foreach ($this->baza->toate('SELECT slug, titlu FROM {pagini} WHERE publicata = 1 ORDER BY ordine, id LIMIT 8') as $p) {
             $slug = json_decode((string) $p['slug'], true)[$l] ?? null;
             $titlu = json_decode((string) $p['titlu'], true)[$l] ?? null;

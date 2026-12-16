@@ -24,6 +24,8 @@ defined('CAZO') or exit;
  *  4. rezultatul: 201 → `confirmata` (cu `suprapunere`), e-mailul oaspetelui și cel al gazdei; 429, 503,
  *     5xx, timeout, 409 în lucru → înapoi în `platita`, cu reluarea la 5 s, 30 s, 2, 10, 30 de minute, apoi la
  *     30 de minute; orice alt refuz (422, 409 fără in_lucru, 401, 403) → `de_rambursat` și rambursarea integrală;
+ *     cu suma doar autorizată, corpul poartă `doar_daca_libere: true`, iar 409 `indisponibil` (nopțile ocupate între timp)
+ *     eliberează autorizarea, fără captură și fără reîncercare;
  *  5. după 6 ore de la prima trimitere fără răspuns: Recuperare (căutarea după `ref_site`).
  */
 final class Finalizare
@@ -40,6 +42,7 @@ final class Finalizare
 
     public function ruleaza(int $id, string $actor): string
     {
+        // dupaId() aduce restul lucrului la proprietatea comenzii (o comandă = o proprietate).
         $c = $this->app->comenzi()->dupaId($id);
         if ($c === null || $c['fel'] !== 'card' || $c['stare'] !== 'platita') {
             return (string) ($c['stare'] ?? '');
@@ -72,7 +75,7 @@ final class Finalizare
                 return (string) $this->app->comenzi()->dupaId($id)['stare'];
             }
         }
-        $corp = $this->app->comenzi()->corpEcDin($c);
+        $corp = $this->corpTrimis($c);
         // rezervarea e a cheii care trimite cererea acum (gazda o poate schimba între comandă și plată).
         $prefix = \Cazo\EasyCheck\Conectare::prefix($this->app->cheieEc());
         try {
@@ -87,6 +90,26 @@ final class Finalizare
         } catch (EroareTransport $e) {
             return $this->amana($id, $e->felul, null, $actor);
         }
+    }
+
+    /**
+     * Corpul înghețat al comenzii; cu suma doar autorizată, și `doar_daca_libere: true` (opțiunea EasyCheck): EasyCheck
+     * verifică nopțile în aceeași clipă în care scrie rezervarea, iar o noapte ocupată duce la 409 `indisponibil`, fără
+     * captură. O plată încasată pe loc (fără autorizare) pleacă fără câmp, ca până acum. Autorizarea rămâne până după 201,
+     * deci o reluare cu aceeași cheie de idempotență trimite aceiași octeți.
+     */
+    private function corpTrimis(array $c): string
+    {
+        $corp = $this->app->comenzi()->corpEcDin($c);
+        if ($this->app->plataOnline()->autorizata((int) $c['id']) === null) {
+            return $corp;
+        }
+        $j = json_decode($corp, true);
+        if (!is_array($j)) {
+            return $corp;
+        }
+        $j['doar_daca_libere'] = true;
+        return Comenzi::json($j);
     }
 
     private function creata(array $c, array $j, ?string $requestId, string $actor, ?string $prefix = null): string
@@ -139,14 +162,16 @@ final class Finalizare
         $status = $e->raspuns->status;
         $cod = $e->cod ?? 'http_' . $status;
         $detalii = $e->detalii() + (in_array($status, [401, 403], true) ? ['_status' => $status] : []);
+        // 409 `indisponibil` la o plată doar autorizată: nopțile s-au ocupat între verificare și scriere; nimic nu se capturează.
+        $motiv = $status === 409 && $cod === 'indisponibil' ? 'indisponibil_ec' : 'respinsa_ec';
         if (!$this->app->masinaStari()->trece($id, 'card', 'trimitere_ec', 'de_rambursat', $actor, ['blocat_pana' => null, 'urmatoarea_incercare' => null, 'eroare_cod' => $cod,
-            'eroare_detalii' => json_encode($detalii, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'request_id' => $e->requestId, 'motiv_rambursare' => 'respinsa_ec'],
+            'eroare_detalii' => json_encode($detalii, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'request_id' => $e->requestId, 'motiv_rambursare' => $motiv],
             ['request_id' => $e->requestId, 'cod' => $cod, 'status' => $status])) {
             return (string) $this->app->comenzi()->dupaId($id)['stare'];
         }
         if (in_array($status, [401, 403], true)) {
             $this->app->alertaGazda('alerta_cheie', ['ref' => (string) $c['ref'], 'cod' => $cod], 'cheie:' . $cod, 86400);
-        } elseif (!in_array($cod, ['pret_diferit', 'restrictie'], true)) {
+        } elseif (!in_array($cod, ['pret_diferit', 'restrictie', 'indisponibil', 'cod_invalid'], true)) {
             $this->app->jurnal()->eroare('Comanda plătită respinsă de EasyCheck', ['ref' => $c['ref'], 'status' => $status, 'cod' => $cod, 'request_id' => $e->requestId]);
             $this->app->alertaGazda('alerta_comanda', ['ref' => (string) $c['ref'], 'cod' => $cod, 'request_id' => (string) ($e->requestId ?? '-')], 'comanda:' . $cod);
         }

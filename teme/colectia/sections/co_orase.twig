@@ -1,0 +1,19 @@
+{#- Orașele ca fotografii 4:5: fotografia primei proprietăți din oraș, numărul de proprietăți și cel mai mic preț. Lipsește pe pagina unui oraș. -#}
+{% if orase|length > 0 and not pagina.oras %}
+<section id="orase" class="co-sectiune" aria-labelledby="{{ sectiune.id }}-t">
+<div class="co-latime">
+<header class="co-cap"><h2 id="{{ sectiune.id }}-t" class="co-eticheta-sectiune">{{ t('orase.titlu') }}</h2></header>
+<ul class="co-grila co-grila--orase">
+{% for o in orase %}
+{% set foto = null %}{% set pret = null %}
+{% for p in proprietati %}{% if p.oras_slug == o.slug %}{% if foto is null and p.poza_mare %}{% set foto = p.poza_mare %}{% endif %}{% if p.pret_suma and (pret is null or p.pret_suma < pret) %}{% set pret = p.pret_suma %}{% endif %}{% endif %}{% endfor %}
+<li><a class="co-card" href="{{ o.url }}">
+<span class="co-card-foto">{% if foto %}{{ img(foto, [480, 960], false, '(min-width: 48rem) 30vw, 100vw') }}{% endif %}</span>
+<span class="co-card-rand"><span class="co-card-titlu co-card-titlu--mare">{{ o.nume }}</span><span class="co-card-nr">{% include "partials/numar.twig" with {n: o.numar, cheie: 'orase.proprietati'} %}</span></span>
+{% if pret %}<span class="co-card-jos">{{ t('pret.de_la') }} <strong>{{ pret|lei }}</strong> {{ t('pret.noapte') }}</span>{% endif %}
+</a></li>
+{% endfor %}
+</ul>
+</div>
+</section>
+{% endif %}

@@ -28,6 +28,13 @@
 {% endfor %}
 <button type="submit" class="pa-buton">{{ t('admin.seo.salveaza_titluri') }}</button></form>
 </details>
+<h2>{{ t('admin.seo.ga4_titlu') }}</h2>
+<p>{{ t('admin.seo.ga4_explicatie') }}</p>
+<p class="pa-ajutor">{{ t('admin.seo.ga4_compromis') }}</p>
+<form method="post" action="{{ url.baza }}statistici"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<p><label for="pa-ga4-id">{{ t('admin.seo.ga4_camp') }}</label><span class="pa-ajutor" id="pa-ga4-id-a">{{ t('admin.seo.ga4_ajutor') }}</span><input id="pa-ga4-id" name="ga4_id" class="pa-lat" type="text" maxlength="20" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="G-AB12CD34EF" pattern="G-[A-Z0-9]{6,16}" value="{{ ga4_id }}" aria-describedby="pa-ga4-id-a{% if camp_gresit == 'ga4' %} pa-ga4-id-eroare{% endif %}"{% if camp_gresit == 'ga4' %} aria-invalid="true"{% endif %}>
+{% if camp_gresit == 'ga4' %}<span class="pa-eroare-camp" id="pa-ga4-id-eroare">{{ t('admin.seo.ga4_eroare') }}</span>{% endif %}</p>
+<button type="submit" class="pa-buton">{{ t('admin.seo.ga4_salveaza') }}</button></form>
 <h2>{{ t('admin.seo.traduceri_titlu') }}</h2>
 <p>{{ t('admin.seo.traduceri_explicatie') }}</p>
 <ul>{% for x in traduceri %}<li>{{ t('admin.seo.traduceri_rand', {zona: x.zona, traduse: x.traduse, total: x.total}) }}{% if x.lipsa %} {{ t('admin.seo.de_tradus') }} {{ x.lipsa|join(', ') }}{% endif %}</li>{% endfor %}</ul>

@@ -22,7 +22,9 @@ final class Seo
         $url = $app->url();
         $limbi = $app->config()->limbi();
         $intrari = [];
-        $pagini = ['acasa', 'camere', 'date_legale', 'termeni', 'confidentialitate'];
+        $multe = $app->proprietati()->numar() >= 2;
+        // Mai multe chei: lista proprietăților e pagina de început, iar camerele se arată pe pagina fiecărei proprietăți.
+        $pagini = $multe ? ['acasa', 'date_legale', 'termeni', 'confidentialitate'] : ['acasa', 'camere', 'date_legale', 'termeni', 'confidentialitate'];
         if (\Cazo\Legal\BlocLegal::accesibilitate($app)) {
             $pagini[] = 'accesibilitate';
         }
@@ -33,21 +35,42 @@ final class Seo
             }
             $intrari[] = ['alt' => $alt, 'poze' => []];
         }
-        $m = $app->modelVedere('ro');
-        foreach ($m->camere() as $cam) {
-            $s = $m->sluguri($cam['id']);
-            $alt = [];
-            foreach ($limbi as $l) {
-                $alt[$l] = $url->absolut(Cai::cale('camera', $l, ['slug' => $s[$l]]), $l);
-            }
-            $poze = [];
-            foreach (array_slice($cam['poze'], 0, 10) as $poza) {
-                $d = $app->ecPoze()->pentruTema($poza['sha']);
-                if (isset($d['surse']['jpg'])) {
-                    $poze[] = $app->config()->origine() . end($d['surse']['jpg']);
+        // Fiecare proprietate cu orașul ei, pagina ei și camerele ei (la o singură cheie, doar camerele).
+        if ($multe) {
+            foreach ($app->proprietati()->orase() as $o) {
+                $alt = [];
+                foreach ($limbi as $l) {
+                    $alt[$l] = $url->absolut(Cai::cale('oras', $l, ['slug' => $o['slug']]), $l);
                 }
+                $intrari[] = ['alt' => $alt, 'poze' => []];
             }
-            $intrari[] = ['alt' => $alt, 'poze' => $poze];
+            foreach ($app->proprietati()->toate() as $r) {
+                $alt = [];
+                foreach ($limbi as $l) {
+                    $alt[$l] = $url->absolut(\Cazo\Controlere\Proprietati::url($app, $r, $l), $l);
+                }
+                $intrari[] = ['alt' => $alt, 'poze' => []];
+            }
+        }
+        foreach ($multe ? $app->proprietati()->scopuri() : [$app->scop()] as $scop) {
+            $app->inProprietate($scop, static function () use ($app, $url, $limbi, &$intrari): void {
+                $m = $app->modelVedere('ro');
+                foreach ($m->camere() as $cam) {
+                    $s = $m->sluguri($cam['id']);
+                    $alt = [];
+                    foreach ($limbi as $l) {
+                        $alt[$l] = $url->absolut(Cai::cale('camera', $l, ['slug' => $s[$l]]), $l);
+                    }
+                    $poze = [];
+                    foreach (array_slice($cam['poze'], 0, 10) as $poza) {
+                        $d = $app->ecPoze()->pentruTema($poza['sha']);
+                        if (isset($d['surse']['jpg'])) {
+                            $poze[] = $app->config()->origine() . end($d['surse']['jpg']);
+                        }
+                    }
+                    $intrari[] = ['alt' => $alt, 'poze' => $poze];
+                }
+            });
         }
         // Paginile publicate ale gazdei (M6b), cu limbile în care au adresă.
         foreach ($app->baza()->toate('SELECT slug FROM {pagini} WHERE publicata = 1 ORDER BY ordine, id') as $pg) {

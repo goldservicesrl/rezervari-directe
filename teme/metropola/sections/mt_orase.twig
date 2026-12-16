@@ -1,0 +1,23 @@
+{#- „Orașe”: un mozaic de poze, câte o placă pe oraș (prima poză a primei proprietăți din oraș), cu numărul și prețul „de la”. -#}
+{% if orase|length > 0 and not (pagina.oras ?? null) %}
+<section id="orase" class="mt-sectiune mt-orase" aria-labelledby="{{ sectiune.id }}-t">
+<div class="mt-latime">
+<h2 id="{{ sectiune.id }}-t" class="mt-titlu-sectiune">{{ t('orase.titlu') }}</h2>
+<ul class="mt-mozaic" data-n="{{ orase|length > 4 ? 4 : orase|length }}">
+{% for o in orase %}
+{% set poza = null %}{% set de_la = null %}
+{% for p in proprietati %}
+{% if p.oras_slug == o.slug %}
+{% if poza is null and p.poza_mare %}{% set poza = p.poza_mare %}{% endif %}
+{% if p.pret_suma and (de_la is null or p.pret_suma < de_la) %}{% set de_la = p.pret_suma %}{% endif %}
+{% endif %}
+{% endfor %}
+<li class="mt-placa"><a class="mt-placa-legatura" href="{{ o.url }}">
+<span class="mt-placa-poza">{% if poza %}{{ img(poza, [480, 960, 1440], false, loop.first ? '(min-width: 64rem) 58vw, 100vw' : '(min-width: 64rem) 42vw, 100vw') }}{% endif %}</span>
+<span class="mt-placa-bara"><span class="mt-placa-nume">{{ o.nume }}</span><span class="mt-placa-date">{% include "partials/numar.twig" with {n: o.numar, cheie: 'orase.proprietati'} %}{% if de_la %}<br><strong>{{ t('orase.de_la', {pret: de_la|lei}) }}</strong>{% endif %}</span></span>
+</a></li>
+{% endfor %}
+</ul>
+</div>
+</section>
+{% endif %}

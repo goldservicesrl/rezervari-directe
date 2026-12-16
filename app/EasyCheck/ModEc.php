@@ -50,7 +50,7 @@ final class ModEc
     {
         try {
             $s = $this->app->stareSite();
-            if ($this->app->modLocal() || !$s->pornit() || $this->app->secrete()->citeste('ec_cheie') === null || !$this->app->ecLicenta()->stare()['valida']) {
+            if ($this->app->modLocal() || !$s->pornit() || $this->app->cheieSalvata() === null || !$this->app->ecLicenta()->stare()['valida']) {
                 return false;
             }
             return $s->declarata() && (($s->functii() ?? [])['comenzi'] ?? null) === true;

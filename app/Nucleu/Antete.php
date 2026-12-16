@@ -24,7 +24,7 @@ final class Antete
     public const CACHE_PUBLIC = 'public, max-age=60, stale-while-revalidate=300';
 
     /**
-     * @param array{tema_cu_js?:bool, placi_harta?:?string, hsts?:bool, noindex?:bool, metoda?:string} $optiuni
+     * @param array{tema_cu_js?:bool, placi_harta?:?string, ga4?:bool, hsts?:bool, noindex?:bool, metoda?:string} $optiuni
      */
     public static function aplica(Raspuns $r, string $profil, string $origine, array $optiuni = []): Raspuns
     {

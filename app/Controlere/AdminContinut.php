@@ -60,7 +60,8 @@ final class AdminContinut
 
     /** Mesajele și erorile paginilor Poze, Pagini și „Google și limbi”, pe lângă cele comune de mai sus. */
     public const MESAJE_SITE = ['poza_salvata' => 'admin.poze.salvata', 'pagina_salvata' => 'admin.pagini.salvata', 'titluri' => 'admin.seo.titluri_salvate',
-        'redirectare' => 'admin.seo.redirectare_adaugata', 'redirectare_stearsa' => 'admin.seo.redirectare_stearsa'];
+        'redirectare' => 'admin.seo.redirectare_adaugata', 'redirectare_stearsa' => 'admin.seo.redirectare_stearsa',
+        'ga4_pornit' => 'admin.seo.ga4_pornit', 'ga4_oprit' => 'admin.seo.ga4_oprit'];
 
     /** Erorile încărcării unei poze, arătate lângă câmpul fișierului. */
     public const ERORI_FISIER = ['marime', 'tip', 'limita', 'limita_camera', 'limita_site', 'exista', 'fisier'];
@@ -409,8 +410,8 @@ final class AdminContinut
 
     /**
      * Pagina „Cum apare site-ul în Google”: titlurile și descrierile, traducerile, adresele site-ului vechi.
-     * @param array{de:string, la:string, cod:int} $formular ce a scris gazda la „Adresele site-ului vechi”
-     * @param ?string $campGresit `de` sau `la`: câmpul cu eroarea (422), sau null
+     * @param array{de:string, la:string, cod:int, ga4?:string} $formular ce a scris gazda la „Adresele site-ului vechi”
+     * @param ?string $campGresit `de`, `la` sau `ga4`: câmpul cu eroarea (422), sau null
      */
     private static function seoPagina(Aplicatie $app, Cerere $c, array $u, string $jeton, array $formular, ?string $campGresit): Raspuns
     {
@@ -422,7 +423,9 @@ final class AdminContinut
         foreach ($app->baza()->toate('SELECT * FROM {redirectari} ORDER BY de') as $x) {
             $redirectari[] = ['de' => (string) $x['de'], 'la' => (string) $x['la'], 'cod' => (int) $x['cod']];
         }
-        if ($campGresit !== null) {
+        if ($campGresit === 'ga4') {
+            $d['eroare'] = $t->t('admin.seo.ga4_eroare');
+        } elseif ($campGresit !== null) {
             $d['eroare'] = $t->t('admin.seo.eroare_redirectare');
         }
         $seo = (array) ($app->setari()->get('seo.pagini') ?? []);
@@ -438,7 +441,7 @@ final class AdminContinut
             }
         }
         $d += ['seo' => $seo, 'seo_acum' => $acum, 'limbi' => $app->config()->limbi(), 'redirectari' => $redirectari, 'traduceri' => self::traduceri($app, $t),
-            'formular' => $formular, 'camp_gresit' => $campGresit, 'url' => ['baza' => $app->url()->cale('/admin/seo/')]];
+            'formular' => $formular, 'camp_gresit' => $campGresit, 'ga4_id' => $formular['ga4'] ?? (string) ($app->setari()->get(\Cazo\Statistici\Ga4::SETARE) ?? ''), 'url' => ['baza' => $app->url()->cale('/admin/seo/')]];
         return AdminPanou::pagina($app, $u, 'seo', $d, $r);
     }
 
@@ -499,6 +502,17 @@ final class AdminContinut
             $app->setari()->pune('seo.pagini', $v, (int) $s[0]['id']);
             $app->ecOglinda()->schimbaContinutul();
             return $inapoi(['mesaj' => 'titluri']);
+        }
+        if ($a === 'statistici') {
+            // GA4: ID-ul de măsurare; gol oprește măsurarea, altfel forma G-… (Ga4::FORMAT). Pagina publică se schimbă (banner, CSP).
+            $id = strtoupper(trim((string) ($c->camp('ga4_id') ?? '')));
+            if ($id !== '' && !\Cazo\Statistici\Ga4::valid($id)) {
+                return self::seoPagina($app, $c, $s[0], $s[1], ['de' => '', 'la' => '', 'cod' => 301, 'ga4' => $id], 'ga4');
+            }
+            $app->setari()->pune(\Cazo\Statistici\Ga4::SETARE, $id === '' ? null : $id, (int) $s[0]['id']);
+            $app->auditDetalii(['ga4' => $id !== '']);
+            $app->ecOglinda()->schimbaContinutul();
+            return $inapoi(['mesaj' => $id === '' ? 'ga4_oprit' : 'ga4_pornit']);
         }
         if ($a === 'redirectare') {
             $scrisDe = trim((string) ($c->camp('de') ?? ''));

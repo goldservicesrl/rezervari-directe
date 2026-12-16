@@ -79,12 +79,20 @@ final class Sabloane
         if (!$gazda && !in_array($sablon, self::OASPETE, true)) {
             throw new \InvalidArgumentException('Șablon de e-mail necunoscut: ' . $sablon);
         }
+        // O comandă = o proprietate: e-mailul comenzii spune numele, adresa, contactul și expeditorul proprietății ei.
+        if (is_int($date['comanda_id'] ?? null) || (is_string($date['comanda_id'] ?? null) && ctype_digit($date['comanda_id']))) {
+            $this->app->pentruComanda((int) $date['comanda_id']);
+        }
         $t = $this->app->traducator($limba, $gazda ? 'admin' : '');
-        $p = (array) ($this->app->ecOglinda()->corp('proprietate') ?? []);
+        $p = $this->proprietateaEmailului();
         $nume = (string) ($p['nume'] ?? '');
         // Contactul public: e-mailul; telefonul gazdei doar la alegerea ei. Într-un e-mail despre o rezervare
-        // confirmată (mai jos), oaspetele primește și telefonul.
-        $contact = self::contact((array) ($this->app->ecOglinda()->proprietatePublica() ?? []));
+        // confirmată (mai jos), oaspetele primește și telefonul. Telefonul pus pe proprietate în panou îl înlocuiește pe cel din EasyCheck.
+        $pub = (array) ($this->app->ecOglinda()->proprietatePublica() ?? []);
+        if (($tel = $this->telefonProprietate()) !== null) {
+            $pub['contact'] = array_merge((array) ($pub['contact'] ?? []), ['telefon' => $tel]);
+        }
+        $contact = self::contact($pub);
         $m = ['salut' => '', 'paragrafe' => [], 'detalii' => [], 'sectiuni' => [], 'butoane' => [], 'semnatura' => $t->t('email.semnatura', ['nume' => $nume]),
             'contact' => $contact !== '' && !$gazda ? $t->t('email.contact', ['contact' => $contact]) : ''];
         $atasamente = [];
@@ -624,7 +632,7 @@ final class Sabloane
      */
     public function cadru(array $m, Traducator $t, string $limba, string $catre, bool $catreOaspete, array $atasamente = [], array $antete = []): Mesaj
     {
-        $p = (array) ($this->app->ecOglinda()->corp('proprietate') ?? []);
+        $p = $this->proprietateaEmailului();
         $nume = (string) ($p['nume'] ?? '');
         $setari = array_replace($this->app->temaActiva()->setariImplicite(), $this->app->temaSetari($this->app->temaActiva()->slug())['valori'] ?? []);
         $accent = is_string($setari['culoare_accent'] ?? null) && preg_match('~^#[0-9a-fA-F]{6}$~', $setari['culoare_accent']) ? $setari['culoare_accent'] : Jetoane::IMPLICITE['culoare_accent'];
@@ -634,18 +642,51 @@ final class Sabloane
         $raspunsLa = filter_var((string) ($p['contact']['email'] ?? ''), FILTER_VALIDATE_EMAIL) ? (string) $p['contact']['email'] : null;
         // Expeditorul: cel ales în panou; altfel rezervari@<domeniul site-ului>; pe o adresă fără domeniu (IP), e-mailul gazdei.
         $implicit = 'rezervari@' . self::domeniu($this->app->config()->origine());
-        $deLa = is_array($expeditor) && filter_var($expeditor['adresa'] ?? '', FILTER_VALIDATE_EMAIL) ? (string) $expeditor['adresa']
-            : (filter_var($implicit, FILTER_VALIDATE_EMAIL) && !filter_var(self::domeniu($this->app->config()->origine()), FILTER_VALIDATE_IP) ? $implicit : ($raspunsLa ?? 'rezervari@localhost.localdomain'));
+        // expeditorul pus pe proprietate în panou, apoi cel general, apoi cel implicit.
+        $deLa = ($deProprietate = $this->expeditorProprietate()) !== null ? $deProprietate
+            : (is_array($expeditor) && filter_var($expeditor['adresa'] ?? '', FILTER_VALIDATE_EMAIL) ? (string) $expeditor['adresa']
+            : (filter_var($implicit, FILTER_VALIDATE_EMAIL) && !filter_var(self::domeniu($this->app->config()->origine()), FILTER_VALIDATE_IP) ? $implicit : ($raspunsLa ?? 'rezervari@localhost.localdomain')));
         $numeDeLa = is_array($expeditor) && ($expeditor['nume'] ?? '') !== '' ? (string) $expeditor['nume'] : ($nume !== '' ? $nume : self::domeniu($this->app->config()->origine()));
         return new Mesaj($catre, $deLa, $numeDeLa, $catreOaspete ? $raspunsLa : null, (string) $m['subiect'],
             $env->render('emailuri/mesaj.html.twig', $m), $env->render('emailuri/mesaj.txt.twig', $m), $atasamente, $antete);
+    }
+
+    /** Rândul proprietății curente (cea a comenzii e-mailului) din `proprietati`, sau null la un site fără rânduri. */
+    private function randProprietate(): ?array
+    {
+        return $this->app->proprietati()->dupaScop($this->app->scop());
+    }
+
+    /** Telefonul pus pe proprietate în panou, sau null când lipsește (rămâne cel din EasyCheck). */
+    private function telefonProprietate(): ?string
+    {
+        $tel = trim((string) ($this->randProprietate()['telefon'] ?? ''));
+        return $tel !== '' ? $tel : null;
+    }
+
+    /** Adresa de expeditor pusă pe proprietate în panou, sau null când lipsește ori nu e o adresă de e-mail. */
+    private function expeditorProprietate(): ?string
+    {
+        $e = trim((string) ($this->randProprietate()['expeditor_email'] ?? ''));
+        return $e !== '' && filter_var($e, FILTER_VALIDATE_EMAIL) !== false ? $e : null;
+    }
+
+    /** GET /proprietate al proprietății comenzii, cu telefonul ei din panou când e pus. */
+    private function proprietateaEmailului(): array
+    {
+        $p = (array) ($this->app->ecOglinda()->corp('proprietate') ?? []);
+        if (($tel = $this->telefonProprietate()) !== null) {
+            $p['contact'] = array_merge((array) ($p['contact'] ?? []), ['telefon' => $tel]);
+        }
+        return $p;
     }
 
     /** Rândurile cu detaliile comenzii: codul, perioada, camerele, tariful, totalul, plata. */
     private function detalii(array $c, Traducator $t): array
     {
         $l = (string) $c['limba'];
-        $p = (array) ($this->app->ecOglinda()->corp('proprietate') ?? []);
+        $this->app->pentruComanda($c);
+        $p = $this->proprietateaEmailului();
         $ore = (array) ($p['ore'] ?? []);
         $r = [[$t->t('email.cod_comanda'), (string) $c['ref']]];
         $sosire = Format::zi((string) $c['sosire'], $l);

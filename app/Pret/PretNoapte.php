@@ -38,7 +38,8 @@ final class PretNoapte
      */
     public bool $faraSumePeZi = false;
 
-    public function __construct(private Baza $baza)
+    /** @param string $scop proprietatea (cheia EasyCheck) al cărei plan tarifar se citește; gol la prima proprietate */
+    public function __construct(private Baza $baza, private string $scop = '')
     {
     }
 
@@ -51,7 +52,7 @@ final class PretNoapte
             foreach ($this->baza->toate("SELECT plan FROM {planuri_local} WHERE vizibilitate = 'ascuns'") as $r) {
                 $ascunse[$r['plan']] = true;
             }
-            foreach ($this->baza->toate('SELECT * FROM {planuri} ORDER BY ordine, id') as $p) {
+            foreach ($this->baza->toate('SELECT * FROM {planuri} WHERE proprietate = ? ORDER BY ordine, id', [$this->scop]) as $p) {
                 $p['pe_persoana'] = $p['pe_persoana'] !== null ? (json_decode((string) $p['pe_persoana'], true) ?: []) : [];
                 $p['regula'] = $p['regula'] !== null ? json_decode((string) $p['regula'], true) : null;
                 $p['ascuns'] = isset($ascunse[$p['id']]);

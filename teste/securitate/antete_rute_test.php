@@ -40,7 +40,7 @@ $cerereProba = static function (Ruta $r): Cerere {
         // O alternanță de cuvinte (acțiunile panoului): prima variantă, ca ruta să se potrivească.
         isset($m[2]) && preg_match('~^[a-z0-9\-]+(\|[a-z0-9\-]+)+$~', $m[2]) === 1 => explode('|', $m[2])[0],
         default => match ($m[1]) {
-            'token', 'jeton' => str_repeat('A', 43), 'ref' => 'PG-ABCDEF', 'decizie' => 'proba-accepta', 'actiune' => 'decizie', 'id' => '1', 'unitate' => '2', 'z' => '6', 'x', 'y' => '1', 'sha' => str_repeat('a', 64), default => 'proba'
+            'token', 'jeton' => str_repeat('A', 43), 'jeton_taxa' => str_repeat('a', 64), 'ref' => 'PG-ABCDEF', 'decizie' => 'proba-accepta', 'actiune' => 'decizie', 'id' => '1', 'unitate' => '2', 'z' => '6', 'x', 'y' => '1', 'sha' => str_repeat('a', 64), 'prop' => 'prop_' . str_repeat('a', 16), default => 'proba'
         },
     }, $r->model);
     // Rutele cu cale doar în engleză (/rooms) există sub prefixul /en.

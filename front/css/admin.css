@@ -450,3 +450,23 @@ form:has(#pi-metoda-card:checked) .pi-taxa-online-ajutor, form:has(#pi-metoda-tr
   .pa-ocup-cadru, .pa-ocup-nota { display: none; }
   .pa-ocup-lista { display: block; }
 }
+
+/* Mai multe chei EasyCheck (Legătura cu EasyCheck): un card pe cheie, cu starea, orașul, expeditorul și telefonul proprietății. */
+.pa-chei-lista { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); }
+.pa-chei-lista > li.pa-cheie { margin: 0; }
+.pa-cheie--aleasa { border-color: #1f4f8a; box-shadow: 0 0 0 1px #1f4f8a; }
+.pa-cheie-cap { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: baseline; justify-content: space-between; }
+.pa-cheie-nume { margin: 0; font-size: 1.125rem; }
+.pa-cheie-stare { display: inline-block; padding: 0.125rem 0.5rem; border: 1px solid #6b6b6b; border-radius: 4px; font-size: 0.875rem; background: #f4f4f1; color: #333333; }
+.pa-chei { margin: 0 0 1.5rem; }
+.pa-cheie-ok { border-color: #1e7a3a; color: #14572a; background: #eef7f0; }
+.pa-cheie-rau { border-color: #a1261f; color: #7a1a15; background: #fbefee; }
+.pa-cheie-atentie { border-color: #8a6100; color: #5e4200; background: #fbf5e6; }
+.pa-cheie-meta { margin: 0.25rem 0 0.75rem; color: #4a4a4a; font-size: 0.9375rem; }
+.pa-cheie .pa-formular input[type="text"], .pa-cheie .pa-formular input[type="email"], .pa-cheie .pa-formular input[type="tel"] { width: 100%; max-width: 100%; box-sizing: border-box; min-height: 2.75rem; }
+.pa-tema-nepotrivita { margin: 0.5rem 0 0; max-width: 28rem; }
+
+/* Încărcarea unei teme, sus pe pagina Aspect: butonul sub câmpul de fișier. */
+.pa-incarca-forma > p { margin-bottom: 0.75rem; }
+.pa-incarca-forma .pa-buton { margin-top: 0; }
+.pa-incarca { max-width: 48rem; }

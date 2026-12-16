@@ -15,6 +15,9 @@ defined('CAZO') or exit;
  * Vârstele copiilor (EasyCheck 7.550.384, prețul copiilor pe vârstă al gazdei): opționale pe fiecare cameră, `varste` = lista
  * vârstelor (0-17 ani), exact câți copii are camera; în adresă `camere[i][varste]=5,8` sau `varste=5,8`. Pleacă la EasyCheck
  * ca `copii_varste` (GET /total, POST /rezervari, POST /cereri); un EasyCheck mai vechi le ignoră.
+ *
+ * Codul promoțional (doar la „Prețul din EasyCheck”): opțional, scris de oaspete; pleacă în `cod` la GET /total,
+ * POST /rezervari și POST /cereri. EasyCheck îl primește cu litere mari sau mici; cheia totalurilor îl ține cu litere mari.
  */
 final class Sejur
 {
@@ -22,6 +25,7 @@ final class Sejur
     public const CAMERE_MAX = 10;
     public const OASPETI_MAX = 16;
     public const VARSTA_MAX = 17;
+    public const COD_MAX = 40;
     private const CAMERA = '~^cam_[0-9a-f]{16}$~';
     private const PLAN = '~^plan_(std|[0-9a-f]{16})$~';
 
@@ -31,11 +35,22 @@ final class Sejur
         public readonly string $plecare,
         public readonly array $camere,
         public readonly ?string $plan,
+        public readonly ?string $cod = null,
     ) {
     }
 
+    /** Codul promoțional curățat (fără spații la capete și fără caractere de control, cel mult COD_MAX); gol = fără cod. */
+    public static function codCuratat(mixed $cod): ?string
+    {
+        if (!is_string($cod)) {
+            return null;
+        }
+        $c = mb_substr(trim((string) preg_replace('~[\x00-\x1F\x7F]~u', '', $cod)), 0, self::COD_MAX);
+        return $c === '' ? null : $c;
+    }
+
     /** @param list<array{camera:string, adulti:int, copii:int, plan?:?string}> $camere */
-    public static function din(string $sosire, string $plecare, array $camere, ?string $plan = null): self
+    public static function din(string $sosire, string $plecare, array $camere, ?string $plan = null, ?string $cod = null): self
     {
         if (!self::zi($sosire) || !self::zi($plecare) || $plecare <= $sosire) {
             throw new \InvalidArgumentException('Datele sejurului sunt greșite.');
@@ -68,7 +83,7 @@ final class Sejur
             $plan ??= $p;
             $lista[] = ['camera' => $cam, 'adulti' => $a, 'copii' => $k, 'plan' => null, 'varste' => $varste];
         }
-        return new self($sosire, $plecare, $lista, $plan);
+        return new self($sosire, $plecare, $lista, $plan, self::codCuratat($cod));
     }
 
     /**
@@ -93,7 +108,7 @@ final class Sejur
                 'varste' => self::varsteDin($q['varste'] ?? null)];
         }
         try {
-            return self::din((string) ($q['sosire'] ?? ''), (string) ($q['plecare'] ?? ''), $camere, $sir($q['plan'] ?? null));
+            return self::din((string) ($q['sosire'] ?? ''), (string) ($q['plecare'] ?? ''), $camere, $sir($q['plan'] ?? null), self::codCuratat($q['cod'] ?? null));
         } catch (\InvalidArgumentException) {
             return null;
         }
@@ -175,7 +190,7 @@ final class Sejur
         foreach ($this->camere as $i => $x) {
             $c[] = array_replace($x, ['varste' => $varste[$i] ?? $x['varste'] ?? null]);
         }
-        return self::din($this->sosire, $this->plecare, $c, $this->plan);
+        return self::din($this->sosire, $this->plecare, $c, $this->plan, $this->cod);
     }
 
     public static function zi(string $z): bool
@@ -217,7 +232,8 @@ final class Sejur
     /** Forma canonică (cheile de cache, parametrii GET /total). */
     public function canonic(): array
     {
-        return ['sosire' => $this->sosire, 'plecare' => $this->plecare, 'plan' => $this->plan, 'camere' => $this->camere];
+        return ['sosire' => $this->sosire, 'plecare' => $this->plecare, 'plan' => $this->plan, 'camere' => $this->camere]
+            + ($this->cod !== null ? ['cod' => mb_strtoupper($this->cod)] : []);
     }
 
     /** Parametrii pentru adresă (deeplinkul de rezervare) și pentru GET /total. */
@@ -236,13 +252,28 @@ final class Sejur
         if ($this->plan !== null) {
             $q['plan'] = $this->plan;
         }
+        if ($this->cod !== null) {
+            $q['cod'] = $this->cod;
+        }
         return $q;
+    }
+
+    /** Același sejur fără cod promoțional. */
+    public function faraCod(): self
+    {
+        return $this->cod === null ? $this : new self($this->sosire, $this->plecare, $this->camere, $this->plan);
+    }
+
+    /** Același sejur cu alt cod (sau fără). */
+    public function cuCod(?string $cod): self
+    {
+        return new self($this->sosire, $this->plecare, $this->camere, $this->plan, self::codCuratat($cod));
     }
 
     /** Același sejur cu alt plan pe toate camerele. */
     public function cuPlan(?string $plan): self
     {
         $c = array_map(static fn (array $x): array => array_replace($x, ['plan' => null]), $this->camere);
-        return self::din($this->sosire, $this->plecare, $c, $plan);
+        return self::din($this->sosire, $this->plecare, $c, $plan, $this->cod);
     }
 }

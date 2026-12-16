@@ -1,0 +1,19 @@
+{#- Câte o poză mare pe oraș (prima proprietate a orașului), așezate decalat, cu numărul proprietăților și prețul „de la”. Lipsește pe lista unui oraș și când nu sunt orașe. -#}
+{% if orase|length > 0 and not (pagina.oras ?? null) %}
+<section id="orase" class="ga-orase" aria-label="{{ t('orase.titlu') }}">
+<div class="ga-latime">
+<ul class="ga-orase-grila">
+{% for o in orase %}
+{% set prima = null %}{% set minim = null %}
+{% for p in proprietati %}{% if p.oras_slug == o.slug %}{% if prima is null or (prima.poza_mare is null and p.poza_mare) %}{% set prima = p %}{% endif %}{% if p.pret_suma and (minim is null or p.pret_suma < minim) %}{% set minim = p.pret_suma %}{% endif %}{% endif %}{% endfor %}
+<li class="ga-oras">
+<a class="ga-oras-leg" href="{{ o.url }}">
+<span class="ga-oras-poza">{% if prima and prima.poza_mare %}{{ img(prima.poza_mare, [480, 960], false, '(min-width: 48rem) 30vw, 100vw') }}{% endif %}</span>
+<span class="ga-oras-rand"><span class="ga-oras-nume">{{ o.nume }}</span><span class="ga-gri">{% include "partials/numar.twig" with {n: o.numar, cheie: 'orase.proprietati'} %}{% if minim %} · {{ t('orase.de_la', {pret: minim|lei}) }}{% endif %}</span></span>
+</a>
+</li>
+{% endfor %}
+</ul>
+</div>
+</section>
+{% endif %}

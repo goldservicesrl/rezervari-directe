@@ -1,0 +1,15 @@
+{#- Pagina camerei: legătura înapoi la proprietate, titlul, capacitatea, descrierea scurtă, prețul „de la” al nucleului și fotografia. -#}
+{% set pagina_prop = null %}
+{% for p in proprietati %}{% if pagina_prop is null and p.nume == proprietate.nume %}{% set pagina_prop = p %}{% endif %}{% endfor %}
+<section class="co-camera-antet" aria-labelledby="{{ sectiune.id }}-t">
+<div class="co-latime co-erou-grila">
+<div class="co-erou-text">
+{% if pagina_prop %}<p class="co-firimituri"><a href="{{ pagina_prop.url }}">{{ pagina_prop.nume }}</a></p>{% elseif camere|length > 1 %}<p class="co-firimituri"><a href="{{ url('camere') }}">{{ t('camere.titlu') }}</a></p>{% endif %}
+<h1 id="{{ sectiune.id }}-t" class="co-erou-titlu co-erou-titlu--camera"{% if camera.titlu_limba != site.limba %} lang="{{ camera.titlu_limba }}"{% endif %}>{{ camera.titlu }}</h1>
+{% include "partials/capacitate.twig" with {c: camera} %}
+{% if camera.descriere %}<p class="co-camera-descriere">{{ camera.descriere|scurtat(160) }}</p>{% endif %}
+{% if camera.pret_de_la %}<p class="co-prop-pret">{{ camera.pret_de_la.text }}</p>{% endif %}
+</div>
+<div class="co-erou-poza">{% if camera.poza_principala %}{{ img(camera.poza_principala, [480, 960, 1440], true, '(min-width: 48rem) 40vw, 100vw') }}{% endif %}</div>
+</div>
+</section>

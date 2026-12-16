@@ -123,6 +123,11 @@ final class Componente
                 }
             }
         }
+        // Mai multe chei: căutarea de pe pagina unei proprietăți rămâne la proprietatea ei (slugul, `p`); pe listă, caută în toate.
+        $r = $this->app->proprietati()->numar() >= 2 && $this->model->numeSite === null ? $this->app->proprietati()->dupaScop($this->app->scop()) : null;
+        if ($r !== null && str_contains($cale, Cai::cale('disponibil', $this->limba))) {
+            $ascunse[] = ['nume' => 'p', 'valoare' => (string) $r['slug']];
+        }
         return ['actiune' => $parti[0], 'ascunse' => $ascunse];
     }
 

@@ -1,0 +1,16 @@
+{# Layoutul temei Metropola: cazo.head() în <head> și cazo.foot() ultimul în <body> sunt obligatorii. #}
+<!doctype html>
+<html lang="{{ site.limba }}">
+<head>
+{{ cazo.head() }}
+</head>
+<body class="mt-corp">
+<a class="mt-salt" href="#continut">{{ t('salt_continut') }}</a>
+{% include "partials/antet.twig" %}
+<main id="continut" class="mt-principal">
+{% block continut %}{% endblock %}
+</main>
+{% include "partials/subsol.twig" %}
+{{ cazo.foot() }}
+</body>
+</html>

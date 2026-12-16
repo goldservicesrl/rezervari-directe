@@ -1,0 +1,20 @@
+{
+  "setari": [
+    {"id": "culoare_fundal", "tip": "color", "implicit": "#f4efe6"},
+    {"id": "culoare_text", "tip": "color", "implicit": "#1b1714"},
+    {"id": "culoare_accent", "tip": "color", "implicit": "#8a5a12"},
+    {"id": "culoare_accent_contrast", "tip": "color", "implicit": "#ffffff"},
+    {"id": "culoare_linie", "tip": "color", "implicit": "#6a5f53"},
+    {"id": "culoare_suprafata", "tip": "color", "implicit": "#fbf8f1"},
+    {"id": "font_titlu", "tip": "font", "implicit": "Cormorant"},
+    {"id": "font_text", "tip": "font", "implicit": "Manrope"},
+    {"id": "raza", "tip": "range", "min": 0, "max": 32, "implicit": 0},
+    {"id": "spatiu", "tip": "range", "min": 12, "max": 24, "implicit": 16},
+    {"id": "titlu_erou", "tip": "text", "implicit": "",
+      "eticheta": {"ro": "Titlul de pe prima pagină", "en": "Home page title"},
+      "ajutor": {"ro": "Gol: numele site-ului.", "en": "Empty: the site name."}},
+    {"id": "poza_erou", "tip": "image", "implicit": "",
+      "eticheta": {"ro": "Fotografia mare de pe prima pagină", "en": "Large photo on the home page"},
+      "ajutor": {"ro": "Gol: prima fotografie a primei proprietăți.", "en": "Empty: the first photo of the first property."}}
+  ]
+}

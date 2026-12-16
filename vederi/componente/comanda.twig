@@ -44,6 +44,21 @@
 <button class="pg-buton-secundar" type="submit">{{ t('comanda.actualizeaza') }}</button>
 </form>
 {% endif %}
+{#- Codul promoțional (doar „Prețul din EasyCheck”): formular GET cu restul sejurului ascuns, merge și fără JavaScript. Motivul respingerii stă lângă câmp. -#}
+{% if cod_promo %}
+<form class="pg-comanda-cod" method="get" action="{{ schimba.actiune }}">
+{% for a in schimba.ascunse %}<input type="hidden" name="{{ a.nume }}" value="{{ a.valoare }}">{% endfor %}
+{% for a in cod_promo.ascunse %}<input type="hidden" name="{{ a.nume }}" value="{{ a.valoare }}">{% endfor %}
+<div class="pg-camp pg-camp-lat">
+<label for="pg-f-cod">{{ t('comanda.cod.eticheta') }}</label>
+{% if cod_promo.eroare %}<span class="pg-eroare" id="pg-f-cod-eroare" role="alert">{{ cod_promo.eroare }}</span>{% endif %}
+{% if cod_promo.aplicat %}<span class="pg-ajutor" id="pg-f-cod-aplicat" role="status">{{ cod_promo.aplicat }}</span>{% endif %}
+<input id="pg-f-cod" name="cod" type="text" value="{{ cod_promo.valoare }}" maxlength="{{ cod_promo.max }}" autocomplete="off" autocapitalize="characters" spellcheck="false"
+ {%- if cod_promo.eroare %} aria-invalid="true" aria-describedby="pg-f-cod-eroare"{% elseif cod_promo.aplicat %} aria-describedby="pg-f-cod-aplicat"{% endif %}>
+</div>
+<button class="pg-buton-secundar" type="submit">{{ t('comanda.cod.buton') }}</button>
+</form>
+{% endif %}
 </section>
 <form class="pg-comanda-formular" method="post" action="{{ formular.actiune }}" novalidate>
 {% for a in formular.ascunse %}<input type="hidden" name="{{ a.nume }}" value="{{ a.valoare }}">{% endfor %}

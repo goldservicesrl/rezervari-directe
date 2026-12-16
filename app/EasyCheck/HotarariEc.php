@@ -192,7 +192,7 @@ final class HotarariEc
      */
     public function pornire(): void
     {
-        $prefix = Conectare::prefix($this->app->secrete()->citeste('ec_cheie'));
+        $prefix = Conectare::prefix($this->app->cheieSalvata());
         if ($prefix === null || $this->app->setari()->get(self::SETARE_PORNIRE) === $prefix) {
             return;
         }
@@ -201,7 +201,7 @@ final class HotarariEc
             AND ec_contract_trimis_la IS NULL ORDER BY id LIMIT 200") as $r) {
             $c = $this->app->comenzi()->dupaId((int) $r['id']);
             $k = $c !== null ? $this->contract($c) : null;
-            if ($c === null || $k === null || \Cazo\Local\Mod::comandaLocala($c) || $this->app->ecConectare()->comandaStraina($c, $this->app->secrete()->citeste('ec_cheie'))) {
+            if ($c === null || $k === null || \Cazo\Local\Mod::comandaLocala($c) || $this->app->ecConectare()->comandaStraina($c, $this->app->cheieSalvata())) {
                 continue;
             }
             try {

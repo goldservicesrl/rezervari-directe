@@ -159,6 +159,7 @@ The library will grow to about 25 sections (hero variants, carousel, frequently 
 | `necesita` | yes | the compatible versions of the software (`cazo`) and of the view model (`model_vedere`) |
 | `limbi` | yes | the theme languages; `ro` and `en` are required |
 | `pentru` | no | the type of property the theme is designed for, shown to the host |
+| `proprietati` | yes, for bundled themes | `"una"` (one) or `"mai-multe"` (several): how many properties (EasyCheck keys) the site running the theme has. A site with a single key activates only `una` themes, and a site with two or more keys only `mai-multe` themes; the rule is enforced on the server when a theme is activated and when keys are linked or removed, and previewing stays open to every theme. A theme uploaded from the panel without the field is `una`. The Appearance page lists the matching themes first and the others under "Themes for another number of properties", with a short explanation. |
 | `captura` | no | the screenshot of the home page, in the theme root: `captura.webp`, `captura.png` or `captura.jpg`. It is the small image in the list of themes, in the dashboard and in the installer; without it, the list shows the theme name. At most 200 KB and 1600 px on a side; 640 x 480 recommended |
 | `latime_rem` | no | the width of the theme's content column, in rem (40 to 90). The core pages (search, booking, legal pages) and the footer take the same width, so the theme header and their content share one column; 72 when missing. A core block placed on a card in the surface colour takes the card colour when one of its ancestors has the class `pg-pe-suprafata`. |
 | `componente` | no | the interactive core components the theme asks for (section 8.3) |
@@ -387,6 +388,28 @@ A photo is shown through the `img()` function (8.2), which also builds the image
 - `sectiune.id`: an identifier unique on the page (`s0`, `s1` ...), good for `id` and `aria-labelledby`; `sectiune.tip`; `sectiune.setari`: the section settings, with defaults filled in; `sectiune.blocuri[]`.
 - `meniu.principal[]` and `meniu.subsol[]`: `{titlu, url, activ}`. The main menu holds Home, Rooms and the pages published by the host. The footer holds the legal pages.
 - `cerere.sosire`, `cerere.plecare` (format `YYYY-MM-DD`), `cerere.camere[]`: the search from the address, already validated.
+
+#### `mai-multe` themes
+
+The official `mai-multe` themes (`colectia`, `metropola`, `cartier`, `galeria`) stay in the repository as source but are not part of the program archive. Each one has its own archive, `cazo-tema-<slug>-<version>.zip`, on the GitHub release page; the host uploads it under Appearance › Advanced like any outside theme. The archive is built with `php bin/lansare.php --teme`: the theme files sit directly at the root of the archive, with `theme.json` at the root. A theme uploaded this way gets its own slug, passes the third-party theme validator and serves its fonts from the theme's `assets/fonts/` folder; the core system font stays in the core zone (dashboard, order form, legal pages).
+
+A site with several EasyCheck keys (same company) has a home page listing the properties, a city page (`/<city>`), a page for each property (`/<city>/<property>`) and a shared search. A `mai-multe` theme gets the same model as any theme, plus:
+
+- `proprietate`, `camere`, `camera`: those of the current page. On a property page, those of that property (name, photos, rooms, prices); the theme's `acasa` template is rendered with it.
+- `proprietati[]`: one card per property, with `id`, `nume`, `oras`, `oras_slug`, `url`, `poza`, `unitati`, `pret_de_la`, `anulare`, `avans` and `descriere`. Cancellation and deposit belong to the property, because plans differ from one to the next.
+- `orase[]`: the cities of the properties, with `nume`, `slug`, `url` (the city list) and `numar`.
+- `site.nume` on the site list is the company name, and the menu leads to the property page (`meniu`), not to a shared room list.
+
+The property list, the city page and the shared search are core content in the theme layout; a `mai-multe` theme can replace them with its own `acasa` template and style them with the core tokens. With a single key, `proprietati` and `orase` are empty lists.
+
+A `mai-multe` theme can draw the home list (`templates/proprietati.json`) and a city list (`templates/oras.json`, falling back to `proprietati.json`) itself. The core then gives, through `cazo.continut()`, only the shared search form, and the model adds:
+
+- `pagina.oras`: `{nume, slug, url}` on a city list, `null` on the home page; on a property page (the `acasa` template), the property's city;
+- `pagina.cautat`: true when the address has `sosire` and `plecare`;
+- `pagina.disponibile[]`: the properties free on those dates, with `id`, `nume`, `oras`, `url`, `poza`, `oaspeti` and `total` (the cheapest offer); empty without a search, because a theme states nothing about availability without dates;
+- `pagina.disponibile_rezumat`: the searched dates, written by the core;
+- `proprietati[].pret_suma` (the "from" amount in minor units) and `proprietati[].poza_mare` (the first photo, for `img()`);
+- `proprietati[].oaspeti_max` (capacity of the largest room) and `proprietati[].disponibilitate`, only on these own lists (otherwise `null`): the two-week calendar starting on a Monday, as 14 days `{zi, numar, stare}`; `stare` is `libera` (at least one room with the night free and priced), `ocupata`, `trecuta` (before today) or `aleasa` (a night within the address's `sosire`-`plecare`, when present). On a city list, `proprietati` holds only that city's properties.
 
 ### 6.7. What is coming to the model
 

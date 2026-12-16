@@ -65,7 +65,30 @@ final class Rezerva
             $v = ['nume' => (string) ($o['nume'] ?? ''), 'email' => (string) ($o['email'] ?? ''), 'telefon' => (string) ($o['telefon'] ?? ''), 'tara' => (string) ($o['tara'] ?? ''),
                 'nota' => $app->comenzi()->nota($cm), 'plata' => (string) ($cm['plata_aleasa'] ?? '')];
         }
-        return self::afiseaza($app, $c, $limba, Sejur::dinQuery(self::varsteDinListe($c->query)), $v, []);
+        $s = Sejur::dinQuery(self::varsteDinListe($c->query));
+        self::proprietateaSejurului($app, $s);
+        return self::afiseaza($app, $c, $limba, self::codDoarEc($app, $s), $v, []);
+    }
+
+    /**
+     * O comandă = o proprietate: restul cererii lucrează cu proprietatea camerelor alese. Camerele altei proprietăți,
+     * amestecate în aceeași cerere, se lasă deoparte (comanda se face doar pentru cele ale primei camere).
+     */
+    private static function proprietateaSejurului(Aplicatie $app, ?Sejur $s): void
+    {
+        if ($s === null || $s->camere === [] || $app->proprietati()->numar() < 2) {
+            return;
+        }
+        $scop = $app->proprietati()->scopCamera((string) $s->camere[0]['camera']);
+        if ($scop !== null) {
+            $app->seteazaScop($scop);
+        }
+    }
+
+    /** Codul promoțional există doar la „Prețul din EasyCheck”; la „Prețul de pe site-ul meu” se lasă deoparte. */
+    private static function codDoarEc(Aplicatie $app, ?Sejur $s): ?Sejur
+    {
+        return $s !== null && $s->cod !== null && $app->total()->sursa() !== 'easycheck' ? $s->faraCod() : $s;
     }
 
     public static function altcha(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
@@ -77,6 +100,8 @@ final class Rezerva
     {
         $t = $app->traducator($limba);
         $s = Sejur::dinQuery($c->post);
+        self::proprietateaSejurului($app, $s);
+        $s = self::codDoarEc($app, $s);
         $v = self::valori($c);
         $ip24 = Ip::trunchiaza($c->ip);
         if ($s !== null && $s->faraVarste() && self::varsteCerute($app)) {
@@ -248,7 +273,7 @@ final class Rezerva
         $v = ['nume' => (string) ($o['nume'] ?? ''), 'email' => (string) ($o['email'] ?? ''), 'telefon' => (string) ($o['telefon'] ?? ''), 'tara' => (string) ($o['tara'] ?? ''),
             'nota' => $app->comenzi()->nota($cm), 'plata' => (string) ($cm['plata_aleasa'] ?? '')];
         try {
-            $s = self::cuPlan($app, Sejur::din((string) $cm['sosire'], (string) $cm['plecare'], $app->comenzi()->camere($cm), $cm['plan'] !== null ? (string) $cm['plan'] : null), true);
+            $s = self::cuPlan($app, Sejur::din((string) $cm['sosire'], (string) $cm['plecare'], $app->comenzi()->camere($cm), $cm['plan'] !== null ? (string) $cm['plan'] : null, $app->comenzi()->codPromo($cm)), true);
         } catch (\InvalidArgumentException) {
             $s = null;
         }
@@ -294,7 +319,7 @@ final class Rezerva
         $v = ['nume' => (string) ($o['nume'] ?? ''), 'email' => (string) ($o['email'] ?? ''), 'telefon' => (string) ($o['telefon'] ?? ''), 'tara' => (string) ($o['tara'] ?? ''),
             'nota' => $app->comenzi()->nota($cm), 'plata' => (string) ($cm['plata_aleasa'] ?? '')];
         try {
-            $s = self::cuPlan($app, Sejur::din((string) $cm['sosire'], (string) $cm['plecare'], $app->comenzi()->camere($cm), $cm['plan'] !== null ? (string) $cm['plan'] : null), true);
+            $s = self::cuPlan($app, Sejur::din((string) $cm['sosire'], (string) $cm['plecare'], $app->comenzi()->camere($cm), $cm['plan'] !== null ? (string) $cm['plan'] : null, $app->comenzi()->codPromo($cm)), true);
         } catch (\InvalidArgumentException) {
             $s = null;
         }
@@ -316,7 +341,7 @@ final class Rezerva
         $v = ['nume' => (string) ($o['nume'] ?? ''), 'email' => (string) ($o['email'] ?? ''), 'telefon' => (string) ($o['telefon'] ?? ''), 'tara' => (string) ($o['tara'] ?? ''),
             'nota' => $app->comenzi()->nota($cm), 'plata' => ''];
         try {
-            $s = self::cuPlan($app, Sejur::din((string) $cm['sosire'], (string) $cm['plecare'], $app->comenzi()->camere($cm), $cm['plan'] !== null ? (string) $cm['plan'] : null), true);
+            $s = self::cuPlan($app, Sejur::din((string) $cm['sosire'], (string) $cm['plecare'], $app->comenzi()->camere($cm), $cm['plan'] !== null ? (string) $cm['plan'] : null, $app->comenzi()->codPromo($cm)), true);
         } catch (\InvalidArgumentException) {
             return self::opresteDupaCod($app, $c, $limba, $cm, null, $v, 'rezervari_oprite', null);
         }
@@ -382,7 +407,7 @@ final class Rezerva
     }
 
     /** Codurile 422 care privesc datele comenzii, arătate pe câmpul lor. */
-    public const CODURI_FORMULAR = ['restrictie', 'pret_diferit', 'validare', 'plan_lipsa', 'plan_diferit'];
+    public const CODURI_FORMULAR = ['restrictie', 'pret_diferit', 'validare', 'plan_lipsa', 'plan_diferit', 'cod_invalid'];
 
     /**
      * 409 indisponibil: pagina primei camere din comandă, cu datele și oaspeții ei și cu nopțile din `detalii.zile`
@@ -419,7 +444,7 @@ final class Rezerva
         $t = $app->traducator($limba);
         $o = $app->comenzi()->oaspete($cm);
         try {
-            $s = Sejur::din((string) $cm['sosire'], (string) $cm['plecare'], $app->comenzi()->camere($cm), $cm['plan'] !== null ? (string) $cm['plan'] : null);
+            $s = Sejur::din((string) $cm['sosire'], (string) $cm['plecare'], $app->comenzi()->camere($cm), $cm['plan'] !== null ? (string) $cm['plan'] : null, $app->comenzi()->codPromo($cm));
         } catch (\InvalidArgumentException) {
             return Raspuns::redirectare($app->url()->cale('/comanda/' . $cm['ref'], $limba));
         }
@@ -442,6 +467,10 @@ final class Rezerva
             case 'plan_diferit':
                 $erori['plan'] = $t->t('comanda.eroare.plan');
                 break;
+            case 'cod_invalid':
+                // Codul s-a oprit între totalul văzut și trimitere: formularul revine cu prețul fără cod și cu motivul lângă câmp.
+                return self::afiseaza($app, $c, $limba, $s, $v, [], null, 422, ['stare' => 'cod_invalid', 'motiv' => is_string($d['motiv'] ?? null) ? $d['motiv'] : 'inexistent']
+                    + (is_int($d['nopti_minim'] ?? null) ? ['nopti_minim' => $d['nopti_minim']] : []));
             default:
                 foreach ((array) ($d['campuri'] ?? []) as $camp) {
                     $camp = (string) $camp;
@@ -503,6 +532,14 @@ final class Rezerva
                 }
             }
         }
+        // Codul promoțional (doar „Prețul din EasyCheck”): ce a scris oaspetele și motivul respingerii, dacă e cazul.
+        $codScris = $s?->cod;
+        $codEroare = null;
+        if ($total !== null && ($total['stare'] ?? null) === 'cod_invalid') {
+            $codEroare = $total;
+            $total = null;
+            $s = $s?->faraCod();
+        }
         if ($s !== null && $d['activa']) {
             $s = self::cuPlan($app, $s);
             $d['sejur'] = true;
@@ -533,6 +570,12 @@ final class Rezerva
                 $ocupat = true;
             }
             $total ??= $pline === [] ? $app->total()->unul($s, Ip::trunchiaza($c->ip)) : ['stare' => 'ocupat'];
+            if ($total['stare'] === 'cod_invalid') {
+                // Codul nu se aplică: pagina rămâne cu prețul fără cod, iar motivul stă lângă câmpul codului.
+                $codEroare = $total;
+                $s = $s->faraCod();
+                $total = $app->total()->unul($s, Ip::trunchiaza($c->ip));
+            }
             if ($total['stare'] === 'ok' && !$ocupat) {
                 $d['total_ok'] = true;
                 $d['plata'] = self::plata($app, $t, $limba, $s, $total, $v);
@@ -555,6 +598,7 @@ final class Rezerva
                 $d['linkuri'] = ['termeni' => $app->url()->cale(Cai::cale('termeni', $limba), $limba), 'confidentialitate' => $app->url()->cale(Cai::cale('confidentialitate', $limba), $limba)];
                 $d['noutati_text'] = $t->t('comanda.noutati', ['nume' => $prop['nume']]);
                 $d['cod_info'] = $app->intrerupator()->codActiv();
+                $d['cod_promo'] = self::formularCod($app, $t, $limba, $s, $total, $codScris, $codEroare);
                 $d['altcha_api'] = $app->url()->cale('/altcha', $limba);
                 $d['tari'] = self::tari($limba);
                 $d['buton'] = $t->t('comanda.buton_cash');
@@ -586,6 +630,36 @@ final class Rezerva
         }
         return Prezentare::paginaRezervare($app, $c, $limba, $t->t('comanda.titlu') . ' | ' . $prop['nume'], $html, $alternative, null, $status, $r->cookies());
     }
+
+    /**
+     * Câmpul „Cod promoțional” (doar la „Prețul din EasyCheck”): un formular GET lângă rezumat, cu restul sejurului în câmpuri
+     * ascunse (fără JavaScript); codul aplicat se vede în detalierea prețului (rândul „Reducere”), iar un cod respins își
+     * arată motivul lângă câmp. Null la „Prețul de pe site-ul meu”: câmpul nu apare.
+     * @return ?array{ascunse:list<array>, valoare:string, eroare:?string, aplicat:?string, max:int}
+     */
+    private static function formularCod(Aplicatie $app, Traducator $t, string $limba, Sejur $s, array $total, ?string $scris, ?array $eroare): ?array
+    {
+        if ($app->total()->sursa() !== 'easycheck') {
+            return null;
+        }
+        $text = null;
+        if ($eroare !== null) {
+            $motiv = (string) ($eroare['motiv'] ?? '');
+            $cheie = 'comanda.cod.eroare.' . (in_array($motiv, self::MOTIVE_COD, true) ? $motiv : 'altul');
+            $text = $t->t($cheie, ['nopti' => (string) (int) ($eroare['nopti_minim'] ?? 0)]);
+        }
+        $aplicat = $eroare === null && $s->cod !== null && \Cazo\Rezervare\Rezumat::reducere((array) ($total['componente'] ?? [])) !== null ? $t->t('comanda.cod.aplicat', ['cod' => $s->cod]) : null;
+        return [
+            'ascunse' => array_values(array_filter(self::campuriSejur($s, true), static fn (array $a): bool => $a['nume'] !== 'cod')),
+            'valoare' => $eroare !== null ? (string) $scris : (string) ($s->cod ?? ''),
+            'eroare' => $text,
+            'aplicat' => $aplicat,
+            'max' => Sejur::COD_MAX,
+        ];
+    }
+
+    /** Motivele 422 `cod_invalid` din EasyCheck (`detalii.motiv`); oricare altul primește textul general. */
+    public const MOTIVE_COD = ['inexistent', 'inactiv', 'nevalabil_inca', 'expirat', 'sejur_in_afara', 'sejur_minim', 'epuizat'];
 
     /**
      * Plata în comandă: metodele active (ModPlata), alegerea între avans și plata întreagă, textele lângă
@@ -918,6 +992,9 @@ final class Rezerva
         if ($cuPlan && $s->plan !== null) {
             $r[] = ['nume' => 'plan', 'valoare' => $s->plan];
         }
+        if ($s->cod !== null) {
+            $r[] = ['nume' => 'cod', 'valoare' => $s->cod];   // codul promoțional rămâne la schimbarea tarifului și la trimitere
+        }
         return $r;
     }
 
@@ -927,7 +1004,8 @@ final class Rezerva
         $p = (array) ($app->ecOglinda()->corp('proprietate') ?? []);
         $bloc = new \Cazo\Legal\BlocLegal($app, $t, $limba);
         $op = $bloc->operator();
-        $componente = implode(', ', array_map(static fn (array $x): string => mb_strtolower($x['eticheta']) . ' ' . $x['text'], $rez['componente']));
+        $componente = implode(', ', array_map(static fn (array $x): string => mb_strtolower($x['eticheta']) . ' ' . $x['text'],
+            array_values(array_filter($rez['componente'], static fn (array $x): bool => empty($x['reducere'])))));   // reducerea e deja în prețul nopților
         // La persoana fizică: numele și contactul, fără adresă. La firmă: sediul ei (adresa comerciantului,
         // OUG 34/2014) și, separat, adresa cazării, fără scară, etaj și apartament: adresa proprietății nu se
         // prezintă ca a firmei.
@@ -1120,8 +1198,11 @@ final class Rezerva
             'camere' => array_map(static fn (array $x): array => ['camera' => $x['camera'], 'adulti' => $x['adulti'], 'copii' => $x['copii']]
                 + (($x['varste'] ?? null) !== null ? ['varste' => $x['varste']] : []), $s->camere),
             'plan' => $plan,
+            // Codul promoțional aplicat în totalul văzut: înghețat pe comandă, pleacă la EasyCheck odată cu rezervarea.
+            'cod' => $s->cod,
             'sursa_pret' => (string) $total['sursa'],
             'cheie_prefix' => \Cazo\EasyCheck\Conectare::prefix($app->cheieEc()),
+            'proprietate' => $app->proprietati()->dupaScop($app->scop())['id'] ?? null,
             'total' => (int) $total['total'],
             // alegerea gazdei cu care s-a calculat totalul (la „Prețul din EasyCheck”), repetată în corpul trimis.
             'include' => $total['include'] ?? null,

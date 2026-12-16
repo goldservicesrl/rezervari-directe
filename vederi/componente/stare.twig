@@ -1,6 +1,7 @@
 {#- Starea comenzii (cazo.stare()): textul stării, codul de 6 cifre când e cerut, rezumatul. -#}
 <section class="pg-stare" data-pg="stare" aria-labelledby="pg-stare-titlu"{% if in_lucru is defined %} data-api="{{ api }}" data-stare="{{ stare }}"{% endif %}>
 <h1 id="pg-stare-titlu" class="pg-titlu-pagina">{{ t('stare.titlu', {ref: ref}) }}</h1>
+{% if ga4 is defined %}<span data-ga4-achizitie data-url="{{ ga4.url }}" data-csrf="{{ ga4.csrf }}"></span>{% endif %}
 {% if not legata %}
 <p class="pg-stare-text">{{ t('stare.legatura') }}</p>
 {% else %}

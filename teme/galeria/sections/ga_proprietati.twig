@@ -1,0 +1,29 @@
+{#- „Proprietăți”: filtrul pe oraș (linkuri spre paginile orașelor, cel curent subliniat) și grila de 3 coloane cu cardurile proprietăților. -#}
+{% set oras = pagina.oras ?? null %}
+<section id="proprietati" class="ga-proprietati" aria-labelledby="{{ sectiune.id }}-t">
+<div class="ga-latime">
+<div class="ga-cap">
+<h2 id="{{ sectiune.id }}-t" class="ga-titlu">{{ t('lista.titlu') }}</h2>
+{% if orase|length > 1 %}<nav class="ga-filtru" aria-label="{{ t('lista.filtru') }}"><ul>
+<li><a href="{{ site.url_baza }}#proprietati"{% if not oras %} aria-current="page"{% endif %}>{{ t('lista.toate') }}</a></li>
+{% for o in orase %}<li><a href="{{ o.url }}"{% if oras and oras.slug == o.slug %} aria-current="page"{% endif %}>{{ o.nume }}</a></li>{% endfor %}
+</ul></nav>{% endif %}
+</div>
+{% if (pagina.disponibile_rezumat ?? '') != '' %}<p class="ga-rezumat ga-gri">{{ pagina.disponibile_rezumat }}</p>{% endif %}
+{% if proprietati|length > 0 %}
+<ul class="ga-grila">
+{% for p in proprietati %}{% if not oras or p.oras_slug == oras.slug %}
+<li>
+{% set d = null %}{% for x in pagina.disponibile %}{% if x.id == p.id %}{% set d = x %}{% endif %}{% endfor %}
+<article class="ga-card">
+<div class="ga-card-poza">{% if p.poza_mare %}{{ img(p.poza_mare, [480, 960], false, '(min-width: 48rem) 28vw, 100vw') }}{% endif %}</div>
+<p class="ga-card-eticheta"><span>{{ p.oras }}</span>{% if pagina.cautat ?? false %}<span class="ga-stare{% if d %} ga-stare--libera{% endif %}"><span class="ga-punct" aria-hidden="true"></span>{{ t(d ? 'card.disponibila' : 'card.ocupata') }}</span>{% endif %}</p>
+<h3 class="ga-card-nume"><a href="{{ p.url }}">{{ p.nume }}</a></h3>
+<p class="ga-card-rand"><span>{{ p.unitati }}</span>{% if d %}<span class="ga-card-pret">{{ t('card.total', {total: d.total}) }}</span>{% elseif p.pret_suma %}<span class="ga-card-pret">{{ t('card.de_la', {pret: p.pret_suma|lei}) }}</span>{% endif %}</p>
+</article>
+</li>
+{% endif %}{% endfor %}
+</ul>
+{% endif %}
+</div>
+</section>

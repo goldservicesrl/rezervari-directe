@@ -33,6 +33,7 @@ final class AnuntEasyCheck
             return Raspuns::gol(204);
         }
         $corp = $c->corp();
+        self::proprietateaAnuntului($app, $p, $corp);
         if (strlen($corp) > Anunturi::CORP_MAXIM) {
             return self::refuzat($app, $c, 'ec_anunt_refuzat', 'Anunț EasyCheck refuzat', 'corp_prea_mare');
         }
@@ -49,11 +50,34 @@ final class AnuntEasyCheck
             return Raspuns::gol(400);
         }
         if ($rez === 'primit') {
-            $app->dupaRaspuns(static function () use ($app): void {
-                $app->ruleazaInCaleaAnuntului();
+            $scop = $app->scop();
+            $app->dupaRaspuns(static function () use ($app, $scop): void {
+                $app->inProprietate($scop, static function () use ($app): void {
+                    $app->ruleazaInCaleaAnuntului();
+                });
             });
         }
         return Raspuns::gol(204);
+    }
+
+    /**
+     * Anunțul aparține cheii care l-a trimis: adresa cu id-ul proprietății (cheile adăugate după prima) sau, la adresa
+     * simplă (prima cheie, ca până acum), proprietatea din corp. Semnătura se verifică apoi cu secretul acelei chei.
+     */
+    private static function proprietateaAnuntului(Aplicatie $app, array $p, string $corp): void
+    {
+        if ($app->proprietati()->numar() < 2) {
+            return;
+        }
+        $id = is_string($p['prop'] ?? null) ? $p['prop'] : null;
+        if ($id === null && strlen($corp) <= Anunturi::CORP_MAXIM) {
+            $a = json_decode($corp, true, 8);
+            $id = is_array($a) && is_string($a['proprietate'] ?? null) ? $a['proprietate'] : null;
+        }
+        $rand = $id !== null ? $app->proprietati()->dupaId($id) : null;
+        if ($rand !== null) {
+            $app->seteazaScop((string) $rand['scop']);
+        }
     }
 
     /**

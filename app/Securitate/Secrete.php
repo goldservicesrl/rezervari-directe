@@ -15,10 +15,18 @@ defined('CAZO') or exit;
  *
  * Fiecare secret are cheia lui, derivată din subcheia „secrete” și din nume (BLAKE2b cu cheie): un text criptat
  * mutat în bază de la un nume la altul (de exemplu stripe_cheie peste ec_cheie) nu se mai decriptează.
+ *
+ * Secretele cheilor EasyCheck au câte un exemplar pe proprietate: `ec_cheie:<scop>`, `ec_whsec:<scop>` și
+ * celelalte două (`ec_cheie_anterioara`, `ec_whsec_anterior`). Scopul gol (prima proprietate, ca la un site cu o
+ * singură cheie) folosește numele simple. Cheia criptării vine din numele de bază, fără scop, ca secretele cheii de
+ * dinainte de mai multe chei să rămână citibile; scopul intră în nume, deci rândurile nu se amestecă.
  */
 final class Secrete
 {
     public const NUME = ['ec_cheie', 'ec_cheie_anterioara', 'ec_whsec', 'ec_whsec_anterior', 'stripe_cheie', 'stripe_whsec', 'stripe_whsec_anterior', 'smtp_parola', 'altcha_hmac', 'cron_token'];
+
+    /** Secretele care au un exemplar pe fiecare proprietate (cheia EasyCheck), cu sufixul `:<scop>` din a doua proprietate. */
+    public const PE_PROPRIETATE = ['ec_cheie', 'ec_cheie_anterioara', 'ec_whsec', 'ec_whsec_anterior'];
 
     private string $subcheie;
 
@@ -33,7 +41,14 @@ final class Secrete
     /** Cutia secretului: cheia derivată din subcheia „secrete” și din numele lui. */
     private function cutie(string $nume): Cutie
     {
-        return $this->cutii[$nume] ??= new Cutie(sodium_crypto_generichash('pragul-secret-v1:' . $nume, $this->subcheie, SODIUM_CRYPTO_SECRETBOX_KEYBYTES));
+        $baza = explode(':', $nume, 2)[0];
+        return $this->cutii[$baza] ??= new Cutie(sodium_crypto_generichash('pragul-secret-v1:' . $baza, $this->subcheie, SODIUM_CRYPTO_SECRETBOX_KEYBYTES));
+    }
+
+    /** Numele secretului unei proprietăți: fără sufix la scopul gol, altfel `<nume>:<scop>`. */
+    public static function nume(string $baza, string $scop = ''): string
+    {
+        return $scop === '' ? $baza : $baza . ':' . $scop;
     }
 
     public function pune(string $nume, string $valoare): void
@@ -87,8 +102,13 @@ final class Secrete
 
     private function valideaza(string $nume): void
     {
-        if (!in_array($nume, self::NUME, true)) {
-            throw new \InvalidArgumentException('Nume de secret necunoscut: ' . $nume);
+        if (in_array($nume, self::NUME, true)) {
+            return;
         }
+        $p = explode(':', $nume, 2);
+        if (count($p) === 2 && in_array($p[0], self::PE_PROPRIETATE, true) && preg_match('~^prop_[0-9a-f]{16}$~', $p[1])) {
+            return;
+        }
+        throw new \InvalidArgumentException('Nume de secret necunoscut: ' . $nume);
     }
 }

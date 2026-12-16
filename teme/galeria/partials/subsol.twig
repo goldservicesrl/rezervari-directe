@@ -1,0 +1,9 @@
+{#- Subsolul temei: numele, orașele și paginile gazdei; contactul și datele firmei le pune nucleul dedesubt. -#}
+<div class="ga-subsol">
+<div class="ga-latime ga-subsol-interior">
+<p class="ga-subsol-nume">{{ site.nume }}</p>
+{% if orase|length > 0 %}<div class="ga-subsol-col"><p class="ga-subsol-titlu">{{ t('meniu.orase') }}</p><ul>{% for o in orase %}<li><a href="{{ o.url }}">{{ o.nume }}</a></li>{% endfor %}</ul></div>{% endif %}
+{% set pagini = meniu.principal|slice(1) %}
+{% if pagini|length > 0 %}<div class="ga-subsol-col"><p class="ga-subsol-titlu">{{ t('subsol.pagini') }}</p><ul>{% for m in pagini %}<li><a href="{{ m.url }}">{{ m.titlu }}</a></li>{% endfor %}</ul></div>{% endif %}
+</div>
+</div>

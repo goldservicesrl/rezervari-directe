@@ -1,0 +1,10 @@
+{#- Fotografiile proprietății după prima (aceea e în deschidere), în grilă de 3 coloane, cu legenda categoriei. -#}
+{% set poze = proprietate.poze|slice(1, 12) %}
+{% if poze|length > 0 %}
+<section class="ga-galerie" aria-labelledby="{{ sectiune.id }}-t">
+<div class="ga-latime">
+<div class="ga-cap"><h2 id="{{ sectiune.id }}-t" class="ga-titlu">{{ t('galerie.titlu') }}</h2></div>
+<ul class="ga-foto">{% for p in poze %}<li><figure>{{ img(p, [480, 960, 1440], false, '(min-width: 48rem) 28vw, 100vw', true) }}{% include "partials/legenda.twig" with {p: p} %}</figure></li>{% endfor %}</ul>
+</div>
+</section>
+{% endif %}

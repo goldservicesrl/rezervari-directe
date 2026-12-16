@@ -27,6 +27,10 @@ final class Prezentare
 {
     public static function acasa(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
     {
+        // Mai multe chei EasyCheck: pagina de început e lista proprietăților (Controlere\Proprietati).
+        if (Proprietati::multe($app)) {
+            return Proprietati::lista($app, $c, $limba);
+        }
         return self::randeaza($app, $c, $limba, self::seo($app, 'acasa', $limba, ['pagina' => 'acasa', 'sablon' => 'acasa'] + self::seoCalculat($app, 'acasa', $limba)), 'acasa');
     }
 
@@ -51,11 +55,24 @@ final class Prezentare
 
     public static function camere(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
     {
+        // Mai multe chei: camerele se arată pe pagina fiecărei proprietăți, nu pe o listă comună.
+        if (Proprietati::multe($app)) {
+            return Raspuns::redirectare($app->url()->cale('/', $limba), 301);
+        }
         return self::randeaza($app, $c, $limba, self::seo($app, 'camere', $limba, ['pagina' => 'camere', 'sablon' => 'camere'] + self::seoCalculat($app, 'camere', $limba)), 'camere');
     }
 
     public static function camera(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
     {
+        // Slugurile camerelor sunt unice pe tot site-ul: slugul spune proprietatea.
+        if (Proprietati::multe($app)) {
+            foreach ($app->proprietati()->scopuri() as $scop) {
+                if ($app->inProprietate($scop, static fn (): ?array => $app->modelVedere($limba)->cameraDupaSlug((string) $p['slug'])) !== null) {
+                    $app->seteazaScop($scop);
+                    break;
+                }
+            }
+        }
         $m = $app->modelVedere($limba);
         $camera = $m->cameraDupaSlug((string) $p['slug']);
         if ($camera === null) {
@@ -113,7 +130,7 @@ final class Prezentare
         $alternative['x-default'] = $alternative[$app->config()->limbaImplicita()] ?? reset($alternative);
         $raspuns = static function (array $r) use ($app): Raspuns {
             $raspuns = Raspuns::html($r['html'], 404);
-            $raspuns->antet('Content-Security-Policy', Csp::pentru('public', $app->config()->origine(), ['tema_cu_js' => $app->temaActiva()->areJs()]));
+            $raspuns->antet('Content-Security-Policy', Csp::pentru('public', $app->config()->origine(), ['tema_cu_js' => $app->temaActiva()->areJs(), 'ga4' => $app->ga4()->activ()]));
             $raspuns->deTinut = false;
             return $raspuns;
         };
@@ -216,6 +233,10 @@ final class Prezentare
      */
     public static function disponibil(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
     {
+        // Mai multe chei: aceeași căutare, peste toate proprietățile (sau doar cele ale orașului ales).
+        if (Proprietati::multe($app)) {
+            return Proprietati::cautare($app, $c, $limba);
+        }
         $t = $app->traducator($limba);
         $q = Sejur::cautare($c->query);
         $m = $app->modelVedere($limba);
@@ -239,7 +260,7 @@ final class Prezentare
     }
 
     /** @return array{rezultate:list<array>, ocupate:list<array>, vecine:list<array>, rezumat:string} */
-    private static function cauta(Aplicatie $app, Componente $comp, array $camere, array $q, string $limba, string $ip24): array
+    public static function cauta(Aplicatie $app, Componente $comp, array $camere, array $q, string $limba, string $ip24): array
     {
         $t = $app->traducator($limba);
         $pn = $app->pretNoapte();
@@ -291,6 +312,7 @@ final class Prezentare
                 'stare' => $r['stare'],
             ];
             if ($r['stare'] === 'ok') {
+                $linie['total'] = $r['total'];
                 $linie['total_text'] = \Cazo\I18n\Format::baniOaspete($r['total'], $limba);
                 $linie['rezerva'] = $app->rezervariActive() ? $app->url()->cale('/rezerva', $limba, $s->query()) : null;
             } elseif ($r['stare'] === 'restrictie') {
@@ -370,7 +392,7 @@ final class Prezentare
      * mai lată care există), dintre derivatele ținute de site; null cât poza încă se prelucrează.
      * @return array{src:string, latime:int, inaltime:int}|null
      */
-    private static function pozaMica(Aplicatie $app, ?array $poza): ?array
+    public static function pozaMica(Aplicatie $app, ?array $poza): ?array
     {
         $d = is_array($poza) && is_string($poza['sha'] ?? null) ? $app->ecPoze()->pentruTema($poza['sha']) : null;
         $jpg = is_array($d) ? ($d['surse']['jpg'] ?? reset($d['surse'])) : null;
@@ -414,7 +436,7 @@ final class Prezentare
             if ($r['harta']) {
                 // „Cum ajungeți”: plăcile hărții, după clic, din serverul ales în panou.
                 $raspuns->antet('Content-Security-Policy', Csp::pentru('rezervare', $app->config()->origine(),
-                    ['placi_harta' => (string) $app->setari()->get('harta.placi', 'https://tile.openstreetmap.org')]));
+                    ['placi_harta' => (string) $app->setari()->get('harta.placi', 'https://tile.openstreetmap.org'), 'ga4' => $app->ga4()->activ()]));
             }
             foreach ($antete as $n => $v) {
                 $raspuns->antet($n, $v);
@@ -473,7 +495,7 @@ final class Prezentare
      * de plăci pe paginile cu harta, marcajul pentru cache-ul de pagini.
      * @param array<string,string>|null $alternative
      */
-    private static function randeaza(Aplicatie $app, Cerere $c, string $limba, array $p, string $ruta, array $param = [], ?array $alternative = null, ?string $activ = null): Raspuns
+    public static function randeaza(Aplicatie $app, Cerere $c, string $limba, array $p, string $ruta, array $param = [], ?array $alternative = null, ?string $activ = null): Raspuns
     {
         if ($alternative === null) {
             $alternative = [];
@@ -488,7 +510,7 @@ final class Prezentare
         // Răspunsul se construiește aici și în Plasa (după o eroare fatală a temei), cu aceleași antete.
         $raspuns = static function (array $r) use ($app, $c, $p, $pregatire, $dateLipsa): Raspuns {
             $raspuns = Raspuns::html($r['html']);
-            $optiuni = ['tema_cu_js' => $app->temaActiva()->areJs()];
+            $optiuni = ['tema_cu_js' => $app->temaActiva()->areJs(), 'ga4' => $app->ga4()->activ()];
             if ($r['harta']) {
                 $optiuni['placi_harta'] = (string) $app->setari()->get('harta.placi', 'https://tile.openstreetmap.org');
             }

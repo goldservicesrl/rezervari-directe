@@ -1,0 +1,252 @@
+/* Galeria: tema oficială pentru site-urile cu mai multe proprietăți, pe fundal alb. Jost pentru titluri și pentru numele site-ului
+   cu litere spațiate, Inter pentru text, servite local. Fire negre și gri deschis, fără culori de accent; fotografiile dau
+   culoarea. Colțuri drepte, fără umbre, fără animații decorative: doar tranziții de culoare de cel mult 150 ms, oprite la
+   prefers-reduced-motion. Culorile vin din jetoanele --pg-* ale gazdei; gri-ul textului secundar e --pg-culoare-text-sters,
+   calculat de nucleu la cel puțin 4,5:1 pe fundal și pe suprafață. */
+@font-face {
+  font-family: "Jost";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/jost-400-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Jost";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/jost-400-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Jost";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url(../fonts/jost-500-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Jost";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url(../fonts/jost-500-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(../fonts/inter-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(../fonts/inter-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+.ga-corp {
+  --ga-gut: clamp(1rem, 4.2vw, 3.5rem);
+  --ga-fir: color-mix(in srgb, var(--pg-culoare-text) 10%, var(--pg-culoare-fundal));
+  --ga-gri: var(--pg-culoare-text-sters);
+  margin: 0;
+  background: var(--pg-culoare-fundal);
+  color: var(--pg-culoare-text);
+  font-family: var(--pg-font-text);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+img { display: block; max-width: 100%; height: auto; }
+picture { display: block; }
+a { color: inherit; }
+a:hover { color: var(--ga-gri); }
+a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px solid var(--pg-culoare-text); outline-offset: 3px; }
+.ga-latime { max-width: 79rem; margin: 0 auto; padding: 0 var(--ga-gut); }
+.ga-gri { color: var(--ga-gri); }
+.ga-salt { position: absolute; left: -100vw; top: 0; padding: 0.5rem 1rem; background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); }
+.ga-salt:focus { left: 0.5rem; z-index: 30; }
+
+/* antetul: pe telefon numele și „Rezervați” pe primul rând, meniul dedesubt */
+.ga-antet { border-bottom: 1px solid var(--ga-fir); }
+.ga-antet-interior { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1rem; padding-top: 0.5rem; padding-bottom: 0.25rem; }
+.ga-sigla { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--pg-font-titlu); font-weight: 500; font-size: 0.875rem; letter-spacing: 0.18em; text-transform: uppercase; text-decoration: none; overflow-wrap: break-word; min-width: 0; }
+.ga-sigla--imagine { gap: 0.625rem; letter-spacing: 0.12em; }
+.ga-meniu { grid-column: 1 / -1; grid-row: 2; }
+.ga-meniu ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.ga-meniu a { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.8125rem; letter-spacing: 0.04em; text-decoration: none; border-bottom: 1px solid transparent; }
+.ga-meniu a:hover { border-bottom-color: currentColor; }
+.ga-meniu a[aria-current] { border-bottom-color: var(--pg-culoare-text); }
+.ga-actiuni { display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem; }
+.ga-limbi ul { display: flex; }
+.ga-limbi a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; font-size: 0.8125rem; letter-spacing: 0.04em; text-decoration: none; color: var(--ga-gri); }
+.ga-limbi a[aria-current="true"] { color: var(--pg-culoare-text); border-bottom: 1px solid var(--pg-culoare-text); }
+.ga-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.25rem; border: 1px solid var(--pg-culoare-text); font-size: 0.8125rem; letter-spacing: 0.04em; text-decoration: none; }
+.ga-cta:hover { background: var(--pg-culoare-text); color: var(--pg-culoare-fundal); }
+
+/* deschiderea listei: titlul mare și orașele */
+.ga-erou-grila { display: grid; gap: 1.75rem; padding-top: 3rem; }
+.ga-erou-titlu { font-family: var(--pg-font-titlu); font-weight: 400; font-size: clamp(2.75rem, 12vw, 6.5rem); line-height: 0.95; letter-spacing: -0.04em; overflow-wrap: break-word; hyphens: auto; }
+.ga-erou--pagina .ga-erou-grila, .ga-erou--pagina .ga-latime { padding-top: 3rem; }
+.ga-erou-orase a { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; min-height: 44px; padding: 0.625rem 0; border-top: 1px solid var(--ga-fir); text-decoration: none; }
+.ga-erou-orase a[aria-current] { border-top-color: var(--pg-culoare-text); }
+.ga-erou-orase a:hover .ga-erou-oras { text-decoration: underline; text-underline-offset: 0.25em; }
+.ga-erou-oras { font-family: var(--pg-font-titlu); font-size: 1.375rem; }
+.ga-erou-orase .ga-gri { font-size: 0.8125rem; white-space: nowrap; }
+
+/* orașele cu poză, așezate decalat */
+.ga-orase { padding-top: 2.5rem; }
+.ga-orase-grila { display: grid; gap: 2rem; }
+.ga-oras-leg { display: flex; flex-direction: column; gap: 0.875rem; text-decoration: none; }
+.ga-oras-poza { display: block; aspect-ratio: 4 / 3; background: var(--pg-culoare-suprafata); overflow: hidden; }
+.ga-oras-poza picture, .ga-card-poza picture { height: 100%; }
+.ga-oras-poza img { width: 100%; height: 100%; object-fit: cover; }
+.ga-oras-rand { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; padding-top: 0.75rem; border-top: 1px solid var(--pg-culoare-text); }
+.ga-oras-nume { font-family: var(--pg-font-titlu); font-weight: 500; font-size: 1.5rem; line-height: 1.15; }
+.ga-oras-rand .ga-gri { font-size: 0.8125rem; }
+.ga-oras-leg:hover .ga-oras-nume { text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* căutarea, între două linii negre; câmpurile sunt ale nucleului */
+.ga-cautare { margin-top: 3.5rem; }
+.ga-cautare-rand { border-top: 1px solid var(--pg-culoare-text); border-bottom: 1px solid var(--pg-culoare-text); }
+.ga-cautare :is(.pg-proprietati, .pg-cautare-formular) { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; max-width: none; }
+.ga-cautare :is(.pg-bara-formular, .pg-cautare-formular) { display: flex; flex-wrap: wrap; gap: 0; align-items: stretch; }
+.ga-cautare .pg-camp { flex: 1 1 100%; flex-direction: column; gap: 0.25rem; padding: 0.875rem 0; border-top: 1px solid var(--ga-fir); }
+.ga-cautare .pg-camp:first-child { border-top: 0; }
+.ga-cautare .pg-camp label { font-size: 0.75rem; color: var(--ga-gri); }
+.ga-cautare .pg-camp :is(input, select) { width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--pg-culoare-text); font-family: var(--pg-font-titlu); font-size: 1.375rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ga-cautare .pg-camp :is(input, select):focus-visible { outline: 3px solid var(--pg-culoare-text); outline-offset: 2px; }
+.ga-cautare .pg-buton { flex: 1 1 100%; align-self: center; min-height: 52px; margin: 0.875rem 0; padding: 0 2rem; border: 0; border-radius: 0; background: var(--pg-culoare-text); color: var(--pg-culoare-fundal); font: inherit; font-size: 0.875rem; letter-spacing: 0.04em; cursor: pointer; }
+.ga-cautare .pg-buton:hover { background: var(--ga-gri); }
+.ga-cautare .pg-bara-contact, .ga-cautare .pg-oprite { padding: 1rem 0; }
+.ga-ore { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding-top: 0.75rem; font-size: 0.8125rem; }
+
+/* capetele de secțiune și grilele de carduri */
+.ga-proprietati, .ga-camere, .ga-galerie, .ga-locatie, .ga-reguli, .ga-fisa { padding-top: 5rem; }
+.ga-cap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 0.5rem 1.5rem; margin-bottom: 1.75rem; }
+.ga-titlu { font-family: var(--pg-font-titlu); font-weight: 400; font-size: clamp(2.125rem, 7vw, 3.5rem); line-height: 1; letter-spacing: -0.03em; }
+.ga-filtru ul { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
+.ga-filtru a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ga-gri); font-size: 0.875rem; text-decoration: none; border-bottom: 1px solid transparent; }
+.ga-filtru a:hover { color: var(--pg-culoare-text); }
+.ga-filtru a[aria-current] { color: var(--pg-culoare-text); border-bottom-color: var(--pg-culoare-text); }
+.ga-grila { display: grid; gap: 2.5rem 1.5rem; }
+.ga-card { position: relative; display: flex; flex-direction: column; gap: 0.875rem; height: 100%; }
+.ga-card-poza { aspect-ratio: 4 / 5; background: var(--pg-culoare-suprafata); overflow: hidden; }
+.ga-card-poza img { width: 100%; height: 100%; object-fit: cover; }
+.ga-card-eticheta { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.75rem; color: var(--ga-gri); }
+.ga-stare { display: inline-flex; align-items: center; gap: 0.5rem; }
+.ga-punct { width: 7px; height: 7px; background: #8a8a8a; }
+.ga-stare--libera .ga-punct { background: #2f6b4f; }
+.ga-rezumat { margin: -1rem 0 1.5rem; font-size: 0.875rem; }
+.ga-card-nume { font-family: var(--pg-font-titlu); font-weight: 500; font-size: 1.5rem; line-height: 1.15; }
+.ga-card-nume a { text-decoration: none; }
+.ga-card-nume a::after { content: ""; position: absolute; inset: 0; }
+.ga-card:hover .ga-card-nume a { text-decoration: underline; text-underline-offset: 0.2em; }
+.ga-card-nume a:focus-visible { outline: 0; }
+.ga-card:has(.ga-card-nume a:focus-visible) { outline: 3px solid var(--pg-culoare-text); outline-offset: 4px; }
+.ga-card-rand { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.75rem; margin-top: auto; padding-top: 0.75rem; border-top: 1px solid var(--ga-fir); font-size: 0.8125rem; color: var(--ga-gri); }
+.ga-card-pret { color: var(--pg-culoare-text); }
+
+/* pagina unei proprietăți sau a unei camere */
+.ga-prop-grila { display: grid; gap: 2rem; padding-top: 1.5rem; }
+.ga-firimituri ol { display: flex; flex-wrap: wrap; gap: 0 0.5rem; font-size: 0.8125rem; color: var(--ga-gri); }
+.ga-firimituri li + li::before { content: "/"; margin-right: 0.5rem; }
+.ga-firimituri a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
+.ga-prop-titlu { margin-top: 0.5rem; font-family: var(--pg-font-titlu); font-weight: 400; font-size: clamp(2.5rem, 10vw, 5.5rem); line-height: 0.98; letter-spacing: -0.04em; overflow-wrap: break-word; hyphens: auto; }
+.ga-prop-loc { margin-top: 0.75rem; }
+.ga-prop-pret { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--ga-fir); font-family: var(--pg-font-titlu); font-size: 1.375rem; }
+.ga-prop-poza img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--pg-culoare-suprafata); }
+.ga-descriere { margin-top: 1.5rem; max-width: 42ch; }
+.ga-descriere-titlu { margin-bottom: 0.375em; font-family: var(--pg-font-titlu); font-size: 1.25rem; line-height: 1.25; }
+.ga-descriere p + p, .ga-descriere-rest p { margin-top: 0.75em; }
+.ga-descriere-rest summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 0.3em; font-size: 0.875rem; }
+.ga-descriere-rest summary::-webkit-details-marker { display: none; }
+.ga-descriere-rest[open] .ga-descriere-toata, .ga-descriere-rest:not([open]) .ga-descriere-putin { display: none; }
+.ga-foto { display: grid; gap: 1.5rem; }
+.ga-foto img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--pg-culoare-suprafata); }
+.ga-legenda { margin-top: 0.5rem; font-size: 0.75rem; color: var(--ga-gri); }
+.ga-locatie-grila { display: grid; gap: 1.5rem; }
+.ga-repere li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.625rem 0; border-top: 1px solid var(--ga-fir); }
+.ga-nota { margin-top: 1rem; font-size: 0.8125rem; }
+.ga-reguli-lista li { padding: 0.625rem 0; border-top: 1px solid var(--ga-fir); max-width: 46rem; }
+.ga-rezervare { padding-top: 2.5rem; }
+.ga-rezervare-grila { display: grid; gap: 2rem; }
+.ga-fisa-grila { display: grid; gap: 2rem; }
+.ga-fisa-lista > div { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding: 0.625rem 0; border-top: 1px solid var(--ga-fir); }
+.ga-fisa-lista dt { color: var(--ga-gri); font-size: 0.8125rem; }
+.ga-dotari { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; align-content: start; }
+.ga-pagina { padding-top: 3rem; }
+.ga-text-interior { max-width: 46rem; }
+
+/* subsolul temei */
+.ga-subsol { margin-top: 7rem; border-top: 1px solid var(--ga-fir); }
+.ga-subsol-interior { display: grid; gap: 1.75rem; padding-top: 3rem; padding-bottom: 2rem; font-size: 0.8125rem; line-height: 1.9; }
+.ga-subsol-nume { font-family: var(--pg-font-titlu); font-weight: 500; font-size: 1.0625rem; letter-spacing: 0.3em; text-transform: uppercase; overflow-wrap: anywhere; }
+.ga-subsol-titlu { color: var(--ga-gri); }
+.ga-subsol-col a { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ga-cta, .ga-cautare .pg-buton, a { transition: background-color 0.15s ease, color 0.15s ease; }
+}
+
+@media (min-width: 40rem) {
+  .ga-oras-poza { aspect-ratio: 3 / 4; }
+  .ga-orase-grila, .ga-grila, .ga-foto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ga-cautare .pg-camp { flex: 1 1 14rem; padding: 0.875rem 1.5rem; border-top: 0; border-left: 1px solid var(--ga-fir); }
+  .ga-cautare .pg-camp:first-child { padding-left: 0; border-left: 0; }
+  .ga-cautare .pg-camp-mic { flex-basis: 8rem; }
+  .ga-cautare .pg-buton { flex: 0 0 auto; margin: 0.875rem 0 0.875rem 1.5rem; }
+  .ga-rezervare-grila { grid-template-columns: 1.3fr 1fr; align-items: start; }
+}
+
+@media (min-width: 64rem) {
+  .ga-antet-interior { grid-template-columns: 1fr auto 1fr; padding-top: 1rem; padding-bottom: 1rem; }
+  .ga-sigla { grid-column: 2; grid-row: 1; font-size: 1.0625rem; letter-spacing: 0.36em; padding-left: 0.36em; }
+  .ga-sigla--imagine { letter-spacing: 0.12em; padding-left: 0; }
+  .ga-meniu { grid-column: 1; grid-row: 1; }
+  .ga-meniu ul { gap: 0 2rem; }
+  .ga-actiuni { grid-column: 3; grid-row: 1; }
+
+  .ga-erou-grila { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; align-items: end; padding-top: 6rem; }
+  .ga-erou-titlu { grid-column: 1 / span 7; }
+  .ga-erou-orase { grid-column: 9 / span 4; padding-bottom: 0.625rem; }
+  .ga-erou--pagina .ga-latime { padding-top: 5rem; }
+
+  .ga-orase { padding-top: 4rem; }
+  .ga-orase-grila { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+  .ga-oras:nth-child(3n + 2) { margin-top: 4.5rem; }
+  .ga-oras:nth-child(3n) { margin-top: 1.5rem; }
+  .ga-oras-nume { font-size: 1.5rem; }
+
+  .ga-cautare { margin-top: 6rem; }
+  .ga-cautare .pg-camp :is(input, select) { font-size: 1.375rem; }
+  .ga-cautare .pg-camp { padding: 1.125rem 1.5rem; flex-basis: 10rem; }
+
+  .ga-proprietati, .ga-camere, .ga-galerie, .ga-locatie, .ga-reguli, .ga-fisa { padding-top: 7.5rem; }
+  .ga-cap { margin-bottom: 2.5rem; }
+  .ga-grila, .ga-foto { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 4rem; }
+  .ga-foto { row-gap: 2.5rem; }
+
+  .ga-prop-grila { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; align-items: start; padding-top: 2rem; }
+  .ga-prop-text { grid-column: 1 / span 6; align-self: end; padding-bottom: 1rem; }
+  .ga-prop-poza { grid-column: 8 / span 5; }
+  .ga-locatie-grila { grid-template-columns: 2fr 1fr; gap: 3rem; align-items: start; }
+  .ga-fisa-grila { grid-template-columns: 2fr 1fr; gap: 3rem; }
+  .ga-subsol { margin-top: 10rem; }
+  .ga-subsol-col a { min-height: 2rem; }
+  .ga-subsol-interior { grid-template-columns: 2fr 1fr 1fr 1fr; gap: 1.5rem; }
+}
+
+@media (max-width: 63.99rem) {
+  .ga-erou-orase { margin-top: 0.5rem; }
+}

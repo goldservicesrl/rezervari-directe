@@ -45,6 +45,15 @@ final class MesajeEc
     {
     }
 
+    /**
+     * Șabloanele mesajelor sunt ale primei proprietăți (etapa 1): rândul `mesaje` din oglindă, citirea și importul folosesc
+     * cheia ei, oricare ar fi proprietatea comenzii pentru care se trimite mesajul.
+     */
+    private function scop(): string
+    {
+        return $this->app->proprietati()->scopImplicit();
+    }
+
     private function baza(): Baza
     {
         return $this->app->baza();
@@ -55,7 +64,7 @@ final class MesajeEc
     {
         try {
             $s = $this->app->stareSite();
-            return !$this->app->modLocal() && $s->pornit() && in_array('mesaje', StareSite::CAPABILITATI, true) && $this->app->secrete()->citeste('ec_cheie') !== null
+            return !$this->app->modLocal() && $s->pornit() && in_array('mesaje', StareSite::CAPABILITATI, true) && $this->app->cheieSalvata() !== null
                 && $this->app->ecLicenta()->stare()['valida'] && $s->functie('mesaje');
         } catch (\Throwable) {
             return false;
@@ -73,7 +82,7 @@ final class MesajeEc
     /** Rândul oglinzii (`ec_resurse`), sau null înainte de prima citire. */
     public function rand(): ?array
     {
-        return $this->baza()->rand('SELECT * FROM {ec_resurse} WHERE resursa = ?', [self::RESURSA]);
+        return $this->baza()->rand('SELECT * FROM {ec_resurse} WHERE resursa = ? AND proprietate = ?', [self::RESURSA, $this->scop()]);
     }
 
     /** Oglinda a fost citită cu succes cel puțin o dată. */
@@ -177,7 +186,7 @@ final class MesajeEc
     /** Anunțul `mesaje.schimbate` (sau plasa): oglinda se citește la rularea următoare a sarcinii. */
     public function marcheazaInvechit(): void
     {
-        $this->baza()->upsert('ec_resurse', ['resursa' => self::RESURSA, 'invechit' => 1, 'versiune' => 0], ['resursa'], ['invechit']);
+        $this->baza()->upsert('ec_resurse', ['proprietate' => $this->scop(), 'resursa' => self::RESURSA, 'invechit' => 1, 'versiune' => 0], ['proprietate', 'resursa'], ['invechit']);
         try {
             $this->app->coada()->pune(self::JOB, [], self::JOB);
         } catch (\Throwable) {
@@ -222,16 +231,16 @@ final class MesajeEc
     public function citeste(): string
     {
         $b = $this->baza();
-        $b->upsert('ec_resurse', ['resursa' => self::RESURSA, 'invechit' => 0, 'versiune' => 0], ['resursa'], []);
+        $b->upsert('ec_resurse', ['proprietate' => $this->scop(), 'resursa' => self::RESURSA, 'invechit' => 0, 'versiune' => 0], ['proprietate', 'resursa'], []);
         $rand = (array) $this->rand();
         $acum = $this->app->ceas()->moment();
         if (!$this->app->ecBuget()->permiteSincronizare()) {
             return 'amânată';
         }
         try {
-            $r = $this->app->ecClient()->citeste(self::CALE, [], $rand['corp'] !== null ? $rand['etag'] : null);
+            $r = $this->app->ecClientPentru($this->scop())->citeste(self::CALE, [], $rand['corp'] !== null ? $rand['etag'] : null);
             if ($r->status === 304) {
-                $b->executa('UPDATE {ec_resurse} SET verificat_la = ?, invechit = 0, ultima_eroare = NULL, esecuri = 0, reincercare_la = NULL WHERE resursa = ?', [$acum, self::RESURSA]);
+                $b->executa('UPDATE {ec_resurse} SET verificat_la = ?, invechit = 0, ultima_eroare = NULL, esecuri = 0, reincercare_la = NULL WHERE resursa = ? AND proprietate = ?', [$acum, self::RESURSA, $this->scop()]);
                 return 'neschimbat';
             }
             $corp = $r->json();
@@ -240,14 +249,14 @@ final class MesajeEc
             }
         } catch (\Throwable $e) {
             $esecuri = (int) ($rand['esecuri'] ?? 0) + 1;
-            $b->executa('UPDATE {ec_resurse} SET ultima_eroare = ?, esecuri = ?, reincercare_la = ? WHERE resursa = ?',
-                [mb_substr(\Cazo\Nucleu\Jurnal::mascheaza(Oglinda::descrie($e)), 0, 480), $esecuri, $this->app->ceas()->moment(min(Oglinda::PAUZA_MAXIMA, 60 * (2 ** min(10, $esecuri - 1)))), self::RESURSA]);
+            $b->executa('UPDATE {ec_resurse} SET ultima_eroare = ?, esecuri = ?, reincercare_la = ? WHERE resursa = ? AND proprietate = ?',
+                [mb_substr(\Cazo\Nucleu\Jurnal::mascheaza(Oglinda::descrie($e)), 0, 480), $esecuri, $this->app->ceas()->moment(min(Oglinda::PAUZA_MAXIMA, 60 * (2 ** min(10, $esecuri - 1)))), self::RESURSA, $this->scop()]);
             return 'eroare';
         }
         $hash = Oglinda::amprenta($corp);
         if ($hash === ($rand['hash'] ?? null)) {
-            $b->executa('UPDATE {ec_resurse} SET etag = ?, corp = ?, citit_la = ?, verificat_la = ?, invechit = 0, ultima_eroare = NULL, esecuri = 0, reincercare_la = NULL WHERE resursa = ?',
-                [$r->etag(), $r->corp, $acum, $acum, self::RESURSA]);
+            $b->executa('UPDATE {ec_resurse} SET etag = ?, corp = ?, citit_la = ?, verificat_la = ?, invechit = 0, ultima_eroare = NULL, esecuri = 0, reincercare_la = NULL WHERE resursa = ? AND proprietate = ?',
+                [$r->etag(), $r->corp, $acum, $acum, self::RESURSA, $this->scop()]);
             return 'neschimbat';
         }
         $randuri = $this->proiecteaza($corp);
@@ -257,7 +266,7 @@ final class MesajeEc
                 $b->insereaza('ec_mesaje', $x);
             }
             $b->executa('UPDATE {ec_resurse} SET etag = ?, corp = ?, hash = ?, citit_la = ?, verificat_la = ?, schimbat_la = ?, invechit = 0, versiune = versiune + 1,
-                ultima_eroare = NULL, esecuri = 0, reincercare_la = NULL WHERE resursa = ?', [$r->etag(), $r->corp, $hash, $acum, $acum, $acum, self::RESURSA]);
+                ultima_eroare = NULL, esecuri = 0, reincercare_la = NULL WHERE resursa = ? AND proprietate = ?', [$r->etag(), $r->corp, $hash, $acum, $acum, $acum, self::RESURSA, $this->scop()]);
         });
         $respinse = array_filter($randuri, static fn (array $x): bool => (int) $x['valid'] === 0);
         if ($respinse !== []) {
@@ -299,7 +308,7 @@ final class MesajeEc
     public function stareImport(): array
     {
         $s = $this->app->setari()->get(self::SETARE_IMPORT);
-        $prefix = Conectare::prefix($this->app->secrete()->citeste('ec_cheie'));
+        $prefix = Conectare::prefix($this->app->cheieSalvata());
         return is_array($s) && ($s['cheie'] ?? null) === $prefix ? $s : ['cheie' => $prefix];
     }
 
@@ -354,7 +363,7 @@ final class MesajeEc
         }
         $lot = $s['lot'];
         try {
-            $r = $this->app->ecClient()->scrie('POST', '/mesaje/import', (string) $lot['corp'], (string) $lot['idem']);
+            $r = $this->app->ecClientPentru($this->scop())->scrie('POST', '/mesaje/import', (string) $lot['corp'], (string) $lot['idem']);
         } catch (EroareApi $e) {
             $det = $e->raspuns->eroare()['detalii'] ?? [];
             if ($e->raspuns->status === 409 && $e->cod === 'stare_invalida' && is_array($det) && ($det['motiv'] ?? null) === 'import_incheiat') {
@@ -429,7 +438,7 @@ final class MesajeEc
         if (!in_array($mesaj, self::COMANDA_MESAJE, true)) {
             return ['stare' => 'refuzata', 'cod' => 'tip_necunoscut'];
         }
-        if ($c === null || \Cazo\Local\Mod::comandaLocala($c) || $this->app->ecConectare()->comandaStraina($c, $this->app->secrete()->citeste('ec_cheie'))) {
+        if ($c === null || \Cazo\Local\Mod::comandaLocala($c) || $this->app->ecConectare()->comandaStraina($c, $this->app->cheieSalvata())) {
             return ['stare' => 'refuzata', 'cod' => 'rezervare_necunoscuta'];
         }
         if ($c['anonimizat_la'] !== null || ($this->app->comenzi()->oaspete($c)['email'] ?? null) === null) {

@@ -1,0 +1,21 @@
+{#- Eroul paginii unei proprietăți: orașul, numele, adresa, începutul descrierii, prima poză și bara de rezervare. -#}
+{% set card = null %}
+{% for p in proprietati %}{% if card is null and p.nume == proprietate.nume %}{% set card = p %}{% endif %}{% endfor %}
+{% set oras_url = null %}
+{% if card %}{% for o in orase %}{% if o.slug == card.oras_slug %}{% set oras_url = o.url %}{% endif %}{% endfor %}{% endif %}
+{% set poza = proprietate.poze|first %}
+{% set paragrafe = proprietate.descriere_paragrafe ?? [] %}
+<section class="mt-erou mt-erou--proprietate" aria-labelledby="{{ sectiune.id }}-t">
+<div class="mt-latime mt-prop-grila">
+<div class="mt-erou-st">
+{% if card and card.oras %}<p class="mt-firimituri">{% if oras_url %}<a href="{{ oras_url }}">{{ card.oras }}</a>{% else %}{{ card.oras }}{% endif %}</p>{% endif %}
+<h1 id="{{ sectiune.id }}-t" class="mt-erou-titlu mt-erou-titlu--prop">{{ proprietate.nume }}</h1>
+{% if proprietate.adresa.strada or proprietate.adresa.localitate %}<p class="mt-prop-adresa">{{ proprietate.adresa.strada }}{% if proprietate.adresa.strada and proprietate.adresa.localitate %}, {% endif %}{{ proprietate.adresa.localitate }}</p>{% endif %}
+{% if paragrafe|length > 0 %}<p class="mt-prop-intro"{% if proprietate.descriere_limba != site.limba %} lang="{{ proprietate.descriere_limba }}"{% endif %}>{{ paragrafe|first|scurtat(260) }}</p>{% endif %}
+</div>
+{% if poza %}<div class="mt-prop-poza">{{ img(poza, [960, 1440, 2048], true, '(min-width: 64rem) 40vw, 100vw') }}</div>{% endif %}
+</div>
+</section>
+<div id="rezervare" class="mt-cauta">
+<div class="mt-latime">{{ cazo.bara_rezervare() }}</div>
+</div>

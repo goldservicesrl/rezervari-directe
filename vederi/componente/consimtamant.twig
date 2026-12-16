@@ -1,0 +1,11 @@
+{#- Bannerul de consimțământ pentru Google Analytics 4: același HTML pentru toți vizitatorii (cache-ul de pagini îl ține).
+    Ascuns până când ga4.js vede că vizitatorul nu a ales încă; „Accept” și „Refuz” sunt două butoane identice. -#}
+<div class="pg-ga4" id="pg-ga4" role="region" aria-label="{{ t('ga4.banner.eticheta') }}" hidden
+ data-ga4-id="{{ id }}" data-ga4-cookie="{{ cookie }}" data-ga4-ancora="{{ ancora }}">
+<p class="pg-ga4-text">{{ t('ga4.banner.text') }} {{ t('ga4.banner.detalii') }} <a href="{{ cookie_url }}">{{ t('legal.link.cookie') }}</a></p>
+<div class="pg-ga4-butoane">
+<button type="button" class="pg-ga4-buton" data-ga4-alege="1">{{ t('ga4.banner.accept') }}</button>
+<button type="button" class="pg-ga4-buton" data-ga4-alege="0">{{ t('ga4.banner.refuz') }}</button>
+</div>
+</div>
+<script type="module" src="{{ modul }}"></script>

@@ -1,0 +1,56 @@
+{#- Eroul listei (pagina de început și pagina unui oraș): titlul, orașele cu numărul lor, panoul „Disponibile” și căutarea comună. -#}
+{% set oras = pagina.oras ?? null %}
+{% set titlu_setat = (setari.titlu_erou ?? '')|trim %}
+{% set titlu = oras ? oras.nume : (titlu_setat != '' ? titlu_setat : site.nume) %}
+{% set rezumat = pagina.disponibile_rezumat ?? '' %}
+<section class="mt-erou" aria-labelledby="{{ sectiune.id }}-t">
+<div class="mt-latime mt-erou-grila">
+<div class="mt-erou-st">
+<h1 id="{{ sectiune.id }}-t" class="mt-erou-titlu">{{ titlu }}</h1>
+{% if orase|length > 0 %}<nav aria-label="{{ t('orase.lista') }}">
+<ul class="mt-orase-lista">
+{% for o in orase %}
+<li><a class="mt-oras-rand" href="{{ o.url }}"{% if oras and oras.slug == o.slug %} aria-current="page"{% endif %}><span class="mt-oras-nume">{{ o.nume }}</span><span class="mt-oras-numar">{{ o.numar }}<span class="mt-ascuns"> {% include "partials/numar.twig" with {n: o.numar, cheie: 'orase.proprietati'} %}</span></span>{% include "partials/sageata.twig" %}</a></li>
+{% endfor %}
+</ul>
+</nav>{% endif %}
+</div>
+<aside class="mt-panou" aria-labelledby="{{ sectiune.id }}-p">
+<div class="mt-panou-cap">
+<h2 id="{{ sectiune.id }}-p" class="mt-panou-titlu">{{ t(pagina.cautat ?? false ? 'disponibile.titlu' : 'proprietati.titlu') }}</h2>
+{% if rezumat != '' %}<p class="mt-panou-nota">{{ rezumat }}</p>{% endif %}
+</div>
+{% if pagina.cautat ?? false %}
+{% if pagina.disponibile|length > 0 %}
+<ul class="mt-panou-lista">
+{% for d in pagina.disponibile|slice(0, 5) %}
+<li><a class="mt-panou-rand" href="{{ d.url }}">
+<span class="mt-panou-poza">{% if d.poza %}<img src="{{ d.poza.src }}" alt="" width="56" height="56" loading="lazy" decoding="async">{% endif %}</span>
+<span class="mt-panou-text"><span class="mt-panou-nume">{{ d.nume }}</span><span class="mt-panou-meta">{{ d.oras }}{% if d.oaspeti %} · {{ d.oaspeti }}{% endif %}</span></span>
+<span class="mt-panou-pret">{{ d.total }}</span>
+</a></li>
+{% endfor %}
+</ul>
+{% else %}<p class="mt-panou-gol">{{ t('disponibile.alte_date') }}</p>{% endif %}
+{% else %}
+<ul class="mt-panou-lista">
+{% set afisate = 0 %}
+{% for p in proprietati %}
+{% if afisate < 5 and (not oras or p.oras_slug == oras.slug) %}
+{% set afisate = afisate + 1 %}
+<li><a class="mt-panou-rand" href="{{ p.url }}">
+<span class="mt-panou-poza">{% if p.poza %}<img src="{{ p.poza.src }}" alt="" width="56" height="56" loading="lazy" decoding="async">{% endif %}</span>
+<span class="mt-panou-text"><span class="mt-panou-nume">{{ p.nume }}</span><span class="mt-panou-meta">{{ p.oras }} · {{ p.unitati }}</span></span>
+{% if p.pret_suma %}<span class="mt-panou-pret">{{ p.pret_suma|lei }}</span>{% endif %}
+</a></li>
+{% endif %}
+{% endfor %}
+</ul>
+{% endif %}
+<a class="mt-panou-toate" href="#proprietati">{{ t('proprietati.toate_proprietatile') }}{% include "partials/sageata.twig" %}</a>
+</aside>
+</div>
+</section>
+<div id="cauta" class="mt-cauta mt-cauta--lista">
+<div class="mt-latime">{{ cazo.continut() }}</div>
+</div>

@@ -55,6 +55,11 @@ final class Rezumat
                         : $t->t('rezumat.taxa_locala.' . ($taxa === 'platita' && $taxaSosire >= (int) $componente[$k] ? 'la_sosire' : $taxa), ['suma' => $text]);
                 }
                 $comp[] = ['eticheta' => $t->t(self::eticheta($k, $inclusa)), 'text' => $text, 'din_care' => $inclusa && $k === 'taxa_locala'];
+                // Codul promoțional aplicat: cazarea de mai sus e deja după reducere, deci rândul e informativ, neadunat („din care”).
+                $red = $k === 'nopti' ? self::reducere($componente) : null;
+                if ($red !== null) {
+                    $comp[] = ['eticheta' => $t->t('rezumat.comp.reducere', ['nume' => $red['nume']]), 'text' => '−' . Format::baniOaspete($red['suma'], $limba), 'din_care' => true, 'reducere' => true];
+                }
             }
         }
         $reguli = [];
@@ -123,6 +128,13 @@ final class Rezumat
     {
         $fel = in_array($c['fel'] ?? 'cash', ['card', 'transfer'], true) ? (string) $c['fel'] : 'cash';
         return [$fel => true];
+    }
+
+    /** Reducerea cu cod promoțional din componentele comenzii: {nume, suma} sau null. */
+    public static function reducere(array $componente): ?array
+    {
+        $r = $componente['reducere'] ?? null;
+        return is_array($r) && is_int($r['suma'] ?? null) && $r['suma'] > 0 ? ['nume' => (string) ($r['nume'] ?? ''), 'suma' => $r['suma']] : null;
     }
 
     /** Taxa locală e deja în prețul nopților (EasyCheck 7.550.339, `include.taxa_locala_inclusa` la GET /total). */

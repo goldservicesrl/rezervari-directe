@@ -54,13 +54,13 @@ final class Validator
      * din această versiune (repere, repere_atribuire). Până le dă nucleul, temele le citesc cu „??” sau „is defined”.
      */
     public const VARIABILE = ['site', 'proprietate', 'camere', 'camera', 'pagina', 'continut', 'planuri', 'setari', 'meniu', 'cerere', 'vreme', 'preturi_sezon', 'soare',
-        'repere', 'repere_atribuire', 'galerie', 'prezentare', 'gazda', 'acces', 'parcare', 'recenzii', 'pret', 'sectiune', 'loop', 'bloc'];
+        'repere', 'repere_atribuire', 'galerie', 'prezentare', 'gazda', 'acces', 'parcare', 'recenzii', 'pret', 'proprietati', 'orase', 'sectiune', 'loop', 'bloc'];
 
     public const SABLOANE_OBLIGATORII = ['acasa', 'camere', 'camera', 'pagina'];
 
     /** Cheile manifestului cunoscute de nucleu (celelalte trec, cu un avertisment). */
     public const CHEI_MANIFEST = ['slug', 'nume', 'versiune', 'autor', 'licenta', 'necesita', 'limbi', 'pentru', 'latime_rem', 'captura', 'componente', 'continut', 'fonturi', 'css', 'js',
-        'stiluri', 'buget', 'privata', '$schema'];
+        'stiluri', 'buget', 'privata', 'proprietati', '$schema'];
 
     /** Captura temei (theme.json, cheia `captura`): cel mult 200 KB și 1600 px pe o latură. */
     public const CAPTURA_OCTETI = 200 * 1024;
@@ -187,6 +187,10 @@ final class Validator
             if (!in_array($k, self::CHEI_MANIFEST, true)) {
                 $this->r->avertisment('manifest', 'Cheie necunoscută, ignorată de nucleu: ' . $k, 'theme.json');
             }
+        }
+        // Câte proprietăți are site-ul pe care merge tema: obligatoriu la temele livrate; la una încărcată de gazdă, lipsa înseamnă „una”.
+        if ($this->oficiala && !isset($m['proprietati'])) {
+            $this->r->eroare('manifest', 'Lipsește „proprietati”: "una" sau "mai-multe".', 'theme.json');
         }
         if (!$this->oficiala && isset($m['js'])) {
             $this->r->eroare('js', 'Temele încărcate din panou sunt fără JavaScript: scoateți cheia „js”.', 'theme.json');

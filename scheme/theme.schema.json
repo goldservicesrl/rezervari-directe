@@ -36,6 +36,7 @@
       "allOf": [{"contains": {"const": "ro"}}, {"contains": {"const": "en"}}]
     },
     "pentru": {"type": "string", "maxLength": 200},
+    "proprietati": {"enum": ["una", "mai-multe"], "description": "Câte proprietăți (chei EasyCheck) are site-ul pe care merge tema: „una” (un site cu o singură cheie) sau „mai-multe” (un site cu două sau mai multe chei; tema primește și cazo.proprietati și orașele). Obligatoriu la temele livrate cu softul; o temă încărcată de gazdă, fără câmp, e „una”."},
     "latime_rem": {"type": "number", "minimum": 40, "maximum": 90, "description": "Lățimea coloanei de conținut a temei, în rem (fără marginile laterale). Paginile nucleului (căutarea, rezervarea, paginile legale) și subsolul iau aceeași lățime, ca antetul temei și conținutul lor să stea pe aceeași coloană. Fără ea, 72."},
     "captura": {"type": "string", "pattern": "^captura\\.(webp|png|jpg|jpeg)$", "description": "Captura primei pagini, din rădăcina temei: imaginea mică din lista temelor (panou, instalator). WebP, PNG sau JPEG, de cel mult 200 KB și 1600 px pe o latură; recomandat 640 x 480. Fără ea, lista arată numele temei."},
     "componente": {"type": "array", "maxItems": 20, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$"}},

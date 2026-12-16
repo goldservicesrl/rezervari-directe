@@ -240,7 +240,7 @@ final class StareSite
     /** Site-ul își trimite starea: comutatorul pornit, cheia EasyCheck valabilă, iar EasyCheck are funcția pornită. */
     public function activa(): bool
     {
-        return $this->pornit() && $this->app->ecLicenta()->stare()['valida'] && $this->app->secrete()->citeste('ec_cheie') !== null
+        return $this->pornit() && $this->app->ecLicenta()->stare()['valida'] && $this->app->cheieSalvata() !== null
             && (($this->functii() ?? [])['stare'] ?? null) === true;
     }
 
@@ -253,7 +253,7 @@ final class StareSite
     /** Semnalul instalării așteaptă confirmarea EasyCheck (după încheierea instalatorului; refăcut la reinstalare). */
     public function instalareDeSemnalat(): bool
     {
-        $i = $this->app->setari()->get(self::SETARE_INSTALARE);
+        $i = $this->app->setariProprietate()->get(self::SETARE_INSTALARE);
         return is_array($i) && is_string($i['incheiata_la'] ?? null) && ($i['confirmata_la'] ?? null) === null;
     }
 
@@ -263,7 +263,7 @@ final class StareSite
      */
     public function instalareIncheiata(): bool
     {
-        $this->app->setari()->pune(self::SETARE_INSTALARE, ['incheiata_la' => self::moment($this->app->ceas()->acum()), 'confirmata_la' => null]);
+        $this->app->setariProprietate()->pune(self::SETARE_INSTALARE, ['incheiata_la' => self::moment($this->app->ceas()->acum()), 'confirmata_la' => null]);
         return $this->semnaleazaInstalarea();
     }
 
@@ -271,7 +271,7 @@ final class StareSite
     public function semnaleazaInstalarea(): bool
     {
         try {
-            if (!$this->instalareDeSemnalat() || !$this->pornit() || $this->app->secrete()->citeste('ec_cheie') === null
+            if (!$this->instalareDeSemnalat() || !$this->pornit() || $this->app->cheieSalvata() === null
                 || !$this->app->ecLicenta()->stare()['valida'] || $this->functiiEu() === null) {
                 return false;
             }
@@ -380,7 +380,7 @@ final class StareSite
         if (!$this->pornit()) {
             return 'oprită din config.php';
         }
-        if ($this->app->secrete()->citeste('ec_cheie') === null || !$this->app->ecLicenta()->stare()['valida']) {
+        if ($this->app->cheieSalvata() === null || !$this->app->ecLicenta()->stare()['valida']) {
             return 'fără cheie EasyCheck valabilă';
         }
         if ($this->functiiEu() === null) {
@@ -456,8 +456,8 @@ final class StareSite
         // Semnalul instalării: confirmat când răspunsul are `instalare_confirmata` = true (contractul, „Ce s-a construit”);
         // altfel pleacă din nou la rularea următoare a cronului.
         if (isset($corp['instalare']) && (($r->json() ?? [])['instalare_confirmata'] ?? null) === true) {
-            $i = (array) $this->app->setari()->get(self::SETARE_INSTALARE);
-            $this->app->setari()->pune(self::SETARE_INSTALARE, ['confirmata_la' => self::moment($acum)] + $i);
+            $i = (array) $this->app->setariProprietate()->get(self::SETARE_INSTALARE);
+            $this->app->setariProprietate()->pune(self::SETARE_INSTALARE, ['confirmata_la' => self::moment($acum)] + $i);
             return 'trimisă, alerte: ' . count($corp['alerte']) . ', instalarea confirmată';
         }
         return 'trimisă, alerte: ' . count($corp['alerte']);
@@ -609,7 +609,7 @@ final class StareSite
     public function stari(): array
     {
         $r = [];
-        if (\Cazo\Pret\Paritate::diferentaDin($this->app->setari())) {
+        if (\Cazo\Pret\Paritate::diferentaDin($this->app->setariProprietate())) {
             $r[] = 'paritate';
         }
         if ($this->app->modEc()->comenziAprinse() && !$this->app->ecComenzi()->permise()) {
@@ -661,21 +661,21 @@ final class StareSite
 
     private function tinuta(): array
     {
-        $s = $this->app->setari()->get(self::SETARE);
+        $s = $this->app->setariProprietate()->get(self::SETARE);
         return is_array($s) ? $s : [];
     }
 
     /** Starea ținută a cheii de acum; o cheie nouă pornește de la zero (declarația pleacă din nou). */
     private function pentruCheie(): array
     {
-        $prefix = Conectare::prefix($this->app->secrete()->citeste('ec_cheie'));
+        $prefix = Conectare::prefix($this->app->cheieSalvata());
         $s = $this->tinuta();
         return ($s['cheie'] ?? null) === $prefix ? $s : ['cheie' => $prefix];
     }
 
     private function tine(array $s): void
     {
-        $this->app->setari()->pune(self::SETARE, $s);
+        $this->app->setariProprietate()->pune(self::SETARE, $s);
     }
 
     /** O trimitere nereușită: cel mult o linie pe oră în jurnalul site-ului, fără cheie și fără corpul cererii. */

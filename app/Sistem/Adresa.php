@@ -73,7 +73,7 @@ final class Adresa
     /** Cu cheie EasyCheck (subdomeniul gratuit cere cheia). */
     public function cuCheie(): bool
     {
-        return !$this->app->modLocal() && $this->app->secrete()->citeste('ec_cheie') !== null;
+        return !$this->app->modLocal() && $this->app->cheieSalvata() !== null;
     }
 
     /**

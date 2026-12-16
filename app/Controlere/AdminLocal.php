@@ -722,7 +722,7 @@ final class AdminLocal
                 $camereLocale[] = ['id' => $c['id'], 'titlu' => $c['titlu'], 'ales' => $mapare[$c['id']] ?? null];
             }
         }
-        return ['local' => $app->modLocal(), 'are_cheie_salvata' => $app->secrete()->citeste('ec_cheie') !== null, 'trecere' => $trecere, 'camere_ec' => $ec, 'camere_locale' => $camereLocale,
+        return ['local' => $app->modLocal(), 'are_cheie_salvata' => $app->cheieSalvata() !== null, 'trecere' => $trecere, 'camere_ec' => $ec, 'camere_locale' => $camereLocale,
             'are_esuate' => in_array('pa-stare-problema', array_column($trecere, 'clasa'), true),
             'url_legatura' => $app->url()->cale('/admin/legatura/'), 'url_proprietate' => $app->url()->cale('/admin/proprietate'), 'url_camere' => $app->url()->cale('/admin/camere-site'),
             'url_calendar' => $app->url()->cale('/admin/calendar'),

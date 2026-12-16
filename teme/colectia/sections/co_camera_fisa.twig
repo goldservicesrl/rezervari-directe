@@ -1,0 +1,12 @@
+{#- Fișa camerei: patul, suprafața, baia, vederea și dotările, doar cele care au date. -#}
+{% if camera.fisa.pat or camera.fisa.suprafata_mp or camera.fisa.baie or camera.fisa.vedere or camera.dotari %}
+<section class="co-sectiune" aria-labelledby="{{ sectiune.id }}-t">
+<div class="co-latime">
+<header class="co-cap"><h2 id="{{ sectiune.id }}-t" class="co-eticheta-sectiune">{{ t('fisa.titlu') }}</h2></header>
+<div class="co-fisa-grila">
+{% include "partials/fisa.twig" with {c: camera} %}
+{% if camera.dotari %}<ul class="co-dotari" aria-label="{{ t('spec.dotari') }}">{% for d in camera.dotari|slice(0, 12) %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+</div>
+</div>
+</section>
+{% endif %}

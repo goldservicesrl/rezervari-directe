@@ -38,6 +38,9 @@ final class Conectare
         private Ceas $ceas,
         private string $adresaAnunt,
         ?\Closure $dormi = null,
+        /** Proprietatea (cheia) legată: secretele și rezumatul ei; gol la prima proprietate. */
+        private string $scop = '',
+        private ?Proprietati $proprietati = null,
     ) {
         $this->dormi = $dormi ?? static function (float $s): void {
             usleep((int) ($s * 1_000_000));
@@ -89,7 +92,7 @@ final class Conectare
         if (is_string($al) && $al !== '' && $acum !== null) {
             return !$this->legata($acum, $al);
         }
-        $la = $this->secrete->schimbatLa('ec_cheie');
+        $la = $this->secrete->schimbatLa(Secrete::nume('ec_cheie', $this->scop));
         $reper = $c['platita_la'] ?? $c['creat_la'] ?? null;
         return $la !== null && $reper !== null && strcmp($la, (string) $reper) > 0;
     }
@@ -108,6 +111,7 @@ final class Conectare
         $r = ($this->clientPentru)($cheie)->citeste('/eu');
         $eu = $r->json() ?? throw new \UnexpectedValueException('GET /eu: corpul nu e JSON.');
         $rezumat = Proiectii::eu($eu);
+        $this->proprietati?->verificaLegarea($this->scop, $rezumat);
         $vechi = $this->licenta->cheie();
         if ($vechi !== null && ($vechi['proprietate'] !== $rezumat['proprietate'] || ($vechi['mod'] ?? null) !== ($rezumat['mod'] ?? null))) {
             // O cheie a altei proprietăți sau de alt fel (de probă în loc de live): oglinda veche nu mai descrie
@@ -122,7 +126,7 @@ final class Conectare
         // înlocuită (legata) sau cheia de înlocuit cu „Înlocuiește” (nelegata), pe care panoul o numește.
         $legatura = null;
         $legaturaPrefix = null;
-        $prefixVechi = self::prefix($this->secrete->citeste('ec_cheie'));
+        $prefixVechi = self::prefix($this->secrete->citeste(Secrete::nume('ec_cheie', $this->scop)));
         $prefixNou = self::prefix($cheie);
         if ($prefixVechi !== null && $prefixNou !== null && $prefixVechi !== $prefixNou) {
             $legatura = 'nelegata';
@@ -137,9 +141,10 @@ final class Conectare
                 $legaturaPrefix = $inlocuit;
             }
         }
-        $this->secrete->pune('ec_cheie', $cheie);
+        $this->secrete->pune(Secrete::nume('ec_cheie', $this->scop), $cheie);
         $this->licenta->cheieNoua();
         $this->licenta->dinEu($eu);
+        $this->proprietati?->asigura($this->scop, $rezumat, self::prefix($cheie));
         $this->licenta->dupaRezumat($vechi);
         if ($pauza401) {
             $this->buget->ridicaPauza();
@@ -159,7 +164,7 @@ final class Conectare
         if (!is_array($rot) || !is_int($rot['la'] ?? null) || $this->ceas->acum() - $rot['la'] > 86400) {
             return null;
         }
-        return self::prefix($this->secrete->citeste('ec_cheie_anterioara'));
+        return self::prefix($this->secrete->citeste(Secrete::nume('ec_cheie_anterioara', $this->scop)));
     }
 
     /**

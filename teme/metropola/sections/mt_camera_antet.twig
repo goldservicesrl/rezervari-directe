@@ -1,0 +1,14 @@
+{#- Eroul camerei: legătura înapoi la proprietate, titlul, capacitatea, prețul „de la” și poza principală. -#}
+{% set card = null %}
+{% for p in proprietati %}{% if card is null and p.nume == proprietate.nume %}{% set card = p %}{% endif %}{% endfor %}
+<section class="mt-erou mt-erou--proprietate mt-erou--camera" aria-labelledby="{{ sectiune.id }}-t">
+<div class="mt-latime mt-prop-grila">
+<div class="mt-erou-st">
+<p class="mt-firimituri"><a href="{{ card ? card.url : site.url_baza }}">{{ t('camera.inapoi', {nume: proprietate.nume}) }}</a></p>
+<h1 id="{{ sectiune.id }}-t" class="mt-erou-titlu mt-erou-titlu--prop"{% if camera.titlu_limba != site.limba %} lang="{{ camera.titlu_limba }}"{% endif %}>{{ camera.titlu }}</h1>
+{% if camera.oaspeti_max %}<p class="mt-prop-adresa">{% include "partials/numar.twig" with {n: camera.oaspeti_max, cheie: 'camera.oaspeti'} %}</p>{% endif %}
+{% if camera.pret_de_la %}<p class="mt-camera-pret">{{ t('orase.de_la', {pret: camera.pret_de_la.suma|lei}) }}</p>{% endif %}
+</div>
+{% if camera.poza_principala %}<div class="mt-prop-poza">{{ img(camera.poza_principala, [960, 1440, 2048], true, '(min-width: 64rem) 40vw, 100vw', true) }}</div>{% endif %}
+</div>
+</section>

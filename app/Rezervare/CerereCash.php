@@ -233,6 +233,7 @@ final class CerereCash
         }
         $rez = ['citite' => 0, 'schimbate' => 0, 'erori' => 0];
         foreach ($this->baza->toate($sql . ' ORDER BY id LIMIT 50', $p) as $c) {
+            $this->comenzi->intra($c);
             try {
                 $r = ($this->client)()->citeste('/cereri/' . $c['ec_cerere']);
                 $rez['citite']++;

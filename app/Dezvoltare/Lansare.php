@@ -29,9 +29,10 @@ final class Lansare
      *   același cod); app/versiune.php din arhivă o primește și ea
      * @param list<string> $temePrivate temele private adăugate în arhivă (arhiva făcută site-ului căruia îi aparțin)
      * @param array{ro?:string, en?:string} $note notele versiunii, scrise în versiune.json
+     * @param bool $cuTemeMaiMulte adaugă în arhivă și temele pentru mai multe proprietăți (implicit ele se livrează separat)
      * @return array{cale:string, sha256:string, fisiere:int, versiune:string}
      */
-    public static function construieste(string $radacina, string $iesire, bool $cuTeste = true, ?string $versiune = null, array $temePrivate = [], array $note = [], bool $securitate = false): array
+    public static function construieste(string $radacina, string $iesire, bool $cuTeste = true, ?string $versiune = null, array $temePrivate = [], array $note = [], bool $securitate = false, bool $cuTemeMaiMulte = false): array
     {
         $versiune ??= (string) (static fn (): string => require $radacina . '/app/versiune.php')();
         if (!preg_match('~^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$~', $versiune)) {
@@ -46,7 +47,7 @@ final class Lansare
             }
         }
 
-        $fisiere = self::fisiere($radacina, $temePrivate);
+        $fisiere = self::fisiere($radacina, $temePrivate, $cuTemeMaiMulte);
         $prefix ='cazo-privat/lansari/' . $versiune . '/';
         $intrari = [];
         $manifest = [];
@@ -164,6 +165,103 @@ final class Lansare
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
     }
 
+    /**
+     * Slugurile temelor pentru mai multe proprietăți din teme/ (manifest cu `"proprietati": "mai-multe"`), fără cele private
+     * (temele private au arhiva lor, făcută site-ului căruia îi aparțin).
+     * @return list<string>
+     */
+    public static function temeMaiMulte(string $radacina): array
+    {
+        $rez = [];
+        foreach (glob($radacina . '/teme/*/theme.json') ?: [] as $f) {
+            $m = json_decode((string) file_get_contents($f), true, 32);
+            if (is_array($m) && ($m['proprietati'] ?? '') === 'mai-multe' && ($m['privata'] ?? false) !== true) {
+                $rez[] = basename(dirname($f));
+            }
+        }
+        sort($rez, SORT_STRING);
+        return $rez;
+    }
+
+    /**
+     * Arhivele temelor pentru mai multe proprietăți: câte una pe temă, `cazo-tema-<slug>-<versiune>.zip`, lângă arhiva
+     * programului. Formatul e cel al încărcării din Aspect (TemeTerte): fișierele temei direct la rădăcina arhivei,
+     * cu theme.json la rădăcină. Intrările sunt sortate, permisiunile fixe, iar data fișierelor e SOURCE_DATE_EPOCH
+     * (sau data construirii), deci arhiva e reproductibilă octet cu octet.
+     * @param list<string> $slugs doar aceste teme (gol: toate cele „mai-multe”)
+     * @return list<array{slug:string, cale:string, sha256:string, fisiere:int, versiune:string}>
+     */
+    public static function construiesteTeme(string $radacina, string $iesire, ?string $versiune = null, array $slugs = []): array
+    {
+        $versiune ??= (string) (static fn (): string => require $radacina . '/app/versiune.php')();
+        if (!preg_match('~^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$~', $versiune)) {
+            throw new \RuntimeException('Versiune invalidă: ' . $versiune);
+        }
+        $toate = self::temeMaiMulte($radacina);
+        $slugs = $slugs === [] ? $toate : $slugs;
+        foreach ($slugs as $slug) {
+            if (!in_array($slug, $toate, true)) {
+                throw new \RuntimeException('Tema „' . $slug . '” nu e o temă pentru mai multe proprietăți din teme/.');
+            }
+        }
+        if (!is_dir($iesire) && !mkdir($iesire, 0755, true) && !is_dir($iesire)) {
+            throw new \RuntimeException('Dosarul de ieșire nu s-a putut crea.');
+        }
+        $epoca = (int) (getenv('SOURCE_DATE_EPOCH') ?: time());
+        $rez = [];
+        foreach ($slugs as $slug) {
+            $dir = $radacina . '/teme/' . $slug;
+            $intrari = [];
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $f) {
+                /** @var \SplFileInfo $f */
+                if ($f->isLink()) {
+                    throw new \RuntimeException('Legătură simbolică în temă: ' . $f->getPathname());
+                }
+                if ($f->isFile()) {
+                    $intrari[substr($f->getPathname(), strlen($dir) + 1)] = (string) file_get_contents($f->getPathname());
+                }
+            }
+            ksort($intrari, SORT_STRING);
+            if (!isset($intrari['theme.json'])) {
+                throw new \RuntimeException('Tema ' . $slug . ' nu are theme.json.');
+            }
+            $cale = $iesire . '/cazo-tema-' . $slug . '-' . $versiune . '.zip';
+            $tmp = $cale . '.tmp';
+            @unlink($tmp);
+            $z = new \ZipArchive();
+            if ($z->open($tmp, \ZipArchive::CREATE | \ZipArchive::EXCL) !== true) {
+                throw new \RuntimeException('Arhiva temei nu s-a putut crea.');
+            }
+            $dosare = [];
+            foreach (array_keys($intrari) as $n) {
+                for ($d = dirname($n); $d !== '.' && $d !== ''; $d = dirname($d)) {
+                    $dosare[$d . '/'] = true;
+                }
+            }
+            $toateIntrarile = array_fill_keys(array_keys($dosare), null) + $intrari;
+            ksort($toateIntrarile, SORT_STRING);
+            foreach ($toateIntrarile as $nume => $continut) {
+                if ($continut === null) {
+                    $z->addEmptyDir(rtrim($nume, '/'));
+                    $z->setExternalAttributesName($nume, \ZipArchive::OPSYS_UNIX, (040755 & 0xFFFF) << 16);
+                    $z->setMtimeName($nume, $epoca);
+                    continue;
+                }
+                $z->addFromString($nume, $continut);
+                $z->setExternalAttributesName($nume, \ZipArchive::OPSYS_UNIX, 0100644 << 16);
+                $z->setCompressionName($nume, \ZipArchive::CM_DEFLATE, 9);
+                $z->setMtimeName($nume, $epoca);
+            }
+            if (!$z->close()) {
+                throw new \RuntimeException('Arhiva temei nu s-a putut închide.');
+            }
+            rename($tmp, $cale);
+            $rez[] = ['slug' => $slug, 'cale' => $cale, 'sha256' => hash_file('sha256', $cale), 'fisiere' => count($intrari), 'versiune' => $versiune];
+        }
+        return $rez;
+    }
+
     /** @return string[] activele nucleului din front/ (fără evidențele VENDOR.lock), sortate */
     public static function active(string $radacina): array
     {
@@ -189,16 +287,20 @@ final class Lansare
     /**
      * Căile relative ale fișierelor lansării, sortate. Temele private (`"privata": true` în theme.json) rămân afară,
      * în afara celor cerute explicit în $temePrivate (arhiva făcută pentru site-ul căruia îi aparține tema).
+     * Temele pentru mai multe proprietăți (`"proprietati": "mai-multe"`) rămân și ele afară, în afara cazului în care
+     * $cuTemeMaiMulte e true: se livrează separat, câte o arhivă pe temă (construiesteTeme).
      * @param list<string> $temePrivate
      * @return string[]
      */
-    public static function fisiere(string $radacina, array $temePrivate = []): array
+    public static function fisiere(string $radacina, array $temePrivate = [], bool $cuTemeMaiMulte = false): array
     {
         $rez = [];
         $private = [];
         foreach (glob($radacina . '/teme/*/theme.json') ?: [] as $f) {
             $slug = basename(dirname($f));
             if (\Cazo\Teme\Tema::estePrivata(dirname($f)) && !in_array($slug, $temePrivate, true)) {
+                $private[] = 'teme/' . $slug . '/';
+            } elseif (!$cuTemeMaiMulte && in_array($slug, self::temeMaiMulte($radacina), true)) {
                 $private[] = 'teme/' . $slug . '/';
             }
         }

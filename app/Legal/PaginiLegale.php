@@ -40,11 +40,13 @@ final class PaginiLegale
             'easycheck' => 'EasyCheck (programul nostru de gestiune a rezervărilor, persoană împuternicită pentru datele rezervării)',
             'stripe' => 'Stripe (procesatorul plăților online, când plătiți cu cardul pe site)',
             'harta' => 'serviciul de hărți {harta}, de la care se încarcă harta de pe site și care primește astfel adresa IP a dispozitivului dumneavoastră',
+            'google' => 'Google (Google Analytics, pentru statisticile de vizitare și pentru măsurarea reclamelor, doar după acordul dumneavoastră)',
         ],
         'en' => [
             'easycheck' => 'EasyCheck (our booking management software, processor for the booking data)',
             'stripe' => 'Stripe (the online payment processor, when you pay by card on this site)',
             'harta' => 'the {harta} map service, which serves the map shown on this site and so receives the IP address of your device',
+            'google' => 'Google (Google Analytics, for visit statistics and ad measurement, only after your consent)',
         ],
     ];
 
@@ -57,6 +59,9 @@ final class PaginiLegale
         $d = self::DESTINATARI[$limba] ?? self::DESTINATARI['ro'];
         if (!$app->modPlata()->vreaCard()) {
             unset($d['stripe']);
+        }
+        if (!$app->ga4()->activ()) {
+            unset($d['google']);
         }
         // Fără cheie, datele rezervărilor stau doar pe site: EasyCheck nu le primește (testul local din 02.12.2026).
         if ($app->modLocal()) {
@@ -225,6 +230,9 @@ final class PaginiLegale
             'site' => $this->app->config()->origine(),
             'destinatari' => self::destinatari($this->app, $this->limba),
             'harta' => self::serviciuHarta($this->app),
+            // GA4: paragrafele despre statistici urmează setarea; cu măsurarea oprită, al doilea paragraf rămâne gol și lipsește.
+            'statistici' => $this->t->t($this->app->ga4()->activ() ? 'legal.statistici.pornite' : 'legal.statistici.oprite'),
+            'statistici_cookie' => $this->app->ga4()->activ() ? $this->t->t('legal.statistici.cookie') : '',
         ];
         $sectiuni = [];
         // Introducerea: paragrafele dinaintea primei secțiuni (modelul are unul).

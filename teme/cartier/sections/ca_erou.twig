@@ -1,0 +1,20 @@
+{#- Prima pagină a unui site cu mai multe proprietăți: titlul (setarea temei, altfel numele site-ului), orașele ca butoane, căutarea comună și poza în arc. -#}
+{% if pagina.tip == 'proprietati' and not pagina.oras %}
+{% set titlu = setari.titlu_erou|default(site.nume) %}
+{% set poza = proprietati[0].poza_mare ?? null %}
+<section class="ca-erou" aria-labelledby="{{ sectiune.id }}-t">
+<div class="ca-latime ca-erou-grila">
+<div class="ca-erou-text">
+<h1 id="{{ sectiune.id }}-t" class="ca-erou-titlu">{{ titlu }}</h1>
+{% if orase|length > 0 %}
+<ul class="ca-orase-butoane">
+{% for o in orase %}<li><a class="ca-oras-buton" href="{{ o.url }}"><span class="ca-oras-nume">{{ o.nume }}</span><span class="ca-oras-nr">{% include "partials/numar.twig" with {n: o.numar, cheie: 'ca.nr'} %}</span></a></li>
+{% endfor %}
+</ul>
+{% endif %}
+<div id="cauta" class="ca-cautare">{{ cazo.continut() }}</div>
+</div>
+{% if poza %}<div class="ca-erou-poza ca-arc">{{ img(poza, [480, 960], true, '(min-width: 64rem) 28vw, 70vw') }}</div>{% endif %}
+</div>
+</section>
+{% endif %}

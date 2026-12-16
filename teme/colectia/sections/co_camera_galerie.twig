@@ -1,0 +1,8 @@
+{% if camera.poze|length > 1 %}
+<section class="co-sectiune" aria-labelledby="{{ sectiune.id }}-t">
+<div class="co-latime">
+<header class="co-cap"><h2 id="{{ sectiune.id }}-t" class="co-eticheta-sectiune">{{ t('galerie.camera') }}</h2></header>
+<ul class="co-galerie">{% for p in camera.poze|slice(1, 14) %}<li><figure>{{ img(p, [480, 960, 1440], false, '(min-width: 48rem) 30vw, 50vw', true) }}{% include "partials/legenda.twig" with {p: p} %}</figure></li>{% endfor %}</ul>
+</div>
+</section>
+{% endif %}

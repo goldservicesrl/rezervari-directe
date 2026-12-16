@@ -307,6 +307,7 @@ final class Transfer
         }
         $rez = ['citite' => 0, 'schimbate' => 0, 'erori' => 0];
         foreach ($this->app->baza()->toate($sql . ' ORDER BY id LIMIT 50', $p) as $c) {
+            $this->app->pentruComanda($c);
             try {
                 $r = $this->app->ecClient()->citeste('/rezervari/' . $c['ec_rezervare']);
                 $rez['citite']++;

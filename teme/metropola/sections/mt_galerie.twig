@@ -1,0 +1,9 @@
+{#- Fotografiile proprietății, într-o grilă uniformă; fiecare se deschide la clic (legătura o pune img()). -#}
+{% if proprietate.poze|length > 1 %}
+<section class="mt-sectiune mt-galerie" aria-labelledby="{{ sectiune.id }}-t">
+<div class="mt-latime">
+<h2 id="{{ sectiune.id }}-t" class="mt-titlu-sectiune">{{ t('proprietate.galerie') }}</h2>
+<ul class="mt-galerie-grila">{% for p in proprietate.poze|slice(1, 12) %}<li>{{ img(p, [480, 960, 1440], false, '(min-width: 64rem) 25vw, (min-width: 40rem) 33vw, 50vw', true) }}</li>{% endfor %}</ul>
+</div>
+</section>
+{% endif %}

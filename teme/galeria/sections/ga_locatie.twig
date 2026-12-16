@@ -1,0 +1,12 @@
+{#- Harta nucleului (adresa și chenarul hărții) și, când există, reperele din apropiere, cel mult 5. -#}
+{% set lista = (repere ?? [])|slice(0, 5) %}
+<section class="ga-locatie" aria-labelledby="{{ sectiune.id }}-t">
+<div class="ga-latime">
+<div class="ga-cap"><h2 id="{{ sectiune.id }}-t" class="ga-titlu">{{ t('locatie.titlu') }}</h2></div>
+<div class="ga-locatie-grila">
+<div class="ga-harta">{{ cazo.harta(3) }}</div>
+{% if lista|length > 0 %}<ul class="ga-repere">{% for r in lista %}{% set km = (r.km ?? null) ? (site.limba == 'ro' ? (r.km ~ '')|replace({'.': ','}) : r.km) : null %}<li><span>{{ r.nume }}</span>{% if r.minute ?? null %}<span class="ga-gri">{{ t((r.mod ?? '') == 'masina' ? 'reper.cu_masina' : 'reper.pe_jos', {n: r.minute}) }}</span>{% elseif km %}<span class="ga-gri">{{ t('reper.km', {n: km}) }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% if repere_atribuire ?? '' %}<p class="ga-nota ga-gri">{{ repere_atribuire }}</p>{% endif %}
+</div>
+</section>

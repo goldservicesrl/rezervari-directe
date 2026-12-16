@@ -1,0 +1,262 @@
+/* Cartier: tema pentru site-urile cu mai multe proprietăți. Nisip și teracotă, titluri cu serif (DM Serif Display), text în
+   Alegreya Sans, servite local. Culorile vin din jetoanele nucleului (perechile verificate la salvare); măslinul și gri-ul
+   nisipului ocupat sunt culori fixe, cu textul lor din jetoane. Întâi telefonul, apoi grila de la 64rem. */
+@font-face {
+  font-family: "DM Serif Display";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/dm-serif-display-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "DM Serif Display";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/dm-serif-display-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/alegreya-sans-400-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/alegreya-sans-400-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url(../fonts/alegreya-sans-500-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url(../fonts/alegreya-sans-500-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+.ca-corp {
+  --ca-gut: clamp(1rem, 4vw, 3rem);
+  --ca-fir: color-mix(in srgb, var(--pg-culoare-linie) 24%, var(--pg-culoare-fundal));
+  --ca-masliniu: #4e5a36;
+  --ca-ocupat: #cfc6b4;
+  --ca-raza-mica: calc(var(--pg-raza) * 0.6);
+  font-family: var(--pg-font-text);
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+h1, h2, h3 { font-family: var(--pg-font-titlu); font-weight: 400; margin: 0; }
+p, figure, dl, dd, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+img { display: block; max-width: 100%; height: auto; }
+picture { display: block; }
+strong { font-weight: 500; }
+a { color: inherit; text-underline-offset: 0.2em; }
+a:hover { color: var(--pg-culoare-accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--pg-culoare-accent); outline-offset: 3px; }
+*, *::before, *::after { box-sizing: border-box; }
+.ca-latime, .sc-latime { max-width: 84rem; margin: 0 auto; padding: 0 var(--ca-gut); }
+.ca-ascuns { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ca-salt { position: absolute; left: -100vw; top: 0; padding: 0.5rem 1rem; background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); }
+.ca-salt:focus { left: 0.5rem; z-index: 30; }
+.ca-sectiune { padding: 3.5rem 0 4rem; border-top: 1px solid var(--ca-fir); }
+.ca-titlu { font-size: clamp(2.25rem, 6vw, 3.5rem); line-height: 1; }
+.ca-titlu-pagina { font-size: clamp(2.5rem, 7vw, 4.5rem); line-height: 1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.ca-firimituri { font-size: 0.875rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--pg-culoare-accent); }
+.ca-firimituri a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.ca-firimituri a:hover { text-decoration: underline; }
+
+/* antetul */
+.ca-antet-interior { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; padding-top: 1rem; padding-bottom: 0.75rem; }
+.ca-sigla { display: inline-flex; align-items: center; gap: 0.625rem; min-height: 44px; font-family: var(--pg-font-titlu); font-size: 1.625rem; line-height: 1.1; text-decoration: none; overflow-wrap: anywhere; }
+.ca-sigla:hover { color: inherit; }
+.ca-meniu { order: 3; flex: 1 0 100%; }
+.ca-meniu ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.ca-meniu a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; border-bottom: 2px solid transparent; }
+.ca-meniu a:hover { border-bottom-color: currentColor; color: inherit; }
+.ca-meniu a[aria-current] { border-bottom-color: var(--pg-culoare-accent); }
+.ca-limbi { margin-left: auto; }
+.ca-limbi ul { display: flex; gap: 0.25rem; }
+.ca-limbi a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; text-decoration: none; font-size: 0.9375rem; letter-spacing: 0.04em; border-radius: var(--ca-raza-mica); }
+.ca-limbi a[aria-current] { background: var(--pg-culoare-text); color: var(--pg-culoare-fundal); }
+.ca-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.25rem; background: var(--pg-culoare-text); color: var(--pg-culoare-fundal); border-radius: var(--ca-raza-mica); text-decoration: none; font-weight: 500; }
+.ca-cta:hover { background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); }
+
+/* eroul */
+.ca-erou { padding: 1.5rem 0 3.5rem; }
+.ca-erou-grila { display: grid; gap: 2rem; align-items: center; }
+.ca-erou-text { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+.ca-erou-titlu { font-size: clamp(3rem, 12vw, 7rem); line-height: 0.95; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.ca-orase-butoane { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.ca-oras-buton { display: inline-flex; align-items: center; gap: 0.875rem; min-height: 3.5rem; padding: 0 1.25rem; background: var(--pg-culoare-suprafata); border: 1px solid var(--ca-fir); border-radius: var(--pg-raza); text-decoration: none; }
+.ca-oras-buton:hover { border-color: var(--pg-culoare-accent); color: inherit; }
+.ca-oras-nume { font-family: var(--pg-font-titlu); font-size: 1.625rem; line-height: 1.1; }
+.ca-oras-nr { font-size: 0.9375rem; color: var(--pg-culoare-linie); }
+.ca-erou-poza { width: min(100%, 22rem); margin: 0 auto; }
+.ca-arc { overflow: hidden; border-radius: 999px 999px 14px 14px; background: var(--ca-ocupat); aspect-ratio: 3 / 4.2; }
+.ca-arc :is(picture, img) { width: 100%; height: 100%; object-fit: cover; }
+.ca-oras-antet { padding: 1rem 0 3rem; }
+.ca-oras-antet .ca-latime { display: flex; flex-direction: column; gap: 1.25rem; }
+.ca-oras-nr-text { color: var(--pg-culoare-linie); }
+
+/* căutarea comună: formularul e al nucleului (flex), iar lățimea câmpurilor o dă nucleul; câmpurile se așază cu flex-basis */
+.ca-cautare .pg-cautare-formular { gap: 0.375rem; margin: 0; padding: 0.625rem; align-items: stretch; background: var(--pg-culoare-suprafata); border: 1px solid var(--ca-fir); border-radius: calc(var(--pg-raza) * 1.2); box-shadow: 0 1.5rem 3rem -2rem color-mix(in srgb, var(--pg-culoare-text) 40%, transparent); }
+.ca-cautare .pg-camp, .ca-bara .pg-camp { flex: 1 1 100%; gap: 0; padding: 0.375rem 0.875rem 0.25rem; font-size: 0.8125rem; color: var(--pg-culoare-linie); background: var(--pg-culoare-fundal); border-radius: var(--ca-raza-mica); }
+.ca-cautare .pg-camp label, .ca-bara .pg-camp label { font-weight: 400; font-size: inherit; }
+.ca-cautare .pg-camp :is(input, select), .ca-bara .pg-camp :is(input, select) { min-height: 44px; padding: 0; font: inherit; font-size: 1.125rem; color: var(--pg-culoare-text); background: transparent; border: 0; border-radius: 0; }
+.ca-cautare .pg-buton { flex: 1 1 100%; min-height: 3.5rem; padding: 0 1.625rem; background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); border: 0; border-radius: calc(var(--pg-raza) * 0.8); font-size: 1.125rem; font-weight: 500; }
+.ca-cautare .pg-buton:hover { background: var(--pg-culoare-text); color: var(--pg-culoare-fundal); }
+.ca-bara .pg-bara-formular { gap: 0.375rem; padding: 0.625rem; background: var(--pg-culoare-suprafata); border: 1px solid var(--ca-fir); border-radius: calc(var(--pg-raza) * 1.2); }
+.ca-bara .pg-buton, .ca-bara .pg-bara-lipicios { background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); border-color: var(--pg-culoare-accent); border-radius: calc(var(--pg-raza) * 0.8); font-weight: 500; }
+
+/* orașele ca carduri */
+.ca-orase-grila { display: grid; gap: 1.75rem; margin-top: 2rem; }
+.ca-card-oras { position: relative; display: flex; flex-direction: column; gap: 0.875rem; height: 100%; padding: 0.875rem; background: var(--pg-culoare-suprafata); border: 1px solid var(--ca-fir); border-radius: calc(var(--pg-raza) * 1.4); }
+.ca-card-oras:hover { border-color: var(--pg-culoare-accent); }
+.ca-card-oras-poza { aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--pg-raza); background: var(--ca-ocupat); }
+.ca-card-oras-poza :is(picture, img) { width: 100%; height: 100%; object-fit: cover; }
+.ca-card-oras-rand { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0 0.375rem; }
+.ca-card-oras-nume { font-size: 2rem; line-height: 1.1; }
+.ca-card-oras-nr { color: var(--pg-culoare-linie); font-size: 1rem; white-space: nowrap; }
+.ca-card-oras-pret { padding: 0 0.375rem 0.375rem; color: var(--pg-culoare-linie); font-size: 1rem; }
+.ca-card-oras-pret strong { color: var(--pg-culoare-text); }
+.ca-legatura-card { text-decoration: none; }
+.ca-legatura-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ca-legatura-card:hover { color: inherit; text-decoration: underline; }
+.ca-legatura-card:focus-visible { outline: none; }
+.ca-legatura-card:focus-visible::after { outline: 3px solid var(--pg-culoare-accent); outline-offset: 2px; }
+
+/* proprietățile */
+.ca-prop-cap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1.25rem 1.5rem; margin-bottom: 2rem; }
+.ca-prop-titlu { display: flex; flex-direction: column; gap: 0.625rem; }
+.ca-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; font-size: 1rem; color: var(--pg-culoare-linie); }
+.ca-legenda li { display: inline-flex; align-items: center; gap: 0.5rem; }
+.ca-leg { width: 0.875rem; height: 0.875rem; border-radius: 3px; box-sizing: border-box; }
+.ca-leg--libera { background: #fff; border: 1.5px solid var(--ca-masliniu); }
+.ca-leg--ocupata { background: var(--ca-ocupat); }
+.ca-leg--aleasa { background: var(--ca-masliniu); }
+.ca-filtru ul { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; background: var(--pg-culoare-suprafata); border: 1px solid var(--ca-fir); border-radius: var(--pg-raza); }
+.ca-filtru a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.125rem; border-radius: var(--ca-raza-mica); text-decoration: none; }
+.ca-filtru a:hover { background: var(--ca-fir); color: inherit; }
+.ca-filtru a[aria-current] { background: var(--pg-culoare-text); color: var(--pg-culoare-suprafata); }
+.ca-prop-grila, .ca-camere-grila { display: grid; gap: 1.75rem; }
+.ca-camere-grila { margin-top: 2rem; }
+.ca-prop-grila > li, .ca-camere-grila > li { min-width: 0; }
+.ca-card { position: relative; display: grid; gap: 1rem; height: 100%; padding: 0.875rem; background: var(--pg-culoare-suprafata); border: 1px solid var(--ca-fir); border-radius: calc(var(--pg-raza) * 1.4); }
+.ca-card:hover { border-color: var(--pg-culoare-accent); }
+.ca-card-poza { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--pg-raza); background: var(--ca-ocupat); }
+.ca-card-poza :is(picture, img) { width: 100%; height: 100%; object-fit: cover; }
+.ca-card-corp { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: 0.25rem 0.375rem 0.25rem; }
+.ca-card-loc { font-size: 0.875rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--pg-culoare-accent); }
+.ca-card-titlu { font-size: 1.875rem; line-height: 1.08; overflow-wrap: anywhere; }
+.ca-card-fapte { font-size: 1rem; color: var(--pg-culoare-linie); }
+.ca-card-pret { display: flex; justify-content: flex-end; align-items: baseline; gap: 0.375rem; margin-top: auto; padding-top: 0.625rem; border-top: 1px dashed var(--ca-fir); font-size: 0.9375rem; color: var(--pg-culoare-linie); }
+.ca-card-pret strong { font-family: var(--pg-font-titlu); font-weight: 400; font-size: 1.625rem; color: var(--pg-culoare-text); }
+.ca-card-corp > .ca-cal { margin-top: auto; padding-top: 0.5rem; }
+.ca-card-corp > .ca-cal + .ca-card-pret { margin-top: 0.25rem; }
+.ca-fara-poza { background: var(--ca-ocupat); }
+.ca-gol { color: var(--pg-culoare-linie); }
+
+/* calendarul de pe card: două săptămâni, de luni */
+.ca-cal { display: flex; flex-direction: column; gap: 0.25rem; }
+.ca-cal-antet, .ca-cal-zile { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.ca-cal-antet { font-size: 0.75rem; color: var(--pg-culoare-linie); text-align: center; }
+.ca-zi { display: flex; align-items: center; justify-content: center; height: 1.875rem; border-radius: 4px; font-size: 0.8125rem; box-sizing: border-box; }
+.ca-zi--libera { background: #fff; border: 1.5px solid var(--ca-masliniu); color: var(--pg-culoare-text); }
+.ca-zi--ocupata { background: var(--ca-ocupat); color: var(--pg-culoare-text); }
+.ca-zi--aleasa { background: var(--ca-masliniu); color: #fff; }
+.ca-zi--trecuta { color: var(--pg-culoare-linie); border: 1px dashed var(--ca-fir); }
+
+/* subsolul închis: contactul și blocul legal sunt ale nucleului */
+.ca-subsol { background: var(--pg-culoare-text); color: var(--pg-culoare-fundal); }
+.ca-subsol-interior { display: grid; gap: 2rem; padding-top: 3rem; padding-bottom: 3rem; font-size: 1rem; line-height: 1.8; }
+.ca-subsol-nume { font-family: var(--pg-font-titlu); font-size: 2.5rem; line-height: 1; overflow-wrap: anywhere; }
+.ca-subsol-eticheta { color: color-mix(in srgb, var(--pg-culoare-fundal) 80%, var(--pg-culoare-text)); }
+.ca-subsol a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
+.ca-subsol a:hover { color: inherit; text-decoration: underline; }
+.ca-subsol a:focus-visible { outline-color: var(--pg-culoare-fundal); }
+
+/* pagina camerei și secțiunile bibliotecii (sc-) */
+.ca-camera-antet { padding: 1rem 0 2.5rem; }
+.ca-camera-poza { overflow: hidden; border-radius: calc(var(--pg-raza) * 1.4); }
+.ca-camera-poza img { width: 100%; max-height: 32rem; object-fit: cover; }
+.ca-camera-grila .ca-card-pret { justify-content: flex-start; border-top: 0; padding-top: 0; margin-top: 0; }
+.sc-sectiune { padding: 3rem 0; border-top: 1px solid var(--ca-fir); }
+.sc-titlu-sectiune { font-size: clamp(1.875rem, 5vw, 2.75rem); line-height: 1.05; margin: 0 0 1.5rem; }
+.sc-text-interior { max-width: 46rem; }
+.sc-fisa h3 { font-size: 1.5rem; margin: 1.5rem 0 0.5rem; }
+.sc-fisa-date div { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; padding: 0.5rem 0; border-bottom: 1px dashed var(--ca-fir); }
+.sc-fisa-date dt { min-width: 10rem; color: var(--pg-culoare-linie); }
+.sc-dotari { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.sc-dotari li { padding: 0.25rem 0.75rem; background: var(--pg-culoare-suprafata); border: 1px solid var(--ca-fir); border-radius: var(--ca-raza-mica); font-size: 1rem; }
+.sc-rezervare-grila { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); }
+.sc-reguli-lista { display: grid; gap: 0.25rem; }
+.sc-reguli-lista li { padding: 0.375rem 0; border-bottom: 1px dashed var(--ca-fir); }
+.sc-galerie-grila { display: grid; gap: 4px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.sc-galerie-grila > li { grid-column: span 3; min-width: 0; margin: 0; }
+.sc-galerie-grila :is(a, picture) { display: block; }
+.sc-galerie-grila img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.sc-galerie-grila > li:nth-child(2n+1):last-child { grid-column: span 6; }
+.sc-galerie-grila > li:nth-child(2n+1):last-child img { aspect-ratio: 8 / 3; }
+.sc-galerie-grila > li:only-child img { aspect-ratio: 2 / 1; }
+
+@media (min-width: 30rem) {
+  .ca-cautare .pg-camp:not(.pg-camp-mic), .ca-bara .pg-camp:not(.pg-camp-mic) { flex-basis: calc(50% - 0.375rem); }
+  .ca-cautare .pg-camp-mic, .ca-bara .pg-camp-mic { flex-basis: calc(25% - 0.375rem); }
+  .ca-cautare .pg-buton { flex-basis: 100%; }
+}
+@media (min-width: 40rem) {
+  .ca-orase-grila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ca-card { grid-template-columns: 15rem minmax(0, 1fr); gap: 1.5rem; }
+  .ca-card-poza { aspect-ratio: auto; min-height: 18.75rem; }
+  .ca-card-poza :is(picture, img) { position: absolute; inset: 0; }
+  .ca-card--camera .ca-card-poza { min-height: 12rem; }
+  .ca-subsol-interior { grid-template-columns: 2fr 1fr 1fr; align-items: start; }
+  .sc-galerie-grila > li, .sc-galerie-grila > li:nth-child(2n+1):last-child { grid-column: span 2; }
+  .sc-galerie-grila > li img, .sc-galerie-grila > li:nth-child(2n+1):last-child img { aspect-ratio: 4 / 3; }
+  .sc-galerie-grila > li:nth-child(3n+1):last-child { grid-column: span 6; }
+  .sc-galerie-grila > li:nth-child(3n+1):last-child img { aspect-ratio: 4 / 1; }
+  .sc-galerie-grila > li:nth-child(3n+1):nth-last-child(2), .sc-galerie-grila > li:nth-child(3n+2):last-child { grid-column: span 3; }
+  .sc-galerie-grila > li:nth-child(3n+1):nth-last-child(2) img, .sc-galerie-grila > li:nth-child(3n+2):last-child img { aspect-ratio: 2 / 1; }
+}
+@media (min-width: 64rem) {
+  .ca-antet-interior { flex-wrap: nowrap; gap: 1.5rem; padding-top: 1.75rem; padding-bottom: 1.75rem; }
+  .ca-sigla { font-size: 1.875rem; }
+  .ca-meniu { order: 0; flex: 1 1 auto; display: flex; justify-content: center; }
+  .ca-meniu ul { gap: 0 2.25rem; }
+  .ca-limbi { margin-left: 0; }
+  .ca-erou { padding: 2.5rem 0 6rem; }
+  .ca-erou-grila { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 2rem; }
+  .ca-erou-text { grid-column: 1 / span 7; gap: 2.25rem; }
+  .ca-erou-poza { grid-column: 9 / span 4; width: 100%; margin: 0; }
+  .ca-cautare .pg-camp:not(.pg-camp-mic) { flex-basis: calc(33.33% - 0.375rem); }
+  .ca-cautare .pg-camp-mic { flex-basis: calc(16% - 0.375rem); }
+  .ca-cautare .pg-buton { flex: 1 1 8rem; min-height: 3.5rem; }
+  .ca-sectiune { padding: 3.5rem 0 6rem; }
+  .ca-orase-grila { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem; }
+  .ca-prop-grila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ca-camere-grila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ca-camera-grila { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .ca-camera-grila .ca-erou-text { grid-column: 1 / span 5; }
+  .ca-camera-poza { grid-column: 7 / span 6; }
+  .ca-subsol-interior { padding-top: 4rem; padding-bottom: 4rem; }
+  .sc-rezervare-grila { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ca-card, .ca-card-oras, .ca-oras-buton { transition: border-color 0.15s ease; }
+}

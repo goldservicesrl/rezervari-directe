@@ -135,6 +135,13 @@ final class Motiv
                 $r['text'] = $t->t(count($zile) === 1 ? $k . '_ocupata_una' : $k . '_ocupata', ['zile' => self::zile($zile, $limba)]);
                 $r['cauta'] = true;
                 return $r;
+            // EasyCheck a verificat nopțile în clipa scrierii (`doar_daca_libere`): suma autorizată nu se încasează, textul o spune.
+            case 'indisponibil':
+                $zile = array_values(array_filter((array) ($detalii['zile'] ?? []), 'is_string'));
+                $fam = $k === 'stare.eliberare' ? 'stare.eliberare_nopti' : $k . '_ocupata';
+                $r['text'] = $t->t(count($zile) === 1 ? $fam . '_una' : $fam, ['zile' => self::zile($zile, $limba)]);
+                $r['cauta'] = true;
+                return $r;
             case 'pret_diferit':
                 if (is_int($detalii['total'] ?? null)) {
                     $r['text'] = $t->t($k . '_pret', ['suma' => Format::baniOaspete($detalii['total'], $limba)]);
@@ -142,6 +149,11 @@ final class Motiv
                     return $r;
                 }
                 break;
+            // Codul promoțional s-a oprit între totalul văzut și rezervare: plata se eliberează, rezervarea se reia fără cod.
+            case 'cod_invalid':
+                $r['text'] = $t->t($k . '_cod');
+                $r['continua'] = $url('/rezerva', $q);
+                return $r;
             case 'restrictie':
                 $comp = new Componente($app, $app->modelVedere($limba), $t, $limba, null, '0.0.0.0/24');
                 $r['text'] = $comp->mesajRestrictie($detalii) . ' ' . $t->t($k . '_restrictie');

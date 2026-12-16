@@ -1,0 +1,13 @@
+{#- Pagina camerei: drumul înapoi spre proprietate (pe un site cu mai multe proprietăți), titlul, prețul „de la” și poza. -#}
+{% set prop = orase|length > 0 ? (meniu.principal|slice(1, 1)|first) : null %}
+<section class="ca-camera-antet" aria-labelledby="{{ sectiune.id }}-t">
+<div class="ca-latime ca-erou-grila ca-camera-grila">
+<div class="ca-erou-text">
+{% if prop %}<p class="ca-firimituri"><a href="{{ prop.url }}">{{ prop.titlu }}</a></p>{% elseif camere|length > 1 %}<p class="ca-firimituri"><a href="{{ url('camere') }}">{{ t('camere.titlu') }}</a></p>{% endif %}
+<h1 id="{{ sectiune.id }}-t" class="ca-titlu-pagina"{% if camera.titlu_limba != site.limba %} lang="{{ camera.titlu_limba }}"{% endif %}>{{ camera.titlu }}</h1>
+{% if camera.oaspeti_max %}<p class="ca-card-fapte">{% include "partials/numar.twig" with {n: camera.oaspeti_max, cheie: 'ca.oaspeti_max'} %}</p>{% endif %}
+{% if camera.pret_de_la %}<p class="ca-card-pret">{{ t('ca.de_la') }} <strong>{{ camera.pret_de_la.suma|lei }}</strong> {{ t('ca.noapte') }}</p>{% endif %}
+</div>
+{% if camera.poza_principala %}<div class="ca-camera-poza">{{ img(camera.poza_principala, [960, 1440, 2048], true, '(min-width: 64rem) 40rem, 100vw', true) }}</div>{% endif %}
+</div>
+</section>

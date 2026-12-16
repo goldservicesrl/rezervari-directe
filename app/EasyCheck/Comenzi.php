@@ -119,9 +119,9 @@ final class Comenzi
     /** Anunțul `comanda.noua` sau `comenzi_in_asteptare` peste 0: cronul citește comenzile la rularea următoare. */
     public function deCitit(): void
     {
-        $s = (array) ($this->app->setari()->get(self::SETARE) ?? []);
+        $s = (array) ($this->app->setariProprietate()->get(self::SETARE) ?? []);
         if (($s['de_citit'] ?? false) !== true) {
-            $this->app->setari()->pune(self::SETARE, ['de_citit' => true] + $s);
+            $this->app->setariProprietate()->pune(self::SETARE, ['de_citit' => true] + $s);
         }
     }
 
@@ -162,7 +162,7 @@ final class Comenzi
     /** Citirea `GET /comenzi` (în așteptare, la semn; ale noastre vii, o dată pe oră) și preluarea celor noi. */
     public function citeste(): int
     {
-        $s = (array) ($this->app->setari()->get(self::SETARE) ?? []);
+        $s = (array) ($this->app->setariProprietate()->get(self::SETARE) ?? []);
         $acum = $this->app->ceas()->acum();
         $n = 0;
         // Prima rulare (repornirea) citește tot: semnul lipsește încă.
@@ -170,7 +170,7 @@ final class Comenzi
             $lista = $this->lista('in_asteptare');
             if ($lista !== null) {
                 $s['de_citit'] = false;
-                $this->app->setari()->pune(self::SETARE, $s);
+                $this->app->setariProprietate()->pune(self::SETARE, $s);
                 foreach ($lista as $c) {
                     if ($this->proceseaza($c) === 'amanata') {
                         // O situație trecătoare (zăvorul, o rambursare nelămurită, rețeaua): comanda se recitește la rularea următoare.
@@ -183,9 +183,9 @@ final class Comenzi
         if (!is_int($s['vii_la'] ?? null) || $acum - $s['vii_la'] >= self::VII) {
             $lista = $this->lista('vii');
             if ($lista !== null) {
-                $s = (array) ($this->app->setari()->get(self::SETARE) ?? []);
+                $s = (array) ($this->app->setariProprietate()->get(self::SETARE) ?? []);
                 $s['vii_la'] = $acum;
-                $this->app->setari()->pune(self::SETARE, $s);
+                $this->app->setariProprietate()->pune(self::SETARE, $s);
                 foreach ($lista as $c) {
                     $n++;
                     if (($c['stare'] ?? null) === 'in_asteptare') {
@@ -383,7 +383,7 @@ final class Comenzi
         if (!in_array($x['tip'], self::TIPURI, true)) {
             return ['tip_necunoscut', []];
         }
-        if ($c === null || \Cazo\Local\Mod::comandaLocala($c) || $this->app->ecConectare()->comandaStraina($c, $this->app->secrete()->citeste('ec_cheie'))) {
+        if ($c === null || \Cazo\Local\Mod::comandaLocala($c) || $this->app->ecConectare()->comandaStraina($c, $this->app->cheieSalvata())) {
             return ['rezervare_necunoscuta', []];
         }
         $plata = $this->app->anulare()->plata((int) $c['id']);

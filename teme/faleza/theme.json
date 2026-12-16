@@ -8,6 +8,7 @@
   "limbi": ["ro", "en"],
   "latime_rem": 70,
   "pentru": "hotel, vilă sau apartament la mare, cu vedere spre mare",
+  "proprietati": "una",
   "captura": "captura.webp",
   "componente": ["harta_termica_preturi"],
   "continut": ["repere"],
