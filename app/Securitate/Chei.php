@@ -80,6 +80,45 @@ final class Chei
         return new self($cheie);
     }
 
+    /**
+     * Mută cheia-mamă într-un loc nou, în afara dosarului bazei de date (SP-08): o copie 0600 la $la, citită înapoi și comparată
+     * octet cu octet. Cheia veche rămâne neatinsă; abia după ce site-ul merge cu `cheie_cale` o șterge gazda. Refuză un loc deja
+     * ocupat de altă cheie și o cale care nu e absolută.
+     */
+    public static function muta(string $de, string $la): void
+    {
+        if (!preg_match('~^(/|[A-Za-z]:[\\/])[^\0]+$~', $la) || str_contains($la, '..')) {
+            throw new \InvalidArgumentException('Calea nouă trebuie să fie absolută, fără „..”.');
+        }
+        $cheie = self::dinFisier($de)->cheieMama;
+        if (is_file($la)) {
+            if (!hash_equals($cheie, (string) file_get_contents($la))) {
+                throw new \RuntimeException('La noua cale există deja alt fișier.');
+            }
+            return;
+        }
+        if (!is_dir(dirname($la))) {
+            throw new \RuntimeException('Dosarul noii căi nu există: ' . dirname($la));
+        }
+        $tmp = $la . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        $vechi = \Cazo\Nucleu\Functii::umask(0077);
+        try {
+            if (file_put_contents($tmp, $cheie, LOCK_EX) !== SODIUM_CRYPTO_KDF_KEYBYTES) {
+                throw new \RuntimeException('Cheia-mamă nu s-a putut scrie.');
+            }
+            \Cazo\Nucleu\Functii::chmod($tmp, 0600);
+            if (!hash_equals($cheie, (string) file_get_contents($tmp))) {
+                throw new \RuntimeException('Copia cheii nu e identică.');
+            }
+            rename($tmp, $la);
+        } finally {
+            \Cazo\Nucleu\Functii::restabilesteUmask($vechi);
+            if (is_file($tmp)) {
+                @unlink($tmp);
+            }
+        }
+    }
+
     public function subcheie(string $scop, int $lungime = 32): string
     {
         if (!isset(self::SCOPURI[$scop])) {

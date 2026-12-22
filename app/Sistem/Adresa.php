@@ -312,7 +312,7 @@ final class Adresa
             $uri = '/';
         }
         $cale = (string) parse_url($uri, PHP_URL_PATH);
-        if (in_array($cale, ['/easycheck-anunt', '/stripe-anunt', self::SONDA], true) || str_starts_with($cale, '/_cron/')) {
+        if (in_array($cale, ['/easycheck-anunt', '/stripe-anunt', '/_cron', self::SONDA], true) || str_starts_with($cale, '/_cron/')) {
             return null;
         }
         return $j['noua'] . $uri;

@@ -31,7 +31,9 @@ final class Admin
         // termenul transferului prelungit din panoul site-ului.
         'termen_prelungit' => 'admin.transfer.termen_prelungit',
         // nota de informare ascunsă de gazdă cu „Am înțeles”.
-        'nota_ascunsa' => 'admin.alerte.nota_ascunsa'];
+        'nota_ascunsa' => 'admin.alerte.nota_ascunsa',
+        // UX-11: pasul „Calendarele” lăsat deoparte din caseta „Pașii rămași”.
+        'pasi_deoparte' => 'admin.pasi.deoparte_mesaj'];
     /** Metodele de plată și contul Stripe (/admin/metode-plata). */
     public const MESAJE_METODE = ['metode_card' => 'admin.plati.metode_salvate.card', 'metode_cash' => 'admin.plati.metode_salvate.cash', 'metode_ambele' => 'admin.plati.metode_salvate.ambele',
         // combinațiile cu transferul bancar și contul lui (AdminTransfer).
@@ -117,6 +119,12 @@ final class Admin
         $proprietar = $u['rol'] === 'proprietar';
         // Publicarea are blocul ei pe Acasă: alerta „nepublicat” ar spune același lucru de două ori.
         $usoare = array_values(array_filter($acasa['alerte'], static fn (array $a): bool => !$a['grav'] && !($proprietar && $a['cheie'] === 'nepublicat')));
+        // SP-02: cererea panoului poartă antetele unui proxy sau CDN, iar `proxy_increzut` nu-l numește: limitele pe IP ar fi ale tuturor
+        // vizitatorilor la un loc. Propunerea (rândul din config.php) o aplică gazda; antetele nu primesc încredere automat.
+        if ($proprietar && ($px = \Cazo\Securitate\Proxy::observa($c->adresaDirecta, $c->antete(), array_values(array_filter((array) $app->config()->get('proxy_increzut', []), 'is_string')))) !== null) {
+            $usoare[] = ['cheie' => 'proxy', 'text' => $t->t('admin.alerta.proxy.' . $px['fel'], ['adresa' => $px['adresa'], 'linie' => \Cazo\Securitate\Proxy::linieConfig($px['retele'])]),
+                'url' => null, 'refs' => [], 'grav' => false];
+        }
         // recomandarea verificării în doi pași rămâne la vedere în panou până e pornită, pentru proprietarul cu
         // plăți reale și pentru angajatul cu dreptul de rambursare; pornirea e doar pe Contul meu.
         if ((int) ($u['are_2fa'] ?? 0) !== 1 && ($proprietar ? $app->stripe()->mod() === 'live' : SesiuneAdmin::poateRambursa($u))) {
@@ -158,7 +166,7 @@ final class Admin
     public static function intrare(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
     {
         $rez = $app->sesiuneAdmin()->intra((string) ($c->camp('email') ?? ''), (string) ($c->camp('parola') ?? ''), Ip::trunchiaza($c->ip), (string) ($c->antet('user-agent') ?? ''),
-            $c->camp('cod'));
+            $c->camp('cod'), $c->cookie(SesiuneAdmin::COOKIE_DISPOZITIV), $c->ip);
         if ($rez['jeton'] === null) {
             return self::intrareFormular($app, $c, $rez['limita'] ? 'admin.intrare.limita' : 'admin.intrare.gresit', $rez['limita'] ? 429 : 403);
         }
@@ -166,6 +174,10 @@ final class Admin
         $cuRezerva = $app->sesiuneAdmin()->intrareCuCodRezerva;
         $r = Raspuns::redirectare($app->url()->cale($cuRezerva ? '/admin/cont' : '/admin/', null, $cuRezerva ? ['mesaj' => 'cod_rezerva'] : []));
         $r->cookie(SesiuneAdmin::cookie($rez['jeton']));
+        // SP-03: dispozitivul cunoscut, ca limitele altcuiva din aceeași rețea să nu țină proprietarul pe dinafară.
+        if (is_string($rez['dispozitiv'] ?? null)) {
+            $r->cookie(SesiuneAdmin::cookieDispozitiv($rez['dispozitiv']));
+        }
         // Punctul 22: pagina de intrare ține minte ultima limbă a panoului.
         $intrat = $app->sesiuneAdmin()->utilizator($rez['jeton']);
         if ($intrat !== null) {

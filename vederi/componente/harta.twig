@@ -2,7 +2,8 @@
 <cazo-harta class="pg-harta" data-pg="harta"{% if lat is not null %} data-lat="{{ lat }}" data-lng="{{ lng }}" data-placi="{{ placi }}" data-leaflet-js="{{ leaflet_js }}" data-leaflet-css="{{ leaflet_css }}" data-nume="{{ nume }}"{% endif %}>
 {% set n = nivel|default(2) %}<h{{ n }} class="pg-harta-titlu">{{ t('harta.titlu') }}</h{{ n }}>
 <p class="pg-harta-adresa">{{ adresa }}</p>
-{% if geo %}<ul class="pg-harta-linkuri">
-<li><a href="{{ geo }}">{{ t('harta.aplicatie') }}</a></li>
-</ul>{% endif %}
+{% if geo or (google ?? '') %}<ul class="pg-harta-linkuri">
+{% if geo %}<li><a href="{{ geo }}">{{ t('harta.aplicatie') }}</a></li>
+{% endif %}{% if (google ?? '') %}<li><a href="{{ google }}" rel="noopener" target="_blank">{{ t('harta.google') }}<span class="pg-ascuns"> {{ t('harta.google_nou') }}</span></a></li>
+{% endif %}</ul>{% endif %}
 </cazo-harta>

@@ -99,7 +99,7 @@ final class AdminLocal
     public static function valoriProprietate(array $pr, array $reg): array
     {
         $v = ['nume' => $pr['nume'], 'tip' => $pr['tip'], 'descriere_ro' => $pr['descriere']['ro'], 'descriere_en' => $pr['descriere']['en'],
-            'strada' => $pr['adresa']['strada'], 'localitate' => $pr['adresa']['localitate'], 'judet' => $pr['adresa']['judet'],
+            'strada' => $pr['adresa']['strada'], 'localitate' => $pr['adresa']['localitate'], 'judet' => $pr['adresa']['judet'], 'cod_postal' => (string) ($pr['adresa']['cod_postal'] ?? ''),
             'lat' => $pr['coordonate'] !== null ? (string) $pr['coordonate']['lat'] : '', 'lng' => $pr['coordonate'] !== null ? (string) $pr['coordonate']['lng'] : '',
             'checkin_de_la' => (string) $pr['ore']['checkin_de_la'], 'checkin_pana_la' => (string) ($pr['ore']['checkin_pana_la'] ?? ''), 'plecare_pana_la' => (string) $pr['ore']['plecare_pana_la'],
             'email' => $pr['contact']['email'], 'telefon' => $pr['contact']['telefon'], 'animale_max' => $pr['reguli_casa']['animale_max'] !== null ? (string) $pr['reguli_casa']['animale_max'] : '',
@@ -119,7 +119,7 @@ final class AdminLocal
     {
         $text = static fn (string $k, int $max = 191): string => mb_substr(trim(str_replace("\r", '', (string) ($c->camp($k) ?? ''))), 0, $max);
         $v = [];
-        foreach (['nume', 'tip', 'strada', 'localitate', 'judet', 'lat', 'lng', 'checkin_de_la', 'checkin_pana_la', 'plecare_pana_la', 'email', 'telefon', 'animale_max', 'sejur_minim',
+        foreach (['nume', 'tip', 'strada', 'localitate', 'judet', 'cod_postal', 'lat', 'lng', 'checkin_de_la', 'checkin_pana_la', 'plecare_pana_la', 'email', 'telefon', 'animale_max', 'sejur_minim',
             'avans_procent', 'anulare_zile'] as $k) {
             $v[$k] = $text($k);
         }
@@ -140,6 +140,10 @@ final class AdminLocal
         }
         if ($v['localitate'] === '') {
             $e['localitate'] = 'admin.local.prop.eroare_localitate';
+        }
+        // SEO-05: codul poștal e opțional; scris, are 6 cifre.
+        if ($v['cod_postal'] !== '' && Depozit::codPostal($v['cod_postal']) === '') {
+            $e['cod_postal'] = 'admin.local.prop.eroare_cod_postal';
         }
         $coord = null;
         $lat = str_replace(',', '.', $v['lat']);
@@ -186,7 +190,7 @@ final class AdminLocal
         }
         $reguli['animale_max'] = $am;
         $p = ['nume' => $v['nume'], 'tip' => $v['tip'], 'descriere' => ['ro' => $v['descriere_ro'], 'en' => $v['descriere_en']],
-            'adresa' => ['strada' => $v['strada'], 'localitate' => $v['localitate'], 'judet' => $v['judet']], 'coordonate' => $coord,
+            'adresa' => ['strada' => $v['strada'], 'localitate' => $v['localitate'], 'judet' => $v['judet'], 'cod_postal' => Depozit::codPostal($v['cod_postal'])], 'coordonate' => $coord,
             'ore' => ['checkin_de_la' => $v['checkin_de_la'], 'checkin_pana_la' => $v['checkin_pana_la'] !== '' ? $v['checkin_pana_la'] : null, 'plecare_pana_la' => $v['plecare_pana_la']],
             'reguli_casa' => $reguli, 'contact' => ['email' => $v['email'], 'telefon' => $v['telefon']]];
         // Ce a venit din EasyCheck la trecere (pozele, clasificările, notele de pe platforme) rămâne neatins.
@@ -268,6 +272,18 @@ final class AdminLocal
     // ---- Camerele și prețurile ----
 
     /**
+     * GET /admin/camere-site: fără cheie EasyCheck, pagina Camerele (UX-07) cuprinde acum camerele, pozele și prețurile, iar adresa
+     * veche duce acolo (302); în asistentul trecerii (încă cu cheie EasyCheck), camerele pregătite se văd aici, ca până acum.
+     */
+    public static function camereGet(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
+    {
+        if ($app->modLocal() && self::sesiune($app, $c) !== null) {
+            return AdminCompus::vechi($app, $c, $p, $limba);
+        }
+        return self::camere($app, $c, $p, $limba);
+    }
+
+    /**
      * @param ?array{valori:array<string,string>, erori:array<string,string>} $reduceri formularul reducerilor trimis cu
      *        greșeli, reafișat cu valorile scrise și erorile lângă câmpuri
      */
@@ -284,15 +300,17 @@ final class AdminLocal
         [$u, $jeton] = $s;
         $t = $app->traducator((string) $u['limba_panou'], 'admin');
         $r = Raspuns::html('', $gresita !== null || $reduceri !== null ? 422 : 200);
-        $d = AdminPanou::date($app, $c, $r, $u, $jeton, 'camere_site', self::MESAJE, self::ERORI);
+        $d = AdminPanou::date($app, $c, $r, $u, $jeton, 'camere_site', self::MESAJE + AdminContinut::MESAJE + AdminContinut::MESAJE_SITE, self::ERORI + AdminContinut::ERORI);
         $local = [];
         foreach ($app->baza()->toate('SELECT * FROM {camere_local}') as $x) {
             $local[(string) $x['camera']] = $x;
         }
         $lista = [];
-        foreach ($app->localDepozit()->camere() as $cam) {
-            $lista[] = self::valoriCamera($cam, $local[$cam['id']] ?? []) + ['id' => $cam['id'], 'de_verificat' => $cam['de_verificat'], 'erori' => []];
+        foreach ($app->localDepozit()->camere() as $n => $cam) {
+            $lista[] = self::valoriCamera($cam, $local[$cam['id']] ?? [], $n + 1) + ['id' => $cam['id'], 'de_verificat' => $cam['de_verificat'], 'erori' => []];
         }
+        // Locul de pe site: cel ales de gazdă, altfel locul camerei în listă.
+        usort($lista, static fn (array $a, array $b): int => (int) $a['ordine'] <=> (int) $b['ordine']);
         $nou = self::valoriCamera(null, []) + ['id' => 'noua', 'de_verificat' => false, 'erori' => []];
         $err = array_map(static fn (string $k): string => $t->t($k), $erori);
         foreach ($lista as $i => $x) {
@@ -315,20 +333,25 @@ final class AdminLocal
         $d['masa'] = ['inclusa' => $masa['inclusa'], 'mese' => array_map(static fn (string $cod): array => ['cod' => $cod,
             'pret' => isset($masa['preturi'][$cod]) ? (string) intdiv($masa['preturi'][$cod], 100) : ''], Depozit::MESE), 'url' => $app->url()->cale('/admin/masa-site')];
         $d += ['camere' => $lista, 'noua' => $nou, 'de_verificat' => $app->localDepozit()->deVerificat() !== [], 'poate_adauga' => count($lista) < Depozit::CAMERE_MAX,
-            'asistent' => $app->localTrecere()->asistentDeschis(),
-            'url' => ['baza' => $app->url()->cale('/admin/camere-site/'), 'poze' => $app->url()->cale('/admin/continut') . '#poze', 'proprietate' => $app->url()->cale('/admin/proprietate'),
+            'asistent' => $app->localTrecere()->asistentDeschis(), 'poze_active' => $app->modLocal(), 'poze_maxim_camera' => \Cazo\Continut\Poze::MAXIM_CAMERA,
+            'url' => ['baza' => $app->url()->cale('/admin/camere-site/'), 'poze_baza' => $app->url()->cale('/admin/poze'), 'proprietate' => $app->url()->cale('/admin/proprietate'),
                 'asistent' => $app->url()->cale('/admin/trecere', null, ['pas' => 1])]];
+        // UX-07: pozele fiecărei camere, pe cardul ei (pozele proprietății rămân în blocul lor).
+        $d = AdminContinut::datePoze($app, $c, $t, $app->traducator((string) $u['limba_panou']), $d);
+        $d['poze'] = array_values(array_filter($d['poze'], static fn (array $x): bool => $x['camera'] === null));
         return AdminPanou::pagina($app, $u, 'local-camere', $d, $r);
     }
 
-    private static function valoriCamera(?array $cam, array $local): array
+    private static function valoriCamera(?array $cam, array $local, int $loc = 0): array
     {
         $titlu = json_decode((string) ($local['titlu'] ?? ''), true) ?: [];
         $desc = json_decode((string) ($local['descriere'] ?? ''), true) ?: [];
         return ['titlu' => (string) ($cam['titlu'] ?? ''), 'titlu_en' => (string) ($titlu['en'] ?? ''), 'unitati' => (string) ($cam['unitati'] ?? 1),
             'oaspeti_max' => $cam !== null ? (string) $cam['oaspeti_max'] : '', 'pret_noapte' => $cam !== null && $cam['pret_noapte'] > 0 ? (string) intdiv($cam['pret_noapte'], 100) : '',
             'pret_weekend' => $cam !== null && $cam['pret_weekend'] > 0 ? (string) intdiv($cam['pret_weekend'], 100) : '',
-            'descriere_ro' => (string) ($desc['ro'] ?? ''), 'descriere_en' => (string) ($desc['en'] ?? '')];
+            'descriere_ro' => (string) ($desc['ro'] ?? ''), 'descriere_en' => (string) ($desc['en'] ?? ''),
+            // UX-07: locul în listă și ascunderea (cele de la vechiul „Camerele”).
+            'ordine' => $loc > 0 ? (string) ((int) ($local['ordine'] ?? 0) >= 1 ? (int) $local['ordine'] : $loc) : '', 'ascunsa' => (int) ($local['ascunsa'] ?? 0) === 1];
     }
 
     /**
@@ -346,6 +369,17 @@ final class AdminLocal
         $coduri = ['titlu' => 'admin.local.cam.eroare_titlu', 'lungime' => 'admin.local.cam.eroare_lungime', 'unitati' => 'admin.local.cam.eroare_unitati',
             'oaspeti' => 'admin.local.cam.eroare_oaspeti', 'pret' => 'admin.local.cam.eroare_pret'];
         $erori = array_map(static fn (string $x): string => $coduri[$x], $f['erori']);
+        // UX-07: locul pe site și ascunderea, doar când formularul le are (cel al paginii Camerele, cu marcajul `loc_site`; asistentul nu le trimite).
+        $cuLoc = $c->camp('loc_site') === '1';
+        $ordine = null;
+        if ($cuLoc && $c->camp('ordine') !== null) {
+            $valori['ordine'] = $text('ordine', 6);
+            $ordine = $valori['ordine'] === '' ? null : (preg_match('~^\d{1,3}$~', $valori['ordine']) && (int) $valori['ordine'] >= 1 ? (int) $valori['ordine'] : false);
+            if ($ordine === false) {
+                $erori['ordine'] = 'admin.continut.eroare_ordine';
+            }
+        }
+        $valori['ascunsa'] = $c->camp('ascunsa') === '1';
         if ($erori !== []) {
             return ['id' => null, 'valori' => $valori, 'erori' => $erori];
         }
@@ -354,6 +388,10 @@ final class AdminLocal
         $desc = array_filter(['ro' => $valori['descriere_ro'], 'en' => $valori['descriere_en']], static fn (string $x): bool => $x !== '');
         $app->baza()->upsert('camere_local', ['camera' => $id, 'titlu' => $titlu !== [] ? json_encode($titlu, JSON_UNESCAPED_UNICODE) : null,
             'descriere' => $desc !== [] ? json_encode($desc, JSON_UNESCAPED_UNICODE) : null], ['camera'], ['titlu', 'descriere']);
+        // Ascunderea se citește doar din formularul care o are (marcajul `loc_site` e trimis odată cu ea); locul gol păstrează locul de acum.
+        if ($cuLoc) {
+            AdminSistem::asazaCamera($app, $id, is_int($ordine) ? $ordine : null, $valori['ascunsa']);
+        }
         $app->localDupaScriere(['camere', 'disponibilitate', 'preturi']);
         $app->ecOglinda()->schimbaContinutul();
         return ['id' => $id, 'valori' => $valori, 'erori' => []];

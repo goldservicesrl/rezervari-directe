@@ -1,0 +1,29 @@
+{#- Reducerile și masa proprietății (testul local din 02.12.2026), blocul „Prețuri” de pe pagina Camerele. -#}
+{% extends 'admin/baza.twig' %}
+{% block continut %}
+<h1>{{ t('admin.local.pret.titlu') }}</h1>
+{% include 'admin/_stare.twig' %}
+<section class="pa-card" id="reduceri" aria-labelledby="pc-reduceri"><h2 id="pc-reduceri">{{ t('admin.local.red.titlu') }}</h2>
+<p class="pa-ajutor">{{ t('admin.local.red.explicatie') }}</p>
+<form method="post" action="{{ reduceri.url }}"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<fieldset><legend>{{ t('admin.local.red.lung') }}</legend>
+{% include 'admin/_camp_local.twig' with {id: 'pr-lp', nume: 'lung_procent', eticheta: 'admin.local.red.procent', valoare: reduceri.v.lung_procent, eroare: reduceri.erori.lung_procent ?? '', clasa: 'pa-scurt', mod: 'numeric', ajutor: 'admin.local.red.procent_ajutor'} only %}
+{% include 'admin/_camp_local.twig' with {id: 'pr-ln', nume: 'lung_nopti', eticheta: 'admin.local.red.nopti', valoare: reduceri.v.lung_nopti, eroare: reduceri.erori.lung_nopti ?? '', clasa: 'pa-scurt', mod: 'numeric'} only %}
+</fieldset>
+<fieldset><legend>{{ t('admin.local.red.timp') }}</legend>
+{% include 'admin/_camp_local.twig' with {id: 'pr-tp', nume: 'timp_procent', eticheta: 'admin.local.red.procent', valoare: reduceri.v.timp_procent, eroare: reduceri.erori.timp_procent ?? '', clasa: 'pa-scurt', mod: 'numeric', ajutor: 'admin.local.red.procent_ajutor'} only %}
+{% include 'admin/_camp_local.twig' with {id: 'pr-tz', nume: 'timp_zile', eticheta: 'admin.local.red.zile', valoare: reduceri.v.timp_zile, eroare: reduceri.erori.timp_zile ?? '', clasa: 'pa-scurt', mod: 'numeric'} only %}
+</fieldset>
+<button type="submit" class="pa-buton">{{ t('admin.local.red.salveaza') }}</button></form></section>
+{#- Masa (testul local din 02.12.2026): inclusă în prețul camerei și plătită separat, pe persoană și noapte. -#}
+<section class="pa-card" id="masa" aria-labelledby="pc-masa"><h2 id="pc-masa">{{ t('admin.local.masa.titlu') }}</h2>
+<p class="pa-ajutor">{{ t('admin.local.masa.explicatie') }}</p>
+<form method="post" action="{{ masa.url }}"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<p><label for="pm-inclusa">{{ t('admin.local.masa.inclusa') }}</label><select id="pm-inclusa" name="inclusa"><option value="">{{ t('admin.local.masa.fara') }}</option>{% for m in masa.mese %}<option value="{{ m.cod }}"{% if masa.inclusa == m.cod %} selected{% endif %}>{{ t('admin.local.masa.' ~ m.cod) }}</option>{% endfor %}</select></p>
+<fieldset><legend>{{ t('admin.local.masa.separat') }}</legend>
+<p class="pa-ajutor">{{ t('admin.local.masa.separat_ajutor') }}</p>
+{% for m in masa.mese %}{% include 'admin/_camp_local.twig' with {id: 'pm-' ~ m.cod, nume: 'pret_' ~ m.cod, eticheta: 'admin.local.masa.pret_' ~ m.cod, valoare: m.pret, eroare: '', clasa: 'pa-scurt', mod: 'numeric'} only %}
+{% endfor %}</fieldset>
+<button type="submit" class="pa-buton">{{ t('admin.local.masa.salveaza') }}</button></form></section>
+<p><a href="{{ url.proprietate }}#regula">{{ t('admin.local.cam.la_regula') }}</a></p>
+{% endblock %}

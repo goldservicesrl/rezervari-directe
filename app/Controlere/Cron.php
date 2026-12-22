@@ -12,8 +12,9 @@ use Cazo\Nucleu\Raspuns;
 defined('CAZO') or exit;
 
 /**
- * Cronul extern, pentru găzduirile fără PHP CLI: `curl -s https://<domeniu>/_cron/<token>`.
- * Tokenul (secretul `cron_token`) se compară cu hash_equals; orice alt token primește aceeași pagină 404
+ * Cronul extern, pentru găzduirile fără PHP CLI: `curl -s -H "X-Cazo-Cron: <token>" https://<domeniu>/_cron`
+ * (SP-07: tokenul în antet nu ajunge în jurnalele de acces ale găzduirii) sau, ca până acum, `curl -s https://<domeniu>/_cron/<token>`.
+ * Tokenul (secretul `cron_token`) se compară cu hash_equals; orice alt token, ca și antetul lipsă, primește aceeași pagină 404
  * ca o adresă inexistentă.
  */
 final class Cron
@@ -21,7 +22,8 @@ final class Cron
     public static function extern(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
     {
         $asteptat = $app->secrete()->citeste('cron_token');
-        if ($asteptat === null || !hash_equals($asteptat, (string) $p['token'])) {
+        $token = (string) ($p['token'] ?? $c->antet('x-cazo-cron') ?? '');
+        if ($asteptat === null || !hash_equals($asteptat, $token)) {
             return Erori::pagina($app->traducator($limba), 404, $app->url()->cale('/', $limba));
         }
         // Cererea poate veni din lanțul cronului, care renunță la așteptare: rularea continuă și fără client.

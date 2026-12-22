@@ -640,6 +640,11 @@ final class PlataOnline
      */
     public function dinAnunt(array $e): bool
     {
+        // Taxa locală plătită online după fișă (16.12.2026): sesiunile, rambursările și contestările ei au drumul lor (Plati\TaxaOnline), la fel
+        // și la reluarea din cron (reiaAnunturile trece tot pe aici).
+        if ($this->app->taxaOnline()->esteAnuntTaxa($e)) {
+            return $this->app->taxaOnline()->dinAnunt($e);
+        }
         $tip = (string) ($e['type'] ?? '');
         $o = (array) ($e['data']['object'] ?? []);
         $id = $this->comandaDin($o);

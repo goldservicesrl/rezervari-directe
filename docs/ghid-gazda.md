@@ -548,6 +548,35 @@ Fișierele din `public_html` și linia cronului nu se schimbă la actualizare. F
 
 Cine are acces complet la contul dumneavoastră cPanel are acces și la site. Păstrați parola cPanel în siguranță și porniți verificarea în doi pași și acolo, dacă găzduirea o oferă.
 
+### Intrarea în panou din aceeași rețea cu altcineva
+
+Limitele de la încercările greșite se numără pe adresa de la care vine încercarea. Când vă conectați cu parola corectă de pe un dispozitiv pe care v-ați mai conectat, site-ul vă recunoaște printr-un cookie semnat și vă lasă să intrați chiar dacă altcineva din aceeași rețea (un birou, o rețea mobilă) a consumat limita rețelei. Parola și codul verificării în doi pași se cer ca înainte. Pe un dispozitiv nou, într-o rețea în care cineva a greșit de multe ori parola, așteptați trecerea ferestrei de blocare (cel mult o oră).
+
+### Site-ul în spatele Cloudflare sau al altui proxy
+
+Fără o setare, site-ul socotește că fiecare cerere vine de la adresa care a deschis conexiunea. În spatele Cloudflare sau al unui proxy de găzduire, acea adresă este a proxy-ului, iar limitele de securitate (cel mult 5 rezervări pe oră de la o rețea, intrarea în panou, codurile de pe e-mail) se numără atunci pentru toți vizitatorii la un loc. Panoul vă arată pe Acasă, la „De știut”, un mesaj când cererea dumneavoastră are antetele unui proxy cunoscut, împreună cu rândul de pus în configurare.
+
+Setarea se face în `config.php`, din dosarul privat (cu File Manager din cPanel, la **Edit**), adăugând rândul propus, de exemplu pentru Cloudflare:
+
+```
+'proxy_increzut' => ['173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22', '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32'],
+```
+
+Pentru alt proxy, puneți adresa proxy-ului (cea arătată în mesajul din panou) cu `/32`, sau rețeaua lui. Lista Cloudflare actuală este pe cloudflare.com/ips. Adăugați în listă numai proxy-uri ale dumneavoastră sau ale găzduirii: site-ul va crede adresa vizitatorului scrisă de ele în antetul `X-Forwarded-For`. După salvare, mesajul din panou dispare.
+
+### Cheia de criptare în afara dosarului bazei de date
+
+Cheia de criptare (`cheie.bin`) stă implicit lângă baza de date, în dosarul privat. Datele oaspeților sunt criptate cu ea, deci o scurgere a bazei sau a unei copii de siguranță, fără cheie, nu le arată. Dacă păstrați cheia în alt dosar (de exemplu `/home/<cont>/cazo-chei/`, în afara `public_html` și a `cazo-privat`), o copie a dosarului privat nu mai conține și cheia.
+
+Pașii:
+
+1. În File Manager, creați dosarul `cazo-chei` lângă `cazo-privat` și setați-i permisiunile la 0700.
+2. Mutarea se face cu comanda `php bin/cazo muta-cheia --dir=<dosarul instalării> --la=/home/<cont>/cazo-chei/cheie.bin` (cere acces la linia de comandă). Fără linia de comandă, copiați `cheie.bin` cu File Manager în `cazo-chei`, setați-i permisiunile la 0600 și adăugați în `config.php` rândul `'cheie_cale' => '/home/<cont>/cazo-chei/cheie.bin',`.
+3. Deschideți site-ul și panoul și verificați că merg.
+4. Abia apoi ștergeți vechiul `cheie.bin` din `cazo-privat`.
+
+Păstrați oricum o copie a cheii într-un loc sigur, în afara contului de găzduire: fără ea, copiile de siguranță nu se mai pot reface.
+
 ## 12. Datele oaspeților (GDPR) și termenele de păstrare
 
 ### Cine răspunde de date
@@ -601,11 +630,19 @@ Cronul pornește la intervale regulate lucrările de fundal: confirmarea plăți
 */5 * * * * php -q /home/<cont>/cazo-privat/cron.php
 ```
 
-Dacă găzduirea nu are PHP în linia de comandă, folosiți varianta cu adresa (tokenul îl găsiți în panou):
+Dacă găzduirea nu are PHP în linia de comandă, folosiți varianta cu adresa (tokenul îl găsiți în panou). Varianta recomandată trimite tokenul într-un antet, ca să nu apară în jurnalele de acces ale găzduirii:
+
+```
+*/5 * * * * curl -s -H "X-Cazo-Cron: <token>" https://domeniul-dumneavoastră.ro/_cron
+```
+
+Un serviciu de cron care nu poate trimite antete folosește adresa cu token, care merge în continuare:
 
 ```
 */5 * * * * curl -s https://domeniul-dumneavoastră.ro/_cron/<token>
 ```
+
+Cine are tokenul poate porni lucrările site-ului, dar nu poate citi sau schimba date. Păstrați-l doar pentru dumneavoastră.
 
 Fără cron, site-ul merge oricum: lucrările pornesc și după vizitele oaspeților și când deschideți panoul. Cronul le face însă la timp. Panoul vă arată când a rulat ultima dată și vă avertizează după 30 de minute fără rulare. Când lucrările au stat cel puțin o oră (de exemplu noaptea, fără vizitatori), panoul vă arată pe Acasă, timp de 24 de ore, intervalul în care au stat și vă cere linia de cron. Plata online merge mai departe: înainte să o oprească, site-ul citește din nou camerele libere din EasyCheck și o oprește doar dacă citirea eșuează.
 

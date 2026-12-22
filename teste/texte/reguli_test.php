@@ -276,8 +276,9 @@ return [
         foreach (['ro', 'en'] as $c) {
             foreach ($toate()[$c] as $et => $t) {
                 // Excepția GA4 (16.12.2026): măsurarea cu Google Analytics cere acordul vizitatorului, deci bannerul și
-                // paragrafele despre ea trebuie să-l numească; ele apar doar cu măsurarea pornită de gazdă.
-                if (preg_match('~^(?:[a-z]{2}:)?(?:ga4\.banner\.|legal\.statistici\.(?:pornite|cookie)$)~', (string) $et)) {
+                // paragrafele despre ea trebuie să-l numească; ele apar doar cu măsurarea pornită de gazdă. Excepția „Vedeți pe Google Maps” (SEO-06,
+                // 22.12.2026): legătura spre profilul Google al gazdei apare doar cu adresa lui trecută în panou.
+                if (preg_match('~^(?:[a-z]{2}:)?(?:ga4\.banner\.|legal\.statistici\.(?:pornite|cookie)$|harta\.google$)~', (string) $et)) {
                     continue;
                 }
                 adevarat(!preg_match($furnizori, $t, $x), "$et numește furnizorul „" . ($x[0] ?? '') . '”');

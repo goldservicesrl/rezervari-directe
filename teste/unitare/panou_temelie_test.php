@@ -105,6 +105,10 @@ return [
             if ($nume === 'admin/baza.twig') {
                 $t = str_replace('<script src="{{ js_ramane }}" defer></script>', '', $t);
             }
+            // UX-07, UX-19: scripturile pozelor și al parolei, tot fișiere din /_c/admin/ (fără cod în pagină).
+            if (in_array($nume, ['admin/poze.twig', 'admin/local-camere.twig', 'instalare/administrator.twig'], true)) {
+                $t = (string) preg_replace('~<script src="\{\{ (js_poze|js_parola) \}\}" defer></script>~', '', $t);
+            }
             adevarat(!preg_match('~<script|\sstyle\s*=|\son[a-z]+\s*=|javascript:~i', $t), $nume);
         }
         $baza = (string) file_get_contents(Mediu::radacina() . '/vederi/admin/baza.twig');

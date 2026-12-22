@@ -74,7 +74,7 @@ a:hover { color: var(--ga-gri); }
 a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px solid var(--pg-culoare-text); outline-offset: 3px; }
 .ga-latime { max-width: 79rem; margin: 0 auto; padding: 0 var(--ga-gut); }
 .ga-gri { color: var(--ga-gri); }
-.ga-salt { position: absolute; left: -100vw; top: 0; padding: 0.5rem 1rem; background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); }
+.ga-salt { position: absolute; left: -100vw; top: 0; display: inline-flex; align-items: center; min-height: 44px; padding: 0.5rem 1rem; background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); }
 .ga-salt:focus { left: 0.5rem; z-index: 30; }
 
 /* antetul: pe telefon numele și „Rezervați” pe primul rând, meniul dedesubt */

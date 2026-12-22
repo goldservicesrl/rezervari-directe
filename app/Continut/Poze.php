@@ -38,6 +38,8 @@ final class Poze
     public const CATEGORII = ['exterior', 'intrare', 'living', 'camera', 'dormitor', 'bucatarie', 'loc_de_masa', 'baie', 'spatiu_lucru', 'balcon', 'terasa', 'gradina',
         'piscina', 'spatii_comune', 'restaurant', 'parcare', 'priveliste', 'imprejurimi', 'altele'];
     public const CU_INDICE = ['camera', 'dormitor', 'baie'];
+    /** Lungimea maximă a textului alternativ scris de gazdă pentru o poză (SEO-09), pe limbă. */
+    public const ALT_MAXIM = 200;
 
     public function __construct(private Baza $baza, private Ceas $ceas, private string $dirPublic)
     {
@@ -123,7 +125,7 @@ final class Poze
      * Alegerile gazdei pe o poză a proprietății (din EasyCheck sau încărcată): categoria, indicele, principala, ordinea,
      * ascunderea. O singură poză principală.
      */
-    public function seteaza(string $sha, ?string $categorie, ?int $indice, bool $principala, int $ordine, bool $ascunsa): bool
+    public function seteaza(string $sha, ?string $categorie, ?int $indice, bool $principala, int $ordine, bool $ascunsa, ?array $alt = null): bool
     {
         if (!preg_match('~^[0-9a-f]{64}$~', $sha) || $this->baza->valoare('SELECT 1 FROM {poze} WHERE sha256 = ?', [$sha]) === null) {
             return false;
@@ -132,11 +134,14 @@ final class Poze
         $incarcata = $this->baza->valoare('SELECT 1 FROM {poze} WHERE sha256 = ? AND url_sursa = ?', [$sha, self::SURSA_LOCALA]) !== null;
         $categorie = $incarcata && in_array($categorie, self::CATEGORII, true) ? $categorie : null;
         $indice = $categorie !== null && in_array($categorie, self::CU_INDICE, true) && $indice !== null && $indice >= 1 && $indice <= 20 ? $indice : null;
-        $this->baza->tranzactie(function () use ($sha, $categorie, $indice, $principala, $ordine, $ascunsa): void {
+        // SEO-09: textul alternativ al pozei, în română și în engleză (JSON pe limbi); null lasă textul de acum neatins, gol = formula automată.
+        $altJson = $alt !== null ? self::altJson($alt) : null;
+        $this->baza->tranzactie(function () use ($sha, $categorie, $indice, $principala, $ordine, $ascunsa, $alt, $altJson): void {
             if ($principala) {
                 $this->baza->executa('UPDATE {poze_local} SET principala = 0 WHERE camera IS NULL');
             }
-            $date = ['rol' => $categorie, 'indice' => $indice, 'principala' => (int) $principala, 'ordine' => max(-999, min(9999, $ordine)), 'ascunsa' => (int) $ascunsa];
+            $date = ['rol' => $categorie, 'indice' => $indice, 'principala' => (int) $principala, 'ordine' => max(-999, min(9999, $ordine)), 'ascunsa' => (int) $ascunsa]
+                + ($alt !== null ? ['alt' => $altJson] : []);
             if ($this->baza->valoare('SELECT 1 FROM {poze_local} WHERE sha256 = ? AND camera IS NULL', [$sha]) !== null) {
                 $set = implode(', ', array_map(static fn (string $k): string => "$k = ?", array_keys($date)));
                 $this->baza->executa("UPDATE {poze_local} SET $set WHERE sha256 = ? AND camera IS NULL", [...array_values($date), $sha]);
@@ -145,8 +150,24 @@ final class Poze
             }
             // Rândul camerei (alocarea) urmează categoria și locul pozei.
             $this->baza->executa('UPDATE {poze_local} SET rol = ?, ordine = ? WHERE sha256 = ? AND camera IS NOT NULL', [$categorie, max(-999, min(9999, $ordine)), $sha]);
+            if ($alt !== null) {
+                $this->baza->executa('UPDATE {poze_local} SET alt = ? WHERE sha256 = ? AND camera IS NOT NULL', [$altJson, $sha]);
+            }
         });
         return true;
+    }
+
+    /** Textele alternative (`['ro' => ..., 'en' => ...]`) ca JSON, doar cu limbile scrise; null când ambele lipsesc. */
+    public static function altJson(array $alt): ?string
+    {
+        $v = [];
+        foreach (['ro', 'en'] as $l) {
+            $x = trim((string) ($alt[$l] ?? ''));
+            if ($x !== '') {
+                $v[$l] = mb_substr($x, 0, self::ALT_MAXIM);
+            }
+        }
+        return $v === [] ? null : json_encode($v, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -156,7 +177,7 @@ final class Poze
      */
     public function aloca(string $sha, ?string $camera): bool
     {
-        $r = $this->baza->rand('SELECT rol, ordine FROM {poze_local} WHERE sha256 = ? AND camera IS NULL AND incarcata = 1', [$sha]);
+        $r = $this->baza->rand('SELECT rol, ordine, alt FROM {poze_local} WHERE sha256 = ? AND camera IS NULL AND incarcata = 1', [$sha]);
         if ($r === null) {
             return false;
         }
@@ -168,7 +189,7 @@ final class Poze
         $this->baza->tranzactie(function () use ($sha, $camera, $r): void {
             $this->baza->executa('DELETE FROM {poze_local} WHERE sha256 = ? AND camera IS NOT NULL', [$sha]);
             if ($camera !== null && $camera !== '') {
-                $this->baza->insereaza('poze_local', ['sha256' => $sha, 'camera' => $camera, 'rol' => $r['rol'], 'ordine' => (int) $r['ordine'], 'incarcata' => 0,
+                $this->baza->insereaza('poze_local', ['sha256' => $sha, 'camera' => $camera, 'rol' => $r['rol'], 'ordine' => (int) $r['ordine'], 'alt' => $r['alt'], 'incarcata' => 0,
                     'creat_la' => $this->ceas->moment()]);
             }
         });
@@ -250,6 +271,8 @@ final class Poze
             $rez[] = ['sha256' => $x['sha256'], 'latime' => $x['latime'], 'inaltime' => $x['inaltime'], 'categorie' => $cat,
                 'ec' => $incarcata ? null : $ec[$sha],
                 'indice' => $incarcata && isset($r['indice']) ? (int) $r['indice'] : null,
+                // Textul alternativ scris de gazdă (JSON pe limbi), când există; câmpul din panou îl adaugă alt capăt al lucrării.
+                'alt' => is_string($r['alt'] ?? null) && trim((string) $r['alt']) !== '' ? (string) $r['alt'] : null,
                 '_cheie' => [-(int) ($r['principala'] ?? 0), $ales ? (int) $r['ordine'] : (int) $x['implicit'], $ales ? 0 : 1, (int) $x['implicit']]];
         }
         usort($rez, static fn (array $a, array $b): int => $a['_cheie'] <=> $b['_cheie']);
@@ -286,9 +309,16 @@ final class Poze
             $rez[] = ['sha256' => $s, 'incarcata' => (int) ($r['incarcata'] ?? 0) === 1, 'categorie' => $r['rol'] ?? '', 'indice' => $r['indice'] ?? null,
                 'principala' => (int) ($r['principala'] ?? 0) === 1, 'ordine' => (int) ($r['ordine'] ?? 0), 'ascunsa' => (int) ($r['ascunsa'] ?? 0) === 1,
                 'gata' => ($p['stare'] ?? null) === 'derivata', 'fisiere_lipsa' => ($p['stare'] ?? null) === 'derivata' && !$this->areFisiere($s),
-                'camera' => $alocari[$s] ?? null];
+                'camera' => $alocari[$s] ?? null, 'alt_ro' => (string) (self::jsonAlt($r['alt'] ?? null)['ro'] ?? ''), 'alt_en' => (string) (self::jsonAlt($r['alt'] ?? null)['en'] ?? '')];
         }
         return $rez;
+    }
+
+    /** @return array<string, string> textul alternativ al unui rând `poze_local` (JSON pe limbi), sau gol */
+    private static function jsonAlt(mixed $alt): array
+    {
+        $v = is_string($alt) && $alt !== '' ? json_decode($alt, true) : null;
+        return is_array($v) ? array_map('strval', array_filter($v, 'is_string')) : [];
     }
 
     private function dirMedia(): string

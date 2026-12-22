@@ -95,6 +95,18 @@ final class Format
         return ($bani < 0 ? '-' : '') . ($limba === 'ro' ? $n . ' lei' : 'RON ' . $n);
     }
 
+    /**
+     * Doar numărul sumei, fără monedă (celulele calendarului, UX-13): „480”, „620,79”; în engleză „480”, „620.79”.
+     * Moneda apare o dată, în unitatea calendarului („prețuri în lei pe noapte”).
+     */
+    public static function baniFaraMoneda(int $bani, string $limba): string
+    {
+        $semn = $bani < 0 ? '-' : '';
+        $abs = abs($bani);
+        $n = self::numar(intdiv($abs, 100), $limba);
+        return $semn . ($abs % 100 === 0 ? $n : $n . ($limba === 'ro' ? ',' : '.') . sprintf('%02d', $abs % 100));
+    }
+
     /** O zi „AAAA-LL-ZZ” (fără fus: zilele sunt calendaristice). */
     public static function zi(string $zi, string $limba): string
     {

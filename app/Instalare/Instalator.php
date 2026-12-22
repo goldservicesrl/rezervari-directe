@@ -71,6 +71,13 @@ final class Instalator
     public const BLOCARE_COD = 900;
     /** Câte conexiuni cu încercări greșite ține starea (cele mai noi). */
     public const CLIENTI_COD = 500;
+    /**
+     * Limita globală a codului (audit 22.12.2026, SP-10): cel mult INCERCARI_GLOBALE_COD încercări greșite pe tot instalatorul în
+     * FEREASTRA_GLOBALA_COD secunde, din orice număr de conexiuni. Peste ea, orice încercare (și cu codul corect) așteaptă până la
+     * sfârșitul ferestrei: altfel cine are multe adrese IPv6 ar ocoli limita pe conexiune și lista celor 500 de conexiuni ținute minte.
+     */
+    public const INCERCARI_GLOBALE_COD = 200;
+    public const FEREASTRA_GLOBALA_COD = 3600;
     public const ALFABET_COD = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
     /**
@@ -206,7 +213,7 @@ final class Instalator
             return $this->tehnic(Raspuns::text(Verificari::MARCAJ_RESCRIERE));
         }
         // Anunțurile și cronul extern ajung la aplicația instalării în curs (de la pasul bazei de date).
-        if (in_array($c->cale, ['/easycheck-anunt', '/stripe-anunt'], true) || str_starts_with($c->cale, '/_cron/')) {
+        if (in_array($c->cale, ['/easycheck-anunt', '/stripe-anunt', '/_cron'], true) || str_starts_with($c->cale, '/_cron/')) {
             if (!is_file($this->privat . '/' . Loc::CONFIG_LUCRU) || !is_file($this->privat . '/cheie.bin')) {
                 return $this->tehnic(Raspuns::text('Not Found', 404));
             }
@@ -511,6 +518,13 @@ final class Instalator
     private function verificaCod(Cerere $c): Raspuns
     {
         $acum = $this->acum();
+        $global = (array) $this->stare->get('cod_global', []);
+        if ($acum - (int) ($global['de_la'] ?? 0) >= self::FEREASTRA_GLOBALA_COD) {
+            $global = ['de_la' => $acum, 'n' => 0];
+        }
+        if ((int) ($global['n'] ?? 0) >= self::INCERCARI_GLOBALE_COD) {
+            return $this->asteptareCod((int) $global['de_la'] + self::FEREASTRA_GLOBALA_COD - $acum, $c, 'instalare.cod.asteptare_global');
+        }
         $client = self::cheieClient($c->ip);
         $clienti = self::clientiActivi((array) $this->stare->get('cod_clienti', []), $acum);
         $al = $clienti[$client] ?? ['n' => 0, 'pana' => 0, 'la' => $acum];
@@ -535,15 +549,16 @@ final class Instalator
         $n = (int) $al['n'] + 1;
         $blocat = $n >= self::INCERCARI_COD;
         $clienti[$client] = ['n' => $blocat ? 0 : $n, 'pana' => $blocat ? $acum + self::BLOCARE_COD : 0, 'la' => $acum];
-        $this->stare->pune('cod_clienti', self::clientiActivi($clienti, $acum))->salveaza();
+        $global['n'] = (int) ($global['n'] ?? 0) + 1;
+        $this->stare->pune('cod_clienti', self::clientiActivi($clienti, $acum))->pune('cod_global', $global)->salveaza();
         return $blocat ? $this->asteptareCod(self::BLOCARE_COD, $c) : $this->pagina(1, $c, ['eroare' => 'instalare.cod.gresit'], 403);
     }
 
-    private function asteptareCod(int $secunde, Cerere $c): Raspuns
+    private function asteptareCod(int $secunde, Cerere $c, string $text = 'instalare.cod.asteptare'): Raspuns
     {
         $minute = max(1, (int) ceil($secunde / 60));
-        return $this->pagina(1, $c, ['eroare' => 'instalare.cod.asteptare', 'eroare_p' => ['minute' => $minute]], 429)
-            ->antet('Retry-After', (string) $secunde);
+        return $this->pagina(1, $c, ['eroare' => $text, 'eroare_p' => ['minute' => $minute]], 429)
+            ->antet('Retry-After', (string) max(1, $secunde));
     }
 
     /** Amprenta conexiunii: adresa IPv4 sau rețeaua IPv6 /64 (o singură conexiune primește de obicei o /64 întreagă). */
@@ -1289,7 +1304,8 @@ final class Instalator
             $eroare = 'instalare.admin.eroare_limba';
         } elseif (mb_strlen($parola) < Parole::MINIM || strlen($parola) > 4096) {
             $eroare = 'instalare.admin.eroare_scurta';
-        } elseif (!hash_equals($parola, (string) ($c->camp('parola2') ?? ''))) {
+        } elseif ($c->camp('parola2') !== null && !hash_equals($parola, (string) $c->camp('parola2'))) {
+            // UX-19 (c): cu JavaScript, butonul „Arată” ține locul celei de-a doua introduceri (câmpul lipsește din formular).
             $eroare = 'instalare.admin.eroare_diferite';
         } elseif (ParoleCompromise::compromisa($parola, [(string) strstr($email, '@', true), self::domeniu($app->config()->origine()),
             explode('.', self::domeniu($app->config()->origine()))[0], $app->modelVedere('ro')->nume()])) {
@@ -1651,6 +1667,9 @@ final class Instalator
                 $d['comanda'] = self::comandaCron($this->privat);
                 $d['linie'] = self::linieCron($this->privat);
                 $d['extern'] = $app->url()->absolut('/_cron/' . (string) $app->secrete()->citeste('cron_token'));
+                // SP-07: aceeași rulare, cu tokenul în antet, pentru serviciile care pot trimite antete.
+                $d['extern_adresa'] = $app->url()->absolut('/_cron');
+                $d['extern_antet'] = 'X-Cazo-Cron: ' . (string) $app->secrete()->citeste('cron_token');
                 $d['cron'] = $this->stareCron();
                 $d['verificat'] = $c->param('verificat') === '1';
                 break;
@@ -1692,8 +1711,11 @@ final class Instalator
         } catch (\Throwable) {
         }
         $css = '';
+        $jsParola = '';
         try {
-            $css = (new Active(Aplicatie::radacina(), $this->public, $this->privat, Aplicatie::versiune()))->nucleu()['admin.css'] ?? '';
+            $nucleu = (new Active(Aplicatie::radacina(), $this->public, $this->privat, Aplicatie::versiune()))->nucleu();
+            $css = $nucleu['admin.css'] ?? '';
+            $jsParola = $nucleu['admin/parola.js'] ?? '';
         } catch (\Throwable) {
             // Fără foaia de stil publicată, pagina rămâne lizibilă: lista pașilor e o listă numerotată obișnuită.
         }
@@ -1706,6 +1728,7 @@ final class Instalator
         $html = $env->render('instalare/' . $vedere . '.twig', $d + [
             'limba' => $this->limba,
             'css' => $css,
+            'js_parola' => $jsParola,
             'pasi' => $pasi,
             'total_pasi' => count(self::PASI),
             'titlu_pas' => isset($d['pas'], self::PASI[$d['pas']]) ? 'instalare.pas.' . self::PASI[$d['pas']] : null,

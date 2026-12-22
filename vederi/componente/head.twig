@@ -22,7 +22,11 @@
 <meta property="og:url" content="{{ meta.canonic }}">
 <meta property="og:locale" content="{{ meta.og_locale }}">
 {% if meta.og_imagine %}<meta property="og:image" content="{{ meta.og_imagine }}">
-{% endif %}
+{% if meta.og_latime %}<meta property="og:image:width" content="{{ meta.og_latime }}">
+<meta property="og:image:height" content="{{ meta.og_inaltime }}">
+{% endif %}{% if meta.og_alt %}<meta property="og:image:alt" content="{{ meta.og_alt }}">
+{% endif %}{% endif %}
+<meta name="twitter:card" content="{{ meta.og_imagine ? 'summary_large_image' : 'summary' }}">
 {% if meta.schema ?? null %}<script type="application/ld+json">{{ meta.schema|raw }}</script>
 {% endif %}
 {% for f in fonturi %}<link rel="preload" href="{{ f }}" as="font" type="font/woff2" crossorigin>

@@ -26,8 +26,8 @@ defined('CAZO') or exit;
  */
 final class Taxa
 {
-    /** Cererile pe minut de pe aceeași rețea (/24): o pagină de plată nu cere mai mult. */
-    public const LIMITA_MINUT = 20;
+    /** Cererile pe minut de pe aceeași rețea (/24): un oaspete deschide linkul de câteva ori, un bot nu mai ciocănește (16.12.2026: 5, nu 20). */
+    public const LIMITA_MINUT = 5;
 
     public static function deschide(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
     {
@@ -60,6 +60,14 @@ final class Taxa
                 $app->url()->absolut('/taxa/' . $jeton, $limba));
         } catch (EroareStripe $e) {
             $app->jurnal()->avertisment('Sesiunea de plată a taxei locale', ['eroare' => mb_substr($e->getMessage(), 0, 200)]);
+            return self::pagina($app, $c, $limba, $jeton, 'eroare', []);
+        }
+        if ($s['platita']) {
+            // Sesiunea veche s-a plătit între timp: nu se deschide alta, plata se raportează la EasyCheck.
+            $app->dupaRaspuns(static fn () => $app->taxaOnline()->sarcina());
+            return self::pagina($app, $c, $limba, $jeton, 'platita', $v['date']);
+        }
+        if ($s['ocupat']) {
             return self::pagina($app, $c, $limba, $jeton, 'eroare', []);
         }
         return Raspuns::redirectare($s['url'], 303)->antet('Cache-Control', 'no-store');

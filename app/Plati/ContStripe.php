@@ -299,7 +299,9 @@ final class ContStripe
         return array_filter([
             'id' => is_string($o['id'] ?? null) ? $o['id'] : null,
             'object' => is_string($o['object'] ?? null) ? $o['object'] : null,
-            'metadata' => is_string($o['metadata']['comanda'] ?? null) ? ['comanda' => $o['metadata']['comanda']] : null,
+            // `comanda` (rezervări) sau `taxa` (taxa locală.2026): fără ea, un anunț al taxei reluat din cron s-ar pierde pe drumul rezervărilor.
+            'metadata' => array_filter(['comanda' => is_string($o['metadata']['comanda'] ?? null) ? $o['metadata']['comanda'] : null,
+                'taxa' => is_string($o['metadata']['taxa'] ?? null) && preg_match('~^tx_[0-9a-f]{24}\z~', $o['metadata']['taxa']) ? $o['metadata']['taxa'] : null], static fn ($v): bool => $v !== null) ?: null,
             'client_reference_id' => is_string($o['client_reference_id'] ?? null) ? $o['client_reference_id'] : null,
             'payment_intent' => is_string($pi) ? $pi : (is_array($pi) && is_string($pi['id'] ?? null) ? $pi['id'] : null),
             'amount_refunded' => is_int($o['amount_refunded'] ?? null) ? $o['amount_refunded'] : null,

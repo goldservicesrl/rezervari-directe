@@ -115,6 +115,39 @@ final class TransportLocal implements Transport
         if ($m !== 'POST') {
             return self::eroare(404, 'negasit');
         }
+        // SP-05 (audit 22.12.2026): verificarea nopților și scrierea rezervării se fac sub același zăvor, ca două cereri simultane
+        // să nu poată ține aceeași cameră. Rutele de scriere trec pe rând (site-ul fără cheie are puține scrieri).
+        return $this->subZavor(fn (): RaspunsEc => $this->scrieri($m, $r, $a, $corp));
+    }
+
+    /** Zăvorul rezervărilor locale: numele, valabilitatea unui deținător mort și cât așteaptă o cerere ajunsă a doua. */
+    public const ZAVOR = 'local:rezervari';
+    public const ZAVOR_SECUNDE = 30;
+    /** Cât așteaptă (ms) o cerere ajunsă a doua; valoare statică doar ca testele să o scurteze. */
+    public static int $asteptareZavorMs = 10000;
+
+    /** Rulează $f ținând zăvorul; o cerere care nu-l capătă în $asteptareZavorMs primește 503, fără să scrie nimic. */
+    private function subZavor(\Closure $f): RaspunsEc
+    {
+        $zavor = $this->app->zavor();
+        $limita = hrtime(true) + self::$asteptareZavorMs * 1_000_000;
+        $detinator = null;
+        while (($detinator = $zavor->ia(self::ZAVOR, self::ZAVOR_SECUNDE)) === null) {
+            if (hrtime(true) >= $limita) {
+                return self::eroare(503, 'ocupat');
+            }
+            usleep(random_int(15000, 40000));
+        }
+        try {
+            return $f();
+        } finally {
+            $zavor->elibereaza(self::ZAVOR, $detinator);
+        }
+    }
+
+    /** POST-urile care scriu, sub zăvor (vezi subZavor). */
+    private function scrieri(string $m, string $r, array $a, ?string $corp): RaspunsEc
+    {
         if ($r === '/rezervari' || $r === '/cereri') {
             return $this->idempotent($a, $corp, fn (): RaspunsEc => $r === '/cereri' ? $this->cerereNoua($corp) : $this->rezervareNoua($corp));
         }
@@ -158,6 +191,8 @@ final class TransportLocal implements Transport
             'contact' => ['email' => $p['contact']['email'] !== '' ? $p['contact']['email'] : null, 'telefon' => $p['contact']['telefon'] !== '' ? $p['contact']['telefon'] : null],
             'operator' => ['clasificari' => $p['clasificari']],
             'linkuri_platforme' => $p['linkuri_platforme'], 'note_platforme' => $p['note_platforme'], 'spatii_comune' => $p['spatii_comune'],
+            // Fără cheie, adresa profilului Google e cea din panou; câmpul rămâne în forma răspunsului EasyCheck.
+            'profil_google' => null,
             'poze' => $p['poze'],
         ];
     }

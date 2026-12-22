@@ -20,6 +20,8 @@ declare(strict_types=1);
 //   email        [--dir=local] --gazda=smtp.exemplu.ro [--port=587] [--securitate=tls|ssl|niciuna] [--utilizator=] [--parola=]
 //                [--expeditor=rezervari@domeniu.ro] [--nume-expeditor=]  SMTP-ul cutiei de e-mailuri (panoul E-mailuri vine într-o versiune următoare)
 //   comenzi      [--dir=local]                                         ultimele comenzi, cu starea și jurnalul tranzițiilor
+//   muta-cheia   [--dir=local] --la=/cale/absoluta/cheie.bin [--sterge-vechea]
+//                                                                      cheia-mamă în afara dosarului bazei (SP-08): copia, `cheie_cale` în config.php
 //   tema-phar    [--iesire=cazo-tema.phar]                           unealta autorilor de teme (bin/cazo-tema), cu nucleul
 
 if (PHP_SAPI !== 'cli') {
@@ -190,6 +192,27 @@ switch ($comanda) {
         echo "docs/texte-de-aprobat.md: $n texte.\n";
         break;
 
+    case 'muta-cheia':
+        $la = (string) ($opt['la'] ?? '');
+        $config = \Cazo\Nucleu\Config::dinDosar($privat);
+        $de = Aplicatie::caleCheie($config, $privat);
+        \Cazo\Securitate\Chei::muta($de, $la);
+        if (realpath($de) !== realpath($la)) {
+            \Cazo\Nucleu\Config::scrie($privat, ['cheie_cale' => $la] + $config->toate());
+            // Site-ul trebuie să pornească cu noua cale înainte să dispară cheia veche.
+            Aplicatie::dinDosar($privat);
+            echo "Cheia-mamă e acum la $la; config.php are `cheie_cale`.\n";
+            if (isset($opt['sterge-vechea'])) {
+                unlink($de);
+                echo "Cheia veche ($de) a fost ștearsă.\n";
+            } else {
+                echo "Cheia veche rămâne la $de; ștergeți-o după ce verificați site-ul (sau repetați cu --sterge-vechea).\n";
+            }
+        } else {
+            echo "Cheia-mamă e deja la $la.\n";
+        }
+        break;
+
     case 'tema-phar':
         // cazo-tema.phar cere phar.readonly=0; comanda se re-lansează singură cu el.
         if (ini_get('phar.readonly')) {
@@ -201,6 +224,6 @@ switch ($comanda) {
         break;
 
     default:
-        echo "Folosire: bin/cazo configureaza|migreaza|serveste|cron|stare|texte|easycheck|sincronizeaza|oglinda|admin|email|comenzi|tema-phar [--dir=local] ...\n";
+        echo "Folosire: bin/cazo configureaza|migreaza|serveste|cron|stare|texte|easycheck|sincronizeaza|oglinda|admin|email|comenzi|muta-cheia|tema-phar [--dir=local] ...\n";
         exit($comanda === 'ajutor' ? 0 : 1);
 }

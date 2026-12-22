@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Cazo\Teme;
 
 use Cazo\Baza\Baza;
+use Cazo\Continut\ProfilGoogle;
 use Cazo\EasyCheck\Oglinda;
 use Cazo\EasyCheck\Poze;
 use Cazo\I18n\Format;
 use Cazo\I18n\Traducator;
+use Cazo\Local\Mod;
 use Cazo\Nucleu\Cai;
 use Cazo\Nucleu\Url;
 use Cazo\Pret\PretNoapte;
@@ -40,6 +42,12 @@ final class ModelVedere
     /** Adresa paginii proprietății acestui model, la un site cu mai multe chei (meniul „Camere” duce acolo); null la o singură cheie. */
     public ?\Closure $urlProprietate = null;
 
+    /**
+     * Adresa profilului Google salvată în panou ține loc de cea din EasyCheck. La un site cu mai multe proprietăți e false:
+     * setarea e una pe site și ar lega pagina Google a unei proprietăți de alta.
+     */
+    public bool $profilDinPanou = true;
+
     /** Slugurile camerelor luate de proprietățile dinaintea acesteia (unice pe tot site-ul), pentru limba modelului; null la o singură cheie. */
     public ?\Closure $sluguriOcupate = null;
     /** @var list<string>|null */
@@ -58,6 +66,8 @@ final class ModelVedere
         private bool $accesibilitate = true,
         /** Sigla site-ului: fn(): ?array, Sigla::pentruTema, citită la fiecare randare. */
         private ?\Closure $sigla = null,
+        /** Setările site-ului (fn(string $cheie): mixed), pentru profilul Google al gazdei. */
+        private ?\Closure $setare = null,
     ) {
     }
 
@@ -117,9 +127,10 @@ final class ModelVedere
                 $poza['legenda'] = $legenda;
                 $poza['categorie'] = $x['categorie'];
             }
-            if ($poza['legenda'] !== '') {
-                $poza['alt'] = $this->t->t('poza.alt_categorie', ['categorie' => $poza['legenda'], 'nume' => (string) ($p['nume'] ?? ''), 'n' => (string) ($i + 1)]);
-            }
+            // SEO-09: „{Categorie} – {Tip} {Nume}, {Localitate}”, sau textul alternativ scris de gazdă pentru poză, când există.
+            $propriu = is_string($x['alt'] ?? null) ? (self::json($x['alt'])[$l] ?? null) : null;
+            $poza['alt'] = is_string($propriu) && trim($propriu) !== '' ? trim($propriu)
+                : TitluriSeo::alt($this->t, $this->contextSeo(), (string) $poza['legenda'], $poza['legenda'] === '' ? $i + 1 : 0);
             $poze[] = $poza;
         }
         $coord = $p['coordonate'] ?? null;
@@ -137,7 +148,14 @@ final class ModelVedere
                 // Pe lista proprietăților, antetul nu arată orașul primei proprietăți.
                 'localitate' => $this->numeSite !== null ? '' : (string) ($p['adresa']['localitate'] ?? ''),
                 'judet' => (string) ($p['adresa']['judet'] ?? ''),
+                // SEO-05, SEO-16: codul poștal de 6 cifre, când gazda l-a trecut.
+                'cod_postal' => \Cazo\Local\Depozit::codPostal($p['adresa']['cod_postal'] ?? ''),
             ],
+            // Adresa profilului Google al gazdei (din EasyCheck sau, fără ea, din panou), validată, sau gol.
+            'profil_google' => $this->profilGoogle(),
+            // SEO-08: textele gazdei „Cum ajungeți” și „Ce puteți vizita în {localitate}”, pe paragrafe, în limba paginii (altfel în română).
+            'cum_ajungeti' => $this->paragrafe('cum_ajungeti'),
+            'de_vizitat' => $this->paragrafe('de_vizitat'),
             'coordonate' => is_array($coord) && is_numeric($coord['lat'] ?? null) && is_numeric($coord['lng'] ?? null) ? ['lat' => (float) $coord['lat'], 'lng' => (float) $coord['lng']] : null,
             'ore' => [
                 'checkin_de_la' => (string) ($p['ore']['checkin_de_la'] ?? ''),
@@ -157,6 +175,71 @@ final class ModelVedere
                 ? ['tip' => $x['tip'], 'eticheta' => $this->eticheta($x['eticheta'] ?? null)] : null, array_slice((array) ($p['spatii_comune'] ?? []), 0, 20)))),
             'poze' => $poze,
         ];
+    }
+
+    /**
+     * Profilul Google al gazdei, doar dacă adresa trece validarea. Pe site-ul legat de EasyCheck câștigă adresa din
+     * EasyCheck; cât EasyCheck n-o trimite, rămâne cea salvată în panou, doar la o singură proprietate. Fără cheie, doar
+     * cea din panou.
+     */
+    public function profilGoogle(): string
+    {
+        $ec = $this->profilGoogleEasyCheck();
+        if ($ec !== '' || !$this->profilDinPanou) {
+            return $ec;
+        }
+        $v = $this->setare !== null ? ($this->setare)('seo.profil_google') : null;
+        return ProfilGoogle::valideaza(is_string($v) ? $v : '') ?? '';
+    }
+
+    /**
+     * Adresa din `GET /proprietate` (`profil_google`), validată; gol pe site-ul fără cheie, la un EasyCheck mai vechi (fără
+     * câmp), la null sau la o adresă respinsă.
+     */
+    public function profilGoogleEasyCheck(): string
+    {
+        // După trecerea pe site-ul fără cheie, oglinda poate păstra încă răspunsul EasyCheck: adresa de acolo nu mai contează.
+        if ($this->setare !== null && ($this->setare)(Mod::SETARE) === Mod::LOCAL) {
+            return '';
+        }
+        $v = $this->oglinda->camp('proprietate', 'profil_google');
+        return ProfilGoogle::valideaza(is_string($v) ? $v : '') ?? '';
+    }
+
+    /** Un bloc de conținut al gazdei (`continut`, câmpul `text`), pe paragrafe despărțite de un rând gol; limba paginii, altfel româna. @return list<string> */
+    private function paragrafe(string $cheie): array
+    {
+        // O citire pe versiune de conținut: proprietate() se cheamă de mai multe ori pe pagină, iar salvarea din panou ridică versiunea.
+        $k = $cheie . '|' . $this->limba() . '|' . $this->oglinda->versiuneContinut();
+        if (isset($this->paragrafe[$k])) {
+            return $this->paragrafe[$k];
+        }
+        $text = '';
+        foreach (array_unique([$this->limba(), 'ro']) as $limba) {
+            $rand = $this->baza->rand('SELECT date FROM {continut} WHERE cheie = ? AND limba = ?', [$cheie, $limba]);
+            $d = $rand !== null ? json_decode((string) $rand['date'], true) : null;
+            if (is_array($d) && is_string($d['text'] ?? null) && trim($d['text']) !== '') {
+                $text = $d['text'];
+                break;
+            }
+        }
+        return $this->paragrafe[$k] = array_slice(array_values(array_filter(array_map('trim', preg_split('~\R\s*\R~u', $text) ?: []), 'strlen')), 0, 20);
+    }
+
+    /** @var array<string,list<string>> */
+    private array $paragrafe = [];
+
+    private ?array $contextSeo = null;
+
+    /** Datele proprietății pentru titlurile și textele alternative calculate (TitluriSeo): tipul, numele, localitatea. */
+    public function contextSeo(): array
+    {
+        if ($this->contextSeo === null) {
+            $p = $this->oglinda->proprietatePublica() ?? [];
+            $this->contextSeo = ['nume' => $this->nume(), 'tip' => (string) ($p['tip'] ?? ''),
+                'adresa' => ['localitate' => $this->numeSite !== null ? '' : trim((string) ($p['adresa']['localitate'] ?? ''))]];
+        }
+        return $this->contextSeo;
     }
 
     /**
@@ -399,7 +482,7 @@ final class ModelVedere
             $sha = (string) ($x['sha256'] ?? '');
             if (preg_match('~^[0-9a-f]{64}$~', $sha)) {
                 $alt = is_string($x['alt'] ?? null) ? (self::json($x['alt'])[$l] ?? null) : null;
-                $poze[] = $this->poza($x, $titlu, $i + 1, is_string($alt) ? $alt : null, $x['rol'] ?? null);
+                $poze[] = $this->poza($x, $titlu, $i + 1, is_string($alt) && trim($alt) !== '' ? trim($alt) : null, $x['rol'] ?? null, true);
             }
         }
         $spatii = is_array($c['spatii'] ?? null) ? $c['spatii'] : null;
@@ -448,7 +531,7 @@ final class ModelVedere
      * (cheia), `legenda` (textul gazdei, altfel eticheta spațiului, altfel a categoriei) și `index` (al spațiului); rolul
      * local rămâne, iar fără el rolul e categoria (temele citesc `rol`).
      */
-    private function poza(array $p, string $nume, int $n, ?string $alt = null, ?string $rol = null): array
+    private function poza(array $p, string $nume, int $n, ?string $alt = null, ?string $rol = null, bool $camera = false): array
     {
         $d = $this->poze->pentruTema($p['sha256']);
         $categorie = is_array($p['categorie'] ?? null) && is_string($p['categorie']['cheie'] ?? null) && preg_match('~^[a-z_]{1,32}$~', $p['categorie']['cheie']) ? $p['categorie']['cheie'] : '';
@@ -456,7 +539,8 @@ final class ModelVedere
             : ($this->eticheta($p['spatiu']['eticheta'] ?? null) ?: ($categorie !== '' && $categorie !== 'altele' ? $this->eticheta($p['categorie']) : ''));
         return [
             'sha' => $p['sha256'],
-            'alt' => $alt ?? $this->t->t('poza.alt', ['nume' => $nume, 'n' => (string) $n]),
+            // SEO-09: la o cameră, „{Categorie} – {Cameră}, {Tip} {Nume}, {Localitate}”; la restul, textul simplu cu numărul.
+            'alt' => $alt ?? ($camera ? $this->altCamera($nume, $legenda, $n) : $this->t->t('poza.alt', ['nume' => $nume, 'n' => (string) $n])),
             'rol' => is_string($rol) && $rol !== '' ? $rol : $categorie,
             'categorie' => $categorie,
             'legenda' => $legenda,
@@ -465,6 +549,12 @@ final class ModelVedere
             'latime' => $d['latime'] ?? (is_int($p['latime'] ?? null) ? $p['latime'] : 1200),
             'inaltime' => $d['inaltime'] ?? (is_int($p['inaltime'] ?? null) ? $p['inaltime'] : 800),
         ];
+    }
+
+    /** Textul alternativ implicit al unei poze de cameră: categoria, camera (când poartă alt nume decât proprietatea) și proprietatea. */
+    private function altCamera(string $camera, string $legenda, int $n): string
+    {
+        return TitluriSeo::alt($this->t, $this->contextSeo(), $legenda, $legenda === '' ? $n : 0, $camera);
     }
 
     /**

@@ -29,6 +29,17 @@ final class Cerere
     public array $fisiere = [];
 
     /**
+     * Fișierele câmpurilor cu mai multe fișiere (`<input type="file" name="poza[]" multiple>`, UX-07): numele câmpului
+     * (fără „[]”) => lista fișierelor, fiecare cu aceleași chei ca în `fisiere`. Un câmp trimis fără fișier ales are
+     * un singur rând cu eroarea UPLOAD_ERR_NO_FILE.
+     * @var array<string, list<array{cale:string, nume?:string, marime:int, eroare:int, incarcat?:bool}>>
+     */
+    public array $grupuri = [];
+
+    /** Adresa de la care a sosit conexiunea (REMOTE_ADDR), înaintea oricărei interpretări a antetelor de proxy; vezi Securitate\Proxy. */
+    public string $adresaDirecta = '';
+
+    /**
      * @param array<string,string> $antete numele în litere mici
      */
     public function __construct(
@@ -77,7 +88,20 @@ final class Cerere
             $_POST,
             static fn (): string => (string) file_get_contents('php://input', false, null, 0, self::CORP_MAXIM + 1),
         );
+        $c->adresaDirecta = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
         foreach ($_FILES as $nume => $f) {
+            if (is_string($nume) && is_array($f) && is_array($f['tmp_name'] ?? null)) {
+                // Mai multe fișiere într-un singur câmp (nume[]): doar lista simplă, în ordinea trimisă; cel mult 50.
+                foreach (array_slice(array_keys($f['tmp_name']), 0, 50) as $i) {
+                    $tmp = $f['tmp_name'][$i] ?? null;
+                    if (!is_int($i) || !is_string($tmp)) {
+                        continue;
+                    }
+                    $c->grupuri[$nume][] = ['cale' => $tmp, 'nume' => is_string($f['name'][$i] ?? null) ? $f['name'][$i] : '', 'marime' => (int) ($f['size'][$i] ?? 0),
+                        'eroare' => (int) ($f['error'][$i] ?? UPLOAD_ERR_NO_FILE), 'incarcat' => $tmp !== '' && is_uploaded_file($tmp)];
+                }
+                continue;
+            }
             if (is_string($nume) && is_array($f) && is_string($f['tmp_name'] ?? null)) {
                 $c->fisiere[$nume] = ['cale' => $f['tmp_name'], 'nume' => is_string($f['name'] ?? null) ? $f['name'] : '', 'marime' => (int) ($f['size'] ?? 0), 'eroare' => (int) ($f['error'] ?? UPLOAD_ERR_NO_FILE),
                     'incarcat' => $f['tmp_name'] !== '' && is_uploaded_file($f['tmp_name'])];
@@ -104,6 +128,7 @@ final class Cerere
             $a[strtolower($k)] = (string) $v;
         }
         $c = new self(strtoupper($metoda), $cale, $q, $a, $cookies, $ip, $corp, $post);
+        $c->adresaDirecta = $ip;
         $c->fisiere = $fisiere;
         return $c;
     }
@@ -143,6 +168,12 @@ final class Cerere
     public function caCitire(array $query, array $cookies): self
     {
         return new self('GET', $this->cale, $query, $this->antete, $cookies, $this->ip);
+    }
+
+    /** Toate antetele, cu numele în litere mici. @return array<string,string> */
+    public function antete(): array
+    {
+        return $this->antete;
     }
 
     public function antet(string $nume): ?string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cazo\Local;
 
+use Cazo\Continut\ProfilGoogle;
 use Cazo\EasyCheck\Client;
 use Cazo\EasyCheck\Conectare;
 use Cazo\EasyCheck\EroareApi;
@@ -39,6 +40,8 @@ final class Trecere
     public const MAPARE = 'local.trecere.camere';
     public const MOMENT = 'local.trecere.la';
     public const INCERCARI = 10;
+    /** Adresa profilului Google copiată din EasyCheck în panou: cât setarea panoului e aceeași, e copia, nu textul gazdei. */
+    public const PROFIL_COPIAT = 'local.trecere.profil_google';
     /** Stările comenzilor care trec: viitoare și încă în picioare. */
     public const STARI = ['confirmata', 'anulare_ceruta', 'de_capturat', 'transfer_in_asteptare', 'cerere_in_asteptare'];
 
@@ -84,6 +87,7 @@ final class Trecere
             if ($forma !== null && $app->setari()->get('legal.forma') === null) {
                 $app->setari()->pune('legal.forma', $forma);
             }
+            $this->pastreazaProfilGoogle($prop['profil_google'] ?? null, $utilizator);
             // Regula de rezervare din tariful de bază.
             $d->salveazaReguli(['sejur_minim' => $plan['sejur_minim'], 'avans_procent' => $plan['avans_procent'], 'anulare_zile' => $plan['anulare_zile']], $utilizator);
             // Camerele, cu prețurile precompletate, pe care gazda le verifică.
@@ -100,6 +104,24 @@ final class Trecere
             }
         });
         return ['camere' => $n];
+    }
+
+    /**
+     * Adresa profilului Google din EasyCheck trece în panou, ca legătura de pe site să rămână și fără cheie. La o singură
+     * proprietate o adresă scrisă de gazdă rămâne, iar o copie făcută aici mai devreme (la pornirea asistentului) se aduce la zi.
+     * La mai multe, setarea veche poate fi a altei proprietăți: adresa proprietății trecute îi ia locul.
+     */
+    private function pastreazaProfilGoogle(mixed $dinEc, ?int $utilizator): void
+    {
+        $nou = is_string($dinEc) ? ProfilGoogle::valideaza($dinEc) : null;
+        $setari = $this->app->setari();
+        $panou = ProfilGoogle::valideaza((string) ($setari->get('seo.profil_google') ?? ''));
+        $unaSingura = $this->app->proprietati()->numar() < 2;
+        if ($nou === null || ($unaSingura && $panou !== null && $panou !== $setari->get(self::PROFIL_COPIAT))) {
+            return;
+        }
+        $setari->pune('seo.profil_google', $nou, $utilizator);
+        $setari->pune(self::PROFIL_COPIAT, $nou, $utilizator);
     }
 
     /** Camerele din oglinda EasyCheck, cu id. @return list<array> */

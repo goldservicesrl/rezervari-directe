@@ -480,7 +480,8 @@ final class StareSite
         }
         if ($this->app->modPlata()->vreaCard()) {
             $online = (array) ($this->app->setari()->get('plati.online') ?? []);
-            $corp['plata_online'] = ['activa' => ($online['oprita'] ?? false) !== true, 'motive' => self::coduri((array) ($online['motive'] ?? []))];
+            // `taxa` (16.12.2026): semnul că acest site știe ruta /taxa/{jeton}; EasyCheck nu pornește taxa online și nu arată linkuri fără el.
+            $corp['plata_online'] = ['activa' => ($online['oprita'] ?? false) !== true, 'motive' => self::coduri((array) ($online['motive'] ?? [])), 'taxa' => true];
         }
         $em = AdminPanou::emailuriCuProbleme($this->app);
         $corp['email'] = ['in_coada' => (int) $this->app->baza()->valoare("SELECT COUNT(*) FROM {emailuri} WHERE stare = 'in_coada'"), 'cu_probleme' => $em['reincercate'] + $em['esuate']];
@@ -650,7 +651,7 @@ final class StareSite
             unset($x['de_la']);
             return $x;
         }, $corp['alerte']);
-        return hash('sha256', json_encode([$a, $corp['plata_online']['activa'] ?? null], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([$a, $corp['plata_online']['activa'] ?? null, $corp['plata_online']['taxa'] ?? null], JSON_THROW_ON_ERROR));
     }
 
     /** Momentul în forma API-ului: UTC cu `Z`. */

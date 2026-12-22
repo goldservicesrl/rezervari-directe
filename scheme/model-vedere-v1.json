@@ -29,13 +29,16 @@
         "descriere_limba": {"enum": ["ro", "en"]},
         "descriere_titlu": {"type": "string", "description": "Titlul de pe primul rând al descrierii, când e scurt și urmat de text; altfel gol."},
         "descriere_paragrafe": {"type": "array", "items": {"type": "string"}, "description": "Descrierea întreagă, pe paragrafe, fără titlu."},
-        "adresa": {"type": "object", "required": ["strada", "localitate", "judet"], "properties": {"strada": {"type": "string", "description": "Adresa clădirii, fără scară, etaj și apartament."}, "localitate": {"type": "string"}, "judet": {"type": "string"}}},
+        "adresa": {"type": "object", "required": ["strada", "localitate", "judet"], "properties": {"strada": {"type": "string", "description": "Adresa clădirii, fără scară, etaj și apartament."}, "localitate": {"type": "string"}, "judet": {"type": "string"}, "cod_postal": {"type": "string", "description": "Codul poștal de 6 cifre, sau gol."}}},
         "coordonate": {"type": ["object", "null"], "properties": {"lat": {"type": "number"}, "lng": {"type": "number"}}},
         "ore": {"type": "object", "properties": {"checkin_de_la": {"type": "string"}, "plecare_pana_la": {"type": "string"}}},
         "reguli_casa": {"type": "object"},
         "anulare_zile": {"type": ["integer", "null"]},
         "contact": {"type": "object", "properties": {"email": {"type": "string"}, "telefon": {"type": "string"}}},
         "linkuri_platforme": {"type": "array"},
+        "profil_google": {"type": "string", "description": "Adresa validată a profilului Google al gazdei (din EasyCheck sau, în lipsă, din panou la o singură proprietate), sau gol."},
+        "cum_ajungeti": {"type": "array", "items": {"type": "string"}, "description": "Textul „Cum ajungeți” al gazdei, pe paragrafe."},
+        "de_vizitat": {"type": "array", "items": {"type": "string"}, "description": "Textul „Ce puteți vizita” al gazdei, pe paragrafe."},
         "poze": {"type": "array", "maxItems": 200, "items": {"$ref": "#/$defs/poza"}}
       }
     },

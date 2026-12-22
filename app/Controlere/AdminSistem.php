@@ -46,7 +46,7 @@ final class AdminSistem
         'cheie' => 'admin.conexiuni.cheie_salvata', 'cheie_legata' => 'admin.conexiuni.cheie_legata', 'cheie_nelegata' => 'admin.conexiuni.cheie_nelegata', 'revenit' => 'admin.conexiuni.revenit', 'anunturi' => 'admin.conexiuni.anunturi_ok', 'anunturi_neprimite' => 'admin.conexiuni.anunturi_neprimite',
         'sincronizat' => 'admin.conexiuni.sincronizat', 'cheie_adaugata' => 'admin.conexiuni.cheie_adaugata', 'proprietate_salvata' => 'admin.conexiuni.proprietate_salvata', 'cheie_scoasa' => 'admin.conexiuni.cheie_scoasa', 'proba' => 'admin.emailuri.proba_trimisa', 'reluate' => 'admin.emailuri.reluate',
         'smtp' => 'admin.emailuri.smtp_salvat', 'smtp_sters' => 'admin.emailuri.smtp_sters', 'expeditor' => 'admin.emailuri.expeditor_salvat'];
-    public const ERORI = ['reauth' => 'admin.reauth.eroare', 'confirmare' => 'admin.sistem.eroare_confirmare', 'copia_lipsa' => 'admin.sistem.eroare_copie',
+    public const ERORI = ['reauth' => 'admin.reauth.eroare', 'confirmare' => 'admin.sistem.eroare_confirmare', 'copia_lipsa' => 'admin.sistem.eroare_copie', 'cheie_lipsa' => 'admin.sistem.eroare_cheie',
         'copia_noua' => 'admin.sistem.eroare_copie_noua', 'copia_forma' => 'admin.sistem.eroare_copie', 'copia_citire' => 'admin.sistem.eroare_copie',
         'cheie_forma' => 'admin.conexiuni.eroare_forma', 'cheie_refuzata' => 'admin.conexiuni.eroare_refuzata', 'retea' => 'admin.conexiuni.eroare_retea', 'rotire' => 'admin.conexiuni.eroare_rotire', 'alta_firma' => 'admin.conexiuni.eroare_alta_firma', 'firma_necunoscuta' => 'admin.conexiuni.eroare_firma_necunoscuta',
         'camere_comune' => 'admin.conexiuni.eroare_camere_comune', 'ultima' => 'admin.conexiuni.eroare_ultima', 'alta_proprietate' => 'admin.conexiuni.eroare_alta_proprietate', 'proprietate' => 'admin.conexiuni.eroare_proprietate',
@@ -117,7 +117,11 @@ final class AdminSistem
         $ultima = $app->baza()->valoare('SELECT MAX(ultima_la) FROM {sarcini}');
         $veche = $app->ceas()->moment(-3600);
         if (!is_string($ultima)) {
-            $stari[] = $rand('pa-atentie', $t->t('admin.sistem.stare.cron_asteapta'));
+            // UX-19 (a): în prima oră după instalare, cronul n-a avut cum să ruleze: stare neutră, nu alarmă. După o oră, rândul cere verificarea cronului.
+            $instalat = $app->config()->get('instalat_la');
+            $recent = is_string($instalat) && $instalat >= $veche;
+            $stari[] = $recent ? $rand('pa-neutru', $t->t('admin.sistem.stare.cron_asteapta'))
+                : $rand('pa-atentie', $t->t('admin.sistem.stare.cron_asteapta_mult'));
         } elseif ($ultima < $veche) {
             $stari[] = $rand('pa-atentie', $t->t('admin.sistem.stare.cron_oprit', ['cand' => Format::moment($ultima, $l)]));
         } elseif (!is_string($diag['cron_ultima']) || $diag['cron_ultima'] < $veche) {
@@ -298,6 +302,24 @@ final class AdminSistem
         if ($a === 'creeaza') {
             $app->auditDetalii(['copie' => $app->copii()->creeaza('copie')]);
             return $inapoi(['mesaj' => 'copie']);
+        }
+        // UX-19 (b): cheia de criptare se descarcă din panou, după reautentificare (în loc de File Manager).
+        if ($a === 'cheie') {
+            if (!AdminPanou::reautentificat($app, $c, $u, $jeton)) {
+                return $inapoi(['eroare' => 'reauth']);
+            }
+            try {
+                $cale = Aplicatie::caleCheie($app->config(), $app->privat());
+            } catch (\RuntimeException) {
+                return $inapoi(['eroare' => 'cheie_lipsa']);
+            }
+            $octeti = is_file($cale) ? @file_get_contents($cale) : false;
+            if (!is_string($octeti) || $octeti === '') {
+                return $inapoi(['eroare' => 'cheie_lipsa']);
+            }
+            $app->auditDetalii(['cheie_descarcata' => true]);
+            $app->jurnal()->info('Cheia de criptare a fost descărcată din panou', ['utilizator' => (int) $u['id']]);
+            return (new Raspuns(200, $octeti))->antet('Content-Type', 'application/octet-stream')->antet('Content-Disposition', 'attachment; filename="cheie.bin"');
         }
         $nume = (string) ($c->camp('copie') ?? '');
         // Restaurarea se întoarce, la orice refuz, pe pasul ei de confirmare (cu bifa și parola).
@@ -865,6 +887,10 @@ final class AdminSistem
             return AdminPanou::inapoi($app);
         }
         [$u, $jeton] = $s;
+        // UX-07: fără cheie EasyCheck, Camerele are propriile blocuri (cardul camerei cu pozele ei, pozele proprietății, prețurile).
+        if ($app->modLocal() && !AdminCompus::seStrange()) {
+            return AdminCompus::randeaza($app, 'continut', null);
+        }
         return self::paginaCamere($app, $c, $u, $jeton);
     }
 
@@ -994,5 +1020,41 @@ final class AdminSistem
         }
         $app->ecOglinda()->schimbaContinutul();
         return AdminPanou::inapoi($app, '/admin/continut', ['mesaj' => 'camera', 'camera' => $id]);
+    }
+
+    /**
+     * Locul pe site și ascunderea unei camere (UX-07, pagina unică Camerele fără cheie EasyCheck): aceeași așezare ca la
+     * `continutSalveaza`. Camera trece pe locul scris ($ordine, de la 1; null păstrează locul de acum), celelalte se
+     * rearanjează în jurul ei, iar locurile rămân 1, 2, 3; $ascunsa null lasă ascunderea neatinsă.
+     */
+    public static function asazaCamera(Aplicatie $app, string $id, ?int $ordine, ?bool $ascunsa): void
+    {
+        $camere = self::camere($app, $app->traducator('ro', 'admin'));
+        $exista = array_filter($camere, static fn (array $x): bool => $x['id'] === $id) !== [];
+        if (!$exista) {
+            return;
+        }
+        usort($camere, static fn (array $a, array $b): int => $a['ordine'] <=> $b['ordine']);
+        $ids = array_column($camere, 'id');
+        if ($ordine !== null) {
+            $ids = array_values(array_filter($ids, static fn (string $x): bool => $x !== $id));
+            array_splice($ids, min($ordine, count($ids) + 1) - 1, 0, [$id]);
+        }
+        $locuri = array_flip($ids);
+        $b = $app->baza();
+        foreach ($camere as $cam) {
+            $nou = $locuri[$cam['id']] + 1;
+            $date = [];
+            if (!$cam['are_ordine'] || $cam['ordine'] !== $nou) {
+                $date['ordine'] = $nou;
+            }
+            if ($cam['id'] === $id && $ascunsa !== null) {
+                $date['ascunsa'] = $ascunsa ? 1 : 0;
+            }
+            if ($date !== []) {
+                $b->upsert('camere_local', ['camera' => $cam['id']] + $date, ['camera'], array_keys($date));
+            }
+        }
+        $app->ecOglinda()->schimbaContinutul();
     }
 }

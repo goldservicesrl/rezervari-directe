@@ -550,6 +550,35 @@ The files in `public_html` and the cron line do not change with an update. You c
 
 One thing is worth saying openly: anyone with full access to your cPanel account also has access to the site. Keep your cPanel password safe, and turn on two-step verification there too, if your hosting offers it.
 
+### Signing in from the same network as someone else
+
+The limits on wrong attempts are counted per address. When you sign in with the correct password from a device you have signed in from before, the site recognizes it through a signed cookie and lets you in even if someone else on the same network (an office, a mobile network) has used up the network’s limit. The password and the two-step verification code are asked for as before. On a new device, in a network where someone has entered the wrong password many times, wait for the block window to pass (one hour at most).
+
+### The site behind Cloudflare or another proxy
+
+Without a setting, the site assumes each request comes from the address that opened the connection. Behind Cloudflare or a hosting proxy, that address is the proxy’s, so the security limits (at most 5 bookings per hour from one network, panel sign-in, e-mail codes) are then counted for all visitors together. The dashboard shows a message on Home, under “Good to know”, when your request carries the headers of a known proxy, together with the line to put in the configuration.
+
+The setting goes in `config.php`, in the private folder (with File Manager in cPanel, using **Edit**), by adding the proposed line, for example for Cloudflare:
+
+```
+'proxy_increzut' => ['173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22', '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32'],
+```
+
+For another proxy, put the proxy’s address (the one shown in the dashboard message) with `/32`, or its network. The current Cloudflare list is at cloudflare.com/ips. Add only proxies that are yours or your hosting’s: the site will believe the visitor address they write in the `X-Forwarded-For` header. After saving, the dashboard message disappears.
+
+### The encryption key outside the database folder
+
+The encryption key (`cheie.bin`) sits by default next to the database, in the private folder. Guest data is encrypted with it, so a leak of the database or of a backup, without the key, does not reveal it. If you keep the key in another folder (for example `/home/<account>/cazo-chei/`, outside `public_html` and `cazo-privat`), a copy of the private folder no longer contains the key as well.
+
+The steps:
+
+1. In File Manager, create the `cazo-chei` folder next to `cazo-privat` and set its permissions to 0700.
+2. Move the key with `php bin/cazo muta-cheia --dir=<installation folder> --la=/home/<account>/cazo-chei/cheie.bin` (needs command-line access). Without the command line, copy `cheie.bin` with File Manager into `cazo-chei`, set its permissions to 0600 and add the line `'cheie_cale' => '/home/<account>/cazo-chei/cheie.bin',` to `config.php`.
+3. Open the site and the dashboard and check that they work.
+4. Only then delete the old `cheie.bin` from `cazo-privat`.
+
+Keep a copy of the key in a safe place outside the hosting account anyway: without it, the backups cannot be restored.
+
 ## 12. Guest data (GDPR) and data retention periods
 
 ### Who is responsible for the data
@@ -603,11 +632,19 @@ In cPanel, under **Cron Jobs**, add the line shown by the installer. It looks li
 */5 * * * * php -q /home/<cont>/cazo-privat/cron.php
 ```
 
-If your hosting has no command-line PHP, use the version with the address (you find the token in the dashboard):
+If your hosting has no command-line PHP, use the version with the address (you find the token in the dashboard). The recommended version sends the token in a header, so it does not appear in your hosting’s access logs:
+
+```
+*/5 * * * * curl -s -H "X-Cazo-Cron: <token>" https://your-domain.com/_cron
+```
+
+A cron service that cannot send headers uses the address with the token, which keeps working:
 
 ```
 */5 * * * * curl -s https://your-domain.com/_cron/<token>
 ```
+
+Anyone with the token can start the site’s tasks, but cannot read or change data. Keep it to yourself.
 
 Without a cron job, the site still works: the tasks also start after guest visits and when you open the dashboard. The cron job, however, runs them on time. The dashboard shows you when it last ran and warns you after 30 minutes without a run. When the tasks have paused for an hour or more (at night, for example, with no visitors), the dashboard shows the pause on Home for 24 hours and asks you for the cron line. Online payment carries on: before stopping it, the site reads the availability from EasyCheck again and stops it only if that read fails.
 

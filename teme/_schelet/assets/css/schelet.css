@@ -1,6 +1,6 @@
 /* Stilul de rezervă al bibliotecii _schelet: simplu, lizibil, folosit când tema activă eșuează. */
 .sc-latime { max-width: 72rem; margin: 0 auto; padding: 0 var(--pg-spatiu-4); }
-.sc-salt { position: absolute; left: -100vw; top: 0; padding: var(--pg-spatiu-2) var(--pg-spatiu-4); background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); }
+.sc-salt { position: absolute; left: -100vw; top: 0; display: inline-flex; align-items: center; min-height: 44px; padding: var(--pg-spatiu-2) var(--pg-spatiu-4); background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); }
 .sc-salt:focus { left: var(--pg-spatiu-2); z-index: 30; }
 .sc-antet { border-bottom: 1px solid var(--pg-culoare-linie); }
 .sc-antet-interior { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--pg-spatiu-3); padding-top: var(--pg-spatiu-3); padding-bottom: var(--pg-spatiu-3); }
@@ -46,7 +46,7 @@ h1, h2, h3 { font-family: var(--pg-font-titlu); line-height: 1.2; }
 @media (max-width: 47.99rem) { .sc-limbi { margin-left: auto; } }
 .sc-limbi ul { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 2px; border: 1px solid currentColor; border-radius: 999px; }
 .sc-limbi li { margin: 0; padding: 0; }
-.sc-antet .sc-limbi a { display: flex; align-items: center; justify-content: center; min-width: 2.25rem; min-height: 2rem; padding: 0 0.5rem; border: 0; border-radius: 999px; color: inherit; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1; text-decoration: none; text-transform: none; }
+.sc-antet .sc-limbi a { display: flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.5rem; border: 0; border-radius: 999px; color: inherit; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1; text-decoration: none; text-transform: none; }
 .sc-antet .sc-limbi a[aria-current="true"] { background: color-mix(in srgb, currentColor 22%, transparent); font-weight: 800; }
 .sc-antet .sc-limbi a:hover { text-decoration: underline; }
 /* Sigla gazdei: imaginea lângă nume; înălțimea o dă nucleul (.pg-sigla-img). */

@@ -125,7 +125,23 @@ final class Aplicatie
     public static function dinDosar(string $privat, bool $cuInstalare = false): self
     {
         $config = Config::dinDosar($privat, $cuInstalare);
-        return new self($config, Chei::dinFisier($privat . '/cheie.bin'));
+        return new self($config, Chei::dinFisier(self::caleCheie($config, $privat)));
+    }
+
+    /**
+     * Locul cheii-mamă (SP-08): `cheie_cale` din config.php (cale absolută, în afara dosarului bazei de date), altfel
+     * `cheie.bin` din dosarul privat. O cale de alt fel decât cea absolută se refuză, ca să nu se citească o cheie din dosarul curent.
+     */
+    public static function caleCheie(Config $config, string $privat): string
+    {
+        $c = $config->get('cheie_cale');
+        if ($c === null || $c === '') {
+            return $privat . '/cheie.bin';
+        }
+        if (!is_string($c) || !preg_match('~^(/|[A-Za-z]:[\\/])[^\0]+$~', $c) || str_contains($c, '..')) {
+            throw new \RuntimeException('cheie_cale din config.php trebuie să fie o cale absolută, fără „..”.');
+        }
+        return $c;
     }
 
     /** Rădăcina lansării (app/, limbi/, migrari/ ...). */
@@ -1501,10 +1517,12 @@ final class Aplicatie
             return $this->instante[$k];
         }
         $m = new ModelVedere($this->baza(), $this->ecOglinda(), $this->ecPoze(), $this->pretNoapte(), $this->url(),
-            $this->traducator($limba), $this->azi(), $this->ecLicenta()->stare()['valida'], \Cazo\Legal\BlocLegal::accesibilitate($this), fn (): ?array => $this->sigla()->pentruTema());
+            $this->traducator($limba), $this->azi(), $this->ecLicenta()->stare()['valida'], \Cazo\Legal\BlocLegal::accesibilitate($this), fn (): ?array => $this->sigla()->pentruTema(),
+            fn (string $k): mixed => $this->setari()->get($k));
         if ($this->proprietati()->numar() >= 2) {
             // Mai multe chei: meniul duce la pagina proprietății, iar slugurile camerelor sunt unice pe tot site-ul.
             $scop = $this->scop();
+            $m->profilDinPanou = $this->modLocal();
             $m->urlProprietate = function () use ($scop, $limba): ?string {
                 $r = $this->proprietati()->dupaScop($scop);
                 return $r === null ? null : \Cazo\Controlere\Proprietati::url($this, $r, $limba);
@@ -1712,7 +1730,7 @@ final class Aplicatie
 
     /**
      * Lanțul cronului: site-ul își cere singur, fără să aștepte răspunsul, o rulare a cronului extern
-     * (`/_cron/<token>`), ca lucrul rămas să continue și fără vizitatori și fără cron. Doar pe un server web obișnuit
+     * (`/_cron`, tokenul în antetul `X-Cazo-Cron`), ca lucrul rămas să continue și fără vizitatori și fără cron. Doar pe un server web obișnuit
      * (în linia de comandă rulează cronul adevărat, iar serverul de dezvoltare al PHP are un singur proces), cu cURL,
      * cu tokenul cronului și cu `lant_cron` lăsat pornit în config.php. Întoarce true când cererea a plecat.
      */
@@ -1733,14 +1751,16 @@ final class Aplicatie
         }
         $this->setari()->pune('cron.lant', ['de_la' => $l['de_la'], 'n' => (int) $l['n'] + 1]);
         // veriga lanțului se anunță (`?lant=1`), ca rularea ei să nu fie socotită a cronului din cPanel.
-        $adresa = $this->url()->absolut('/_cron/' . $token) . '?lant=1';
+        // SP-07: tokenul pleacă în antetul `X-Cazo-Cron`, nu în adresă, ca să nu ajungă în jurnalele de acces ale găzduirii.
+        $adresa = $this->url()->absolut('/_cron') . '?lant=1';
+        $antete = ['X-Cazo-Cron: ' . $token];
         if ($trimite !== null) {
-            $trimite($adresa);
+            $trimite($adresa, $antete);
             return true;
         }
         // Răspunsul vine abia la sfârșitul rulării; cererea doar o pornește, deci se renunță repede la așteptare.
         $optiuni = [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_NOSIGNAL => true, CURLOPT_CONNECTTIMEOUT_MS => 1500,
-            CURLOPT_TIMEOUT_MS => 1500, CURLOPT_USERAGENT => 'Cazo'];
+            CURLOPT_TIMEOUT_MS => 1500, CURLOPT_USERAGENT => 'Cazo', CURLOPT_HTTPHEADER => $antete];
         $h = function_exists('curl_init') ? curl_init($adresa) : false;
         if ($h === false) {
             return false;
@@ -1800,7 +1820,8 @@ final class Aplicatie
         // Plățile taxei locale (15.12.2026): rapoartele spre EasyCheck rămase netrimise (rețeaua, 5xx), doar când există ce trimite.
         if ($this->taxaFolosita()) {
             $p->inregistreaza(\Cazo\Plati\TaxaOnline::JOB, 60, 2, function (): string {
-                if ($this->modLocal() || $this->baza()->valoare("SELECT 1 FROM {taxa_plati} WHERE raport = 'de_trimis' LIMIT 1") === null) {
+                if ($this->modLocal() || ($this->baza()->valoare("SELECT 1 FROM {taxa_plati} WHERE raport = 'de_trimis' LIMIT 1") === null
+                        && $this->baza()->valoare("SELECT 1 FROM {taxa_raportari} WHERE raport = 'de_trimis' LIMIT 1") === null)) {
                     return 'niciun raport de trimis';
                 }
                 return $this->taxaOnline()->sarcina();
@@ -2180,6 +2201,9 @@ final class Aplicatie
             } elseif ($ruta === null && (int) $rez['status'] === 404 && $c->esteCitire() && $c->cale === '/admin') {
                 // /admin, fără bara de la capăt, duce la panou (/admin/), nu la „Pagina nu există”.
                 $r = Raspuns::redirectare($this->url()->cale('/admin/'), 302);
+            } elseif ($ruta === null && (int) $rez['status'] === 404 && $c->esteCitire() && ($faraBara = $this->faraBara($c, $limba)) !== null) {
+                // SEO-15: /camere/ (cu bara de la capăt) trimite permanent spre /camere; doar adresele paginilor publice.
+                $r = Raspuns::redirectare($faraBara, 301);
             } elseif ($ruta === null && (int) $rez['status'] === 404 && $c->esteCitire() && ($red = $this->redirectare($c->cale)) !== null) {
                 // Redirectările gazdei (M6b, SEO): o adresă veche, fără rută, trimite spre cea nouă.
                 $r = Raspuns::redirectare($red['la'], $red['cod']);
@@ -2426,6 +2450,25 @@ final class Aplicatie
             // Baza indisponibilă: antetele rămân pe variantele prudente.
         }
         return $o;
+    }
+
+    /**
+     * Adresa fără bara de la capăt (SEO-15), când adresa cu bară nu are rută, iar cea fără bară are o rută publică; altfel null.
+     * Parametrii din adresă se păstrează.
+     */
+    private function faraBara(Cerere $c, string $limba): ?string
+    {
+        [, $rest, $prefixat] = $this->router()->separaLimba($c->cale);
+        if (strlen($rest) < 2 || !str_ends_with($rest, '/') || str_ends_with($rest, '//')) {
+            return null;
+        }
+        $curata = rtrim($rest, '/');
+        $incerc = Cerere::creeaza('GET', ($prefixat ? '/' . $limba : '') . $curata);
+        $rez = $this->router()->rezolva($incerc);
+        if (!isset($rez['ruta']) || $rez['ruta']->profil !== 'public') {
+            return null;
+        }
+        return $this->url()->cale($curata, $limba, $c->query);
     }
 
     /** Pseudo-cronul rulează după răspunsurile publice reușite, cel mult o dată la 60 s. */

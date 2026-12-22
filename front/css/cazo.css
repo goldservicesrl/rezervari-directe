@@ -40,15 +40,18 @@
   .pg-calendar-luna th { font-size: 0.8125rem; font-weight: 600; padding: 0.25rem 0; }
   .pg-zi { min-height: 44px; height: 3rem; padding: 0.125rem; text-align: center; vertical-align: top; border-radius: calc(var(--pg-raza) / 2); font-size: 0.875rem; }
   .pg-zi-numar { display: block; font-weight: 700; }
-  .pg-zi-pret { display: block; font-size: 0.6875rem; line-height: 1.2; }
+  .pg-zi-pret { display: block; font-size: 0.75rem; line-height: 1.2; }
   .pg-calendar-nav { display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
   .pg-calendar-legenda { display: flex; flex-wrap: wrap; gap: 1rem; list-style: none; padding: 0; margin: 0.75rem 0 0; font-size: 0.875rem; }
+  .pg-calendar-unitate { margin: 0 0 0.5rem; font-size: 0.875rem; }
   .pg-legenda { display: inline-block; width: 1rem; height: 1rem; margin-right: 0.375rem; vertical-align: -0.125rem; border-radius: 3px; }
+  /* UX-12: în legendă, o zi adevărată (număr și, la „liberă”, preț), ca celulele calendarului. */
+  .pg-legenda--zi { width: 2.5rem; height: 2.5rem; padding: 0.125rem; margin-right: 0.5rem; vertical-align: middle; text-align: center; font-size: 0.875rem; line-height: 1.2; border-radius: calc(var(--pg-raza) / 2); }
 
   .pg-rezumat-formular { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
   .pg-rezumat-planuri { flex: 1 1 100%; border: 1px solid var(--pg-culoare-linie); border-radius: var(--pg-raza); padding: 0.75rem; margin: 0; }
   .pg-plan { display: grid; grid-template-columns: auto 1fr; gap: 0 0.5rem; align-items: center; padding: 0.375rem 0; }
-  .pg-plan input { width: 1.25rem; height: 1.25rem; margin: 0; }
+  .pg-plan input { width: 1.5rem; height: 1.5rem; margin: 0; }
   .pg-plan label { font-weight: 600; min-height: 44px; display: flex; align-items: center; }
   .pg-plan-politica { grid-column: 2; font-size: 0.875rem; }
   .pg-rezumat-total { margin-top: 1rem; }
@@ -95,6 +98,11 @@
      pictograma SAL); dedesubt, sub o linie subțire, datele firmei pe un rând de text mic, despărțite prin „·”, apoi
      „©”. 13 px sus, 12 px la datele firmei, în culoarea ștearsă a textului (--pg-culoare-text-sters, contrast de cel
      puțin 4,5:1). Pe telefon, zonele stau una sub alta, iar legăturile pe un rând. */
+  /* Zona „Cum ajungeți” și „Ce puteți vizita” (SEO-08): text de citit, deasupra contactului, în zona de jos; două coloane de la 48rem. */
+  .pg-nucleu--jos .pg-zona { display: grid; gap: 1.5rem 3rem; grid-template-columns: minmax(0, 1fr); max-width: var(--pg-latime, 72rem); margin: 0 auto 1.75rem; padding-bottom: 1.75rem; border-bottom: 1px solid var(--pg-culoare-linie); font-size: 1rem; line-height: 1.65; }
+  .pg-nucleu--jos .pg-zona h2 { margin: 0 0 0.5rem; font-size: 1.25rem; line-height: 1.3; font-weight: 700; }
+  .pg-nucleu--jos .pg-zona p { margin: 0 0 0.75rem; max-width: 46rem; overflow-wrap: anywhere; }
+  @media (min-width: 48rem) { .pg-nucleu--jos .pg-zona { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pg-nucleu--jos .pg-zona-sectiune:only-child { grid-column: 1 / -1; } }
   .pg-contact { font-style: normal; display: flex; flex-direction: column; gap: 0.125rem; }
   .pg-contact-titlu { font-weight: 600; }
   .pg-legal-linkuri ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; list-style: none; padding: 0; margin: 0; line-height: 1.9; }
@@ -195,6 +203,12 @@
   .pg-comanda-rezumat > h2, .pg-precontractual > h2 { margin: 0 0 0.875rem; font-size: 1.25rem; line-height: 1.25; }
   .pg-precontractual p { margin: 0 0 0.625rem; font-size: 0.9375rem; }
   .pg-precontractual p:last-child { margin-bottom: 0; }
+  /* UX-03: informarea precontractuală pliată; rândul de titlu e o țintă de 44 px. */
+  .pg-precontractual > summary { min-height: 44px; padding-block: 0.625rem; font-size: 1.125rem; font-weight: 700; cursor: pointer; }
+  .pg-precontractual[open] > summary { margin-bottom: 0.5rem; }
+  .pg-comanda-sumar { display: grid; gap: 0.25rem; margin: 0 0 1rem; }
+  .pg-comanda-sumar p { margin: 0; }
+  .pg-comanda-sumar-total { font-size: 1.25rem; font-weight: 700; }
   .pg-rezumat-comanda { margin: 0 0 0.75rem; display: grid; gap: 0.5rem; }
   .pg-rezumat-comanda dt { font-weight: 400; flex: none; }
   .pg-rezumat-comanda dd { font-weight: 600; text-align: right; }
@@ -225,7 +239,9 @@
   .pg-obligatoriu { font-weight: 400; font-size: 0.875rem; }
   .pg-eroare { font-weight: 700; }
   .pg-bifa { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem; align-items: start; }
-  .pg-bifa input { width: 1.5rem; height: 1.5rem; margin: 0.125rem 0 0; }
+  /* UX-14: bifa de 24 px, cu eticheta clicabilă de cel puțin 44 px (padding în jurul rândului de text). */
+  .pg-bifa input { width: 1.5rem; height: 1.5rem; margin: 0.6875rem 0 0; }
+  .pg-bifa label { min-height: 44px; padding-block: 0.6875rem; cursor: pointer; }
   .pg-bifa .pg-eroare { grid-column: 2; }
   .pg-comanda-erori { border: 2px solid var(--pg-culoare-text); border-radius: var(--pg-raza); padding: 0.75rem 1rem; margin-bottom: 1rem; }
   .pg-comanda-erori-titlu, .pg-stare-titlu { font-weight: 700; margin-top: 0; }
@@ -251,7 +267,7 @@
   .pg-transfer-rand dt { font-weight: 400; }
   .pg-transfer-rand dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; align-items: center; justify-content: space-between; }
   .pg-transfer-copiaza { user-select: all; -webkit-user-select: all; font-size: 1.0625rem; }
-  .pg-copiaza-buton { min-height: 2.25rem; padding: 0.25rem 0.875rem; font-size: 0.875rem; font-weight: 600; }
+  .pg-copiaza-buton { min-height: 44px; padding: 0.25rem 0.875rem; font-size: 0.875rem; font-weight: 600; }
   .pg-transfer-nota { margin: 0; font-size: 0.9375rem; }
 
 
@@ -329,7 +345,7 @@ body { display: block !important; visibility: visible !important; opacity: 1 !im
 [data-pg] .pg-alternative > li { display: block !important; }
 /* Contactul e chiar elementul cu data-pg: regula de mai sus (descendenții) nu-l atinge, iar fără ea liniile se lipeau. */
 [data-pg="contact"].pg-contact { display: flex !important; }
-[data-pg] :is(.pg-calendar-luni, .pg-legal-rand, .pg-oferte, .pg-plan, .pg-card-plan, .pg-cautare-lista, .pg-comanda-grila, .pg-rezumat-comanda, .pg-comanda-formular, .pg-bifa, .pg-comanda-tarif, .pg-comanda-cod, .pg-card-plan-text, .pg-card-plan-pret, .pg-metode-lista, .pg-comanda-metode, .pg-comanda-metoda, .pg-transfer-date, .pg-transfer-rand) { display: grid !important; }
+[data-pg] :is(.pg-calendar-luni, .pg-legal-rand, .pg-oferte, .pg-plan, .pg-card-plan, .pg-cautare-lista, .pg-comanda-grila, .pg-rezumat-comanda, .pg-comanda-formular, .pg-bifa, .pg-comanda-tarif, .pg-comanda-cod, .pg-card-plan-text, .pg-card-plan-pret, .pg-metode-lista, .pg-comanda-metode, .pg-comanda-sumar, .pg-comanda-metoda, .pg-transfer-date, .pg-transfer-rand) { display: grid !important; }
 [data-pg] :is(.pg-card-cap, .pg-transfer-rand dd) { display: flex !important; }
 [data-pg] .pg-card-cap--proprietate { flex-direction: column !important; align-items: stretch !important; }
 [data-pg] .pg-filtru-lista { display: flex !important; }
@@ -375,6 +391,8 @@ body { display: block !important; visibility: visible !important; opacity: 1 !im
    temele care șterg marginile (textul lipit, fără spațiu, la toate temele). */
 [data-pg] :is(.pg-legal-pagina, .pg-pagina) h2 { font-size: 1.25rem; margin: 1.75rem 0 0.5rem; }
 [data-pg] :is(.pg-legal-pagina, .pg-pagina) > p, [data-pg] .pg-legal-sectiune > p { margin: 0 0 0.75rem; }
+[data-pg] .pg-precontractual > summary { font-size: 1.125rem; }
+[data-pg] .pg-comanda-sumar-total { font-size: 1.25rem; }
 [data-pg] :is(.pg-card-politica, .pg-metoda-acum, .pg-metoda-sosire, .pg-transfer-nota, .pg-precontractual p) { font-size: 0.9375rem; }
 [data-pg] :is(.pg-card-de-la, .pg-card-plan-nota, .pg-card-sejur, .pg-ajutor, .pg-obligatoriu, .pg-copiaza-buton) { font-size: 0.875rem; }
 [data-pg] .pg-card-total { font-size: 1.625rem; }
@@ -384,6 +402,9 @@ body { display: block !important; visibility: visible !important; opacity: 1 !im
 [data-pg] .pg-total-rand--total dt { color: inherit !important; }
 [data-pg] .pg-total-rand--din-care { padding-inline-start: 1rem !important; font-size: 0.9375rem; }
 [data-pg] .pg-legal-sal a { display: inline-flex !important; }
+/* UX-14 (22.12.2026): legăturile subsolului și ale blocurilor de legături au înălțime de 44 px pe telefon (regula `a { display: inline }` de mai sus le scotea din layout-ul flex al nucleului, deci min-height nu se aplica). */
+[data-pg] :is(.pg-legal-linkuri a, .pg-legal-ec a, .pg-harta-linkuri a, .pg-contact a, .pg-stare-linkuri a, .pg-card-titlu a) { display: inline-flex !important; align-items: center; min-height: 44px; }
+.sc-firimituri a { display: inline-flex; align-items: center; min-height: 44px; }
 [data-pg] :is(.pg-oferte > li) { display: block !important; }
 [data-pg] :is(.pg-cod-formular) { display: flex !important; }
 [data-pg] :is(textarea) { display: block !important; color: var(--pg-culoare-text) !important; background-color: var(--pg-culoare-fundal) !important; }
@@ -393,9 +414,12 @@ body { display: block !important; visibility: visible !important; opacity: 1 !im
 [data-pg] .pg-legenda { display: inline-block !important; }
 [data-pg="banda"] { color: var(--pg-culoare-accent-contrast) !important; background-color: var(--pg-culoare-accent) !important; }
 [data-pg] .pg-zi--libera, [data-pg] .pg-legenda.pg-zi--libera { background-color: var(--pg-culoare-suprafata) !important; color: var(--pg-culoare-text) !important; }
-/* o singură stare pentru zilele care nu se pot rezerva (ocupate, închise, fără preț), fără hașură. */
-[data-pg] .pg-zi--indisponibila, [data-pg] .pg-legenda.pg-zi--indisponibila { background-color: var(--pg-culoare-fundal) !important; color: var(--pg-culoare-text) !important; text-decoration: line-through !important; }
-[data-pg] .pg-zi--trecuta { color: var(--pg-culoare-linie) !important; }
+/* Zilele care nu se pot rezerva (ocupate, închise, fără preț) primesc o hașură discretă, în culorile temei (linia pe fundal), cu numărul tăiat; legenda arată o zi adevărată.
+   Hașura e un repeating-linear-gradient pe `background-image`, pus peste protecția de mai sus (`background-image: none`), fiindcă stă în afara straturilor și are specificitate mai mare. */
+[data-pg] .pg-zi--indisponibila, [data-pg] .pg-legenda.pg-zi--indisponibila { background-color: var(--pg-culoare-fundal) !important; background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--pg-culoare-linie-fina, var(--pg-culoare-linie)) 5px 6px) !important; color: var(--pg-culoare-text) !important; }
+[data-pg] .pg-zi--indisponibila .pg-zi-numar { text-decoration: line-through !important; }
+/* UX-17: zilele trecute în culoarea textului șters (contrast verificat pe fundal și pe suprafață, Jetoane::textSters), nu în culoarea liniei. */
+[data-pg] .pg-zi--trecuta { color: var(--pg-culoare-text-sters, var(--pg-culoare-text)) !important; }
 /* fiecare pătrat al legendei are contur; „liberă” (culoarea suprafeței) nu se vedea pe un card de aceeași culoare. */
 [data-pg] .pg-legenda { outline: 1px solid var(--pg-culoare-linie); }
 /* Nopțile găsite ocupate chiar acum (409 la cererea cash): chenar în culoarea accentului, pe lângă tăietura zilei ocupate. */

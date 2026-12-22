@@ -72,7 +72,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 *, *::before, *::after { box-sizing: border-box; }
 .ca-latime, .sc-latime { max-width: 84rem; margin: 0 auto; padding: 0 var(--ca-gut); }
 .ca-ascuns { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.ca-salt { position: absolute; left: -100vw; top: 0; padding: 0.5rem 1rem; background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); }
+.ca-salt { position: absolute; left: -100vw; top: 0; display: inline-flex; align-items: center; min-height: 44px; padding: 0.5rem 1rem; background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); }
 .ca-salt:focus { left: 0.5rem; z-index: 30; }
 .ca-sectiune { padding: 3.5rem 0 4rem; border-top: 1px solid var(--ca-fir); }
 .ca-titlu { font-size: clamp(2.25rem, 6vw, 3.5rem); line-height: 1; }

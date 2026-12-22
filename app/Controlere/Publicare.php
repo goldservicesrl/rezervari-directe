@@ -190,6 +190,8 @@ final class Publicare
             // Fără datele cerute înaintea contractului, publicarea deschide doar prezentarea.
             'fara_rezervari' => implode(', ', array_map($eticheta, $bloc->lipsaVanzare())),
             'eroare_asum' => $eroareAsum,
+            // UX-11: pașii care nu țin de lege (pozele, harta, calendarele) încă nefăcuți: publicarea doar avertizează.
+            'pasi_ramase' => array_values(array_filter(PasiRamasi::ramasi($app), static fn (array $x): bool => in_array($x['cheie'], PasiRamasi::DE_PUBLICARE, true))),
             'url' => ['baza' => $app->url()->cale(self::CALE), 'site' => $app->url()->cale('/')],
         ];
         return AdminPanou::pagina($app, $u, 'site', $d, $r);

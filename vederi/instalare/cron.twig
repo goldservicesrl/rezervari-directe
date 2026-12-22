@@ -18,6 +18,9 @@
 <h2>{{ t('instalare.cron.extern_titlu') }}</h2>
 <p>{{ t('instalare.cron.extern_text') }}</p>
 <p><label for="pi-extern">{{ t('instalare.cron.extern') }}</label><input id="pi-extern" class="pa-de-copiat" value="{{ extern }}" readonly></p>
+<p>{{ t('instalare.cron.antet_text') }}</p>
+<p><label for="pi-extern-adresa">{{ t('instalare.cron.antet_adresa') }}</label><input id="pi-extern-adresa" class="pa-de-copiat" value="{{ extern_adresa }}" readonly></p>
+<p><label for="pi-extern-antet">{{ t('instalare.cron.antet_valoare') }}</label><input id="pi-extern-antet" class="pa-de-copiat" value="{{ extern_antet }}" readonly></p>
 <form method="post" action="{{ actiune }}" class="pa-inline">{% include 'instalare/formular.twig' %}<input type="hidden" name="actiune" value="verifica"><button type="submit" class="pa-buton-secundar">{{ t('instalare.cron.verificati') }}</button></form>
 <form method="post" action="{{ actiune }}" class="pa-inline">{% include 'instalare/formular.twig' %}<input type="hidden" name="actiune" value="continua"><button type="submit" class="pa-buton">{{ t('instalare.continuati') }}</button></form>
 <p class="pa-ajutor">{{ t('instalare.cron.mai_tarziu') }}</p>

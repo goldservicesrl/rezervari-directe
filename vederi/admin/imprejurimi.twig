@@ -49,5 +49,17 @@
 <p><label for="pa-m-unit">{{ t('admin.repere.camp.unitate') }}</label><select id="pa-m-unit" name="unitate" class="pa-scurt"><option value="minute"{% if manual.unitate != 'km' %} selected{% endif %}>{{ t('admin.repere.unitate.minute') }}</option><option value="km"{% if manual.unitate == 'km' %} selected{% endif %}>{{ t('admin.repere.unitate.km') }}</option></select></p>
 <button type="submit" class="pa-buton">{{ t('admin.repere.adaugati') }}</button></form>
 {% endif %}
+<h2 id="pa-zona">{{ t('admin.repere.zona_titlu') }}</h2>
+<p>{{ t('admin.repere.zona_explicatie') }}</p>
+<form method="post" action="{{ url.imprejurimi }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="actiune" value="zona">
+{% for cheie in ['cum_ajungeti', 'de_vizitat'] %}
+<fieldset><legend>{{ t('admin.repere.zona.' ~ cheie) }}</legend>
+<p class="pa-ajutor">{{ t('admin.repere.zona.' ~ cheie ~ '_ajutor') }}</p>
+{% for lb in ['ro', 'en'] %}
+{% include 'admin/_camp_local.twig' with {id: 'pa-z-' ~ cheie ~ '-' ~ lb, nume: cheie ~ '_' ~ lb, eticheta: 'admin.repere.zona.limba_' ~ lb, valoare: zona[cheie ~ '_' ~ lb], eroare: '', tip: 'textarea', max: 2000, lang: lb, randuri: 5} only %}
+{% endfor %}
+</fieldset>
+{% endfor %}
+<button type="submit" class="pa-buton">{{ t('admin.repere.zona_salveaza') }}</button></form>
 <p class="pa-ajutor">{{ t('admin.repere.atribuire', {sursa: atribuire}) }} <a href="{{ atribuire_url }}" rel="noopener noreferrer">{{ t('admin.repere.atribuire_link') }}</a></p>
 {% endblock %}

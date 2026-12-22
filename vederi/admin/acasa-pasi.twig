@@ -1,0 +1,15 @@
+{#- Acasă, blocul „Pașii rămași” (UX-11): bifele pentru un site complet; blocul lipsește când toți pașii sunt gata (AdminCompus, `cand`). -#}
+{% extends 'admin/baza.twig' %}
+{% block continut %}
+<section class="pa-pasi-ramasi" aria-labelledby="pa-pasi-titlu"><h2 id="pa-pasi-titlu">{{ t('admin.pasi.titlu') }}</h2>
+<p class="pa-ajutor">{{ t('admin.pasi.rezumat', {gata: pasi_gata, total: pasi_total}) }}</p>
+<ul class="pa-pasi-lista">
+{% for x in pasi %}<li class="{{ x.gata ? 'pa-pas-gata' : 'pa-pas-de-facut' }}"><span class="pa-pas-bifa" aria-hidden="true"></span>
+<div>{% if x.gata %}<span class="pa-ascuns">{{ t('admin.pasi.stare_gata') }}: </span>{{ t('admin.pasi.' ~ x.cheie ~ '.gata') }}
+{% else %}<span class="pa-ascuns">{{ t('admin.pasi.stare_de_facut') }}: </span><a class="pa-pas-link" href="{{ x.url }}">{{ t('admin.pasi.' ~ x.cheie ~ '.link') }}</a>
+<span class="pa-ajutor">{{ t('admin.pasi.' ~ x.cheie ~ '.text', {campuri: x.campuri_text}) }}</span>
+{% if x.optional %}<form method="post" action="{{ url.deoparte }}" class="pa-pas-deoparte"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="cheie" value="{{ x.cheie }}"><button type="submit" class="pa-buton-secundar">{{ t('admin.pasi.deoparte') }}<span class="pa-ascuns"> ({{ t('admin.pasi.' ~ x.cheie ~ '.link') }})</span></button></form>{% endif %}
+{% endif %}</div></li>
+{% endfor %}
+</ul></section>
+{% endblock %}

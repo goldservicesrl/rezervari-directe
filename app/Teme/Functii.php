@@ -133,6 +133,16 @@ final class Functii
     /** Conținutul comenzii (totalul, acordul, butonul final), mutat în zona nucleului; altfel null. */
     public ?string $continutZona = null;
 
+    /** Zona textelor gazdei despre drum și atracții (SEO-08), doar pe pagina de început; gol altfel sau fără texte. */
+    public function zonaPagina(): string
+    {
+        if (($this->meta['pagina'] ?? '') !== 'acasa') {
+            return '';
+        }
+        $d = ($this->date)('zona', []);
+        return is_array($d) && $d !== [] ? $this->randeaza('zona', $d) : '';
+    }
+
     /** Blocurile zonei nucleului: „sus”, banda „Site în probă”; „jos”, contactul și blocul legal. */
     public function zona(string $parte): string
     {
@@ -398,6 +408,13 @@ final class Functii
             return $text;
         }
         $t = mb_substr($text, 0, $n);
+        // SEO-12: întâi la sfârșit de propoziție (punct, semnul întrebării sau al exclamării urmat de spațiu), dacă propoziția
+        // încape și are cel puțin jumătate din lungime; altfel la sfârșit de cuvânt, cu „…”.
+        for ($i = $n - 1; $i >= (int) ceil($n * 0.5) - 1; $i--) {
+            if (in_array(mb_substr($text, $i, 1), ['.', '!', '?'], true) && trim(mb_substr($text, $i + 1, 1)) === '') {
+                return mb_substr($text, 0, $i + 1);
+            }
+        }
         $p = mb_strrpos($t, ' ');
         return rtrim($p !== false && $p > $n * 0.6 ? mb_substr($t, 0, $p) : $t, ' ,.;:') . '…';
     }

@@ -44,5 +44,11 @@
 <dl class="pa-detalii">{% for x in copii %}<dt>{{ x.la }}</dt><dd><code>{{ x.nume }}</code></dd>{% endfor %}</dl>
 </details>
 {% else %}<p class="pa-gol">{{ t('admin.sistem.copii_gol') }}</p>{% endif %}
+{#- UX-19 (b): cheia de criptare, de descărcat din panou după reautentificare (în loc de instrucțiunea cu File Manager). -#}
+<h2>{{ t('admin.copii.cheie_titlu') }}</h2>
+<p>{{ t('admin.copii.cheie_text') }}</p>
+<form method="post" action="{{ url.copii }}cheie"><input type="hidden" name="_csrf" value="{{ csrf }}">
+{% include 'admin/_reauth.twig' with {id: 'cheie'} %}
+<button type="submit" class="pa-buton-secundar">{{ t('admin.copii.cheie_buton') }}</button></form>
 {% endif %}
 {% endblock %}

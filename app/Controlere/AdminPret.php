@@ -39,7 +39,7 @@ final class AdminPret
         'sters' => 'admin.pret.mesaj.sters', 'mod_salvat' => 'admin.pret.mesaj.mod_salvat', 'euro_pornit' => 'admin.pret.mesaj.euro_pornit', 'euro_oprit' => 'admin.pret.mesaj.euro_oprit',
         'include' => 'admin.pret.mesaj.include', 'nopti_max' => 'admin.pret.mesaj.nopti_max'];
     public const MESAJE_REPERE = ['salvat' => 'admin.repere.mesaj.salvat', 'adaugat' => 'admin.repere.mesaj.adaugat', 'sters' => 'admin.repere.mesaj.sters',
-        'principal' => 'admin.repere.mesaj.principal', 'minute' => 'admin.repere.mesaj.minute'];
+        'principal' => 'admin.repere.mesaj.principal', 'minute' => 'admin.repere.mesaj.minute', 'zona' => 'admin.repere.mesaj.zona'];
     public const ERORI_REDUCERE = ['nopti_max', 'titlu', 'fel', 'valoare', 'perioada', 'zile_inainte', 'nopti_min', 'planuri', 'camere', 'lipsa', 'maxim', 'mod', 'mod_lipsa'];
     public const ERORI_REPERE = ['maxim', 'nume', 'categorie', 'distanta', 'minute', 'duplicat', 'limita', 'eroare', 'coordonate'];
 
@@ -378,6 +378,20 @@ final class AdminPret
                 case 'propune':
                     // Sugestiile din jurul proprietății au ieșit din panou; un formular vechi duce înapoi la pagină.
                     return $inapoi('salvat');
+                case 'zona':
+                    // SEO-08: „Cum ajungeți” și „Ce puteți vizita”, text simplu pe limbi, pentru prima pagină.
+                    foreach (['cum_ajungeti', 'de_vizitat'] as $cheie) {
+                        foreach (['ro', 'en'] as $lb) {
+                            $text = trim(mb_substr(str_replace("\r", '', (string) ($c->camp($cheie . '_' . $lb) ?? '')), 0, 2000));
+                            if ($text === '') {
+                                $app->baza()->executa('DELETE FROM {continut} WHERE cheie = ? AND limba = ?', [$cheie, $lb]);
+                            } else {
+                                $app->baza()->upsert('continut', ['cheie' => $cheie, 'limba' => $lb, 'date' => json_encode(['text' => $text], JSON_UNESCAPED_UNICODE)], ['cheie', 'limba'], ['date']);
+                            }
+                        }
+                    }
+                    $app->ecOglinda()->schimbaContinutul();
+                    return $inapoi('zona');
                 case 'adauga_osm':
                     $alese = $c->post['loc'] ?? [];
                     $categorieAleasa = null;
@@ -475,6 +489,14 @@ final class AdminPret
         if ($codEroare !== null) {
             $d['eroare'] = $t->t('admin.repere.eroare.' . $codEroare);
         }
+        $zona = [];
+        foreach (['cum_ajungeti', 'de_vizitat'] as $cheie) {
+            foreach (['ro', 'en'] as $lb) {
+                $rand = $app->baza()->rand('SELECT date FROM {continut} WHERE cheie = ? AND limba = ?', [$cheie, $lb]);
+                $dd = $rand !== null ? json_decode((string) $rand['date'], true) : null;
+                $zona[$cheie . '_' . $lb] = is_array($dd) && is_string($dd['text'] ?? null) ? $dd['text'] : '';
+            }
+        }
         $manual = (array) ($rezultate['manual'] ?? []) + ['nume' => '', 'categorie' => '', 'distanta' => '', 'unitate' => 'minute'];
         $d += [
             'url' => ['imprejurimi' => $app->url()->cale('/admin/imprejurimi')],
@@ -484,6 +506,7 @@ final class AdminPret
             'coordonate' => $coord !== null,
             'cautare' => $cautare,
             'cautat' => isset($rezultate['cautare']),
+            'zona' => $zona,
             'text' => (string) ($rezultate['text'] ?? ''),
             'manual' => $manual,
             // Câmpul reperului de mână lângă care apare eroarea (numele, categoria sau distanța), după o greșeală la adăugare.

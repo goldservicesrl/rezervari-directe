@@ -41,7 +41,7 @@
 <form class="pg-anulare" method="post" action="{{ anulare.actiune }}">
 <input type="hidden" name="_csrf" value="{{ anulare.csrf }}">
 <input type="hidden" name="fel" value="{{ anulare.fel }}">
-<p><input type="checkbox" id="pg-anulare-confirm" name="confirm" value="1" required><label for="pg-anulare-confirm">{{ t(anulare.fel == 'cerere' ? 'rmea.anulare.confirm_cerere' : 'rmea.anulare.confirm') }}</label></p>
+<div class="pg-bifa"><input type="checkbox" id="pg-anulare-confirm" name="confirm" value="1" required><label for="pg-anulare-confirm">{{ t(anulare.fel == 'cerere' ? 'rmea.anulare.confirm_cerere' : 'rmea.anulare.confirm') }}</label></div>
 <button class="pg-buton-secundar" type="submit">{{ anulare.buton }}</button>
 </form>
 {% endif %}

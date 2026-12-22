@@ -1,0 +1,25 @@
+{#- Cardul unei poze (pagina Poze și cardurile camerelor de la Camerele): miniatura, starea, „Schimbați setările pozei” (categoria,
+    locul, textul alternativ în română și engleză, principala, ascunderea) și ștergerea cu pas de confirmare. -#}
+<li class="pa-card pa-poza" id="pa-poza-{{ x.n }}"><h{{ nivel|default(3) }}>{{ x.titlu }}</h{{ nivel|default(3) }}>
+<p class="pa-ajutor">{{ x.incarcata ? t('admin.poze.sursa_site') : t('admin.poze.sursa_ec') }}{% if x.principala %} · <strong>{{ t('admin.poze.principala') }}</strong>{% endif %}{% if x.ascunsa %} · {{ t('admin.poze.ascunsa_acum') }}{% endif %}{% if camere_loc and not (in_camera|default(false)) %} · {{ t('admin.poze.apare_la', {loc: x.loc_titlu ?? t('admin.poze.loc_proprietate')}) }}{% endif %}</p>
+{% if x.fisiere_lipsa %}<p class="pa-eroare">{{ x.incarcata ? t('admin.poze.fisiere_lipsa') : t('admin.poze.fisiere_lipsa_ec') }}</p>{% elseif x.miniatura %}<img src="{{ x.miniatura }}" alt="{{ x.alt_ro ?: x.titlu }}" width="480" height="360" loading="lazy" class="pa-miniatura">{% else %}<p class="pa-gol">{{ t('admin.poze.in_lucru') }}</p>{% endif %}
+<details><summary>{{ t('admin.poze.schimba') }}<span class="pa-ascuns"> ({{ x.titlu }}, {{ t('admin.poze.poza_n', {n: x.n}) }})</span></summary>
+<form method="post" action="{{ url_poze }}/{{ x.sha256 }}/seteaza"><input type="hidden" name="_csrf" value="{{ csrf }}">
+{% if x.incarcata %}
+<p><label for="pa-pc-{{ x.n }}">{{ t('admin.poze.categoria') }}</label><select id="pa-pc-{{ x.n }}" name="categorie"><option value="">{{ t('admin.poze.categorie_alegeti') }}</option>{% for c in categorii %}<option value="{{ c.cheie }}"{% if c.cheie == x.categorie %} selected{% endif %}>{{ c.text }}</option>{% endfor %}</select></p>
+<p><label for="pa-pi-{{ x.n }}">{{ t('admin.poze.indice') }}</label><input id="pa-pi-{{ x.n }}" name="indice" type="number" min="1" max="20" value="{{ x.indice }}"></p>
+{% endif %}
+{% if x.incarcata %}{% if camere_loc %}<p><label for="pa-pl-{{ x.n }}">{{ t('admin.poze.loc') }}</label><span class="pa-ajutor" id="pa-pl-{{ x.n }}-ajutor">{{ t('admin.poze.loc_ajutor') }}</span><select id="pa-pl-{{ x.n }}" name="loc" aria-describedby="pa-pl-{{ x.n }}-ajutor"><option value="">{{ t('admin.poze.loc_proprietate') }}</option>{% for cam in camere_loc %}<option value="{{ cam.id }}"{% if cam.id == x.camera %} selected{% endif %}>{{ cam.titlu }}</option>{% endfor %}</select></p>{% endif %}{% endif %}
+<p><label for="pa-po-{{ x.n }}">{{ t('admin.poze.ordine') }}</label><input id="pa-po-{{ x.n }}" name="ordine" type="number" min="-999" max="9999" value="{{ x.ordine }}"></p>
+{#- SEO-09: textul alternativ propriu al pozei; gol, site-ul îl scrie singur din categorie, tipul proprietății, nume și localitate. -#}
+<p><label for="pa-pt-{{ x.n }}-ro">{{ t('admin.poze.alt_ro') }}</label><span class="pa-ajutor" id="pa-pt-{{ x.n }}-ajutor">{{ t('admin.poze.alt_ajutor') }}</span><input id="pa-pt-{{ x.n }}-ro" class="pa-lat" name="alt_ro" type="text" maxlength="200" value="{{ x.alt_ro }}" lang="ro" aria-describedby="pa-pt-{{ x.n }}-ajutor"></p>
+<p><label for="pa-pt-{{ x.n }}-en">{{ t('admin.poze.alt_en') }}</label><input id="pa-pt-{{ x.n }}-en" class="pa-lat" name="alt_en" type="text" maxlength="200" value="{{ x.alt_en }}" lang="en" aria-describedby="pa-pt-{{ x.n }}-ajutor"></p>
+<p><input type="checkbox" id="pa-pp-{{ x.n }}" name="principala" value="1"{% if x.principala %} checked{% endif %}><label for="pa-pp-{{ x.n }}">{{ t('admin.poze.principala_eticheta') }}</label></p>
+<p><input type="checkbox" id="pa-pa-{{ x.n }}" name="ascunsa" value="1"{% if x.ascunsa %} checked{% endif %}><label for="pa-pa-{{ x.n }}">{{ t('admin.poze.ascunsa') }}</label></p>
+<button type="submit" class="pa-buton">{{ t('admin.plati.salveaza') }}<span class="pa-ascuns"> ({{ x.titlu }}, {{ t('admin.poze.poza_n', {n: x.n}) }})</span></button></form>
+</details>
+{% if x.incarcata %}<details class="pa-confirma"><summary>{{ t('admin.poze.sterge') }}<span class="pa-ascuns"> ({{ x.titlu }}, {{ t('admin.poze.poza_n', {n: x.n}) }})</span></summary>
+<form method="post" action="{{ url_poze }}/{{ x.sha256 }}/sterge"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<p>{{ t('admin.poze.sterge_efect') }}</p>
+<button type="submit" class="pa-buton-pericol">{{ t('admin.poze.sterge_da') }}</button></form></details>{% endif %}
+</li>

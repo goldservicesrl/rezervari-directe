@@ -145,8 +145,13 @@ final class Randare
             'noindex' => (bool) ($p['noindex'] ?? false),
             'site' => $model->site([], $proba, $this->app->config()->limbi())['nume'],
             'limba' => $limba,
-            'og_imagine' => $componente->imagineOg($p['poza_og'] ?? null),
+            'og_imagine' => ($og = $componente->dateImagineOg($p['poza_og'] ?? null))['url'] ?? null,
+            // SEO-11: dimensiunile și textul alternativ al imaginii pentru previzualizări (Open Graph, X).
+            'og_latime' => $og['latime'] ?? null,
+            'og_inaltime' => $og['inaltime'] ?? null,
+            'og_alt' => $og['alt'] ?? '',
             'og_locale' => $limba === 'ro' ? 'ro_RO' : 'en_US',
+            'pagina' => (string) $p['pagina'],
             'proba' => $proba,
             // Google Analytics 4: ID-ul pornit de gazdă; bannerul și scriptul se pun din Functii::consimtamant.
             'ga4' => $this->app->ga4()->id(),
@@ -270,6 +275,9 @@ final class Randare
                     str_contains($cls, ' pg-tema--dupa ') && str_starts_with($cls, ' pg-tema ') => 'dupa',
                     str_starts_with($cls, ' pg-tema ') && $n->tagName === 'DIV' => 'tema',
                     in_array($n->tagName, ['SCRIPT', 'TEMPLATE'], true) && str_starts_with((string) $n->getAttribute('src'), '/_c/') => 'script',
+                    // Bannerul GA4 pus de nucleu chiar după subsol (Functii::consimtamant); la fel scriptul lui, de mai sus.
+                    $n->tagName === 'DIV' && $cls === ' pg-ga4 ' && $n->getAttribute('id') === 'pg-ga4' && !isset($zone['ga4'])
+                        && $n->previousElementSibling?->getAttribute('data-pg-nucleu') === 'jos' => 'ga4',
                     default => '?' . strtolower($n->tagName),
                 };
                 $zone[$fel][] = $n;
@@ -277,7 +285,7 @@ final class Randare
                 $copii[] = 'text';
             }
         }
-        $copii = array_values(array_filter($copii, static fn (string $c): bool => $c !== 'script'));
+        $copii = array_values(array_filter($copii, static fn (string $c): bool => $c !== 'script' && $c !== 'ga4'));
         if (!in_array(implode(',', $copii), ['tema,jos', 'sus,tema,jos', 'tema,continut,dupa,jos', 'sus,tema,continut,dupa,jos'], true)) {
             return 'Pagina citită ca în browser are alte zone decât cele ale nucleului: ' . implode(', ', $copii) . '.';
         }
@@ -475,7 +483,7 @@ final class Randare
             $corp .= $tema($interior);
         }
         // Zona de jos e reperul de subsol al paginii (<footer>); subsolurile decorative ale temelor sunt <div>.
-        $corp .= '<footer class="pg-nucleu pg-nucleu--jos" data-pg-nucleu="jos"><div class="pg-nucleu-latime">' . $f->zona('jos') . '</div></footer>'
+        $corp .= '<footer class="pg-nucleu pg-nucleu--jos" data-pg-nucleu="jos">' . $f->zonaPagina() . '<div class="pg-nucleu-latime">' . $f->zona('jos') . '</div></footer>'
             // Bannerul de consimțământ GA4: în afara zonelor temei, doar cât gazda a pornit măsurarea.
             . $f->consimtamant();
         // La o temă terță, zona nucleului are fontul de sistem al nucleului (un font terț poate desena glife goale).

@@ -58,7 +58,6 @@ final class AdminPanou
      */
     public const SECTIUNI_LOCALE = [
         'proprietate' => ['/admin/proprietate', 'proprietar', 'site', 'continut'],
-        'camere_site' => ['/admin/camere-site', 'proprietar', 'site', 'continut'],
         'calendar' => ['/admin/calendar', 'proprietar', 'rezervari', 'metode'],
     ];
 

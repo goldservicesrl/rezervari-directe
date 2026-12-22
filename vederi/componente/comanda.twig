@@ -93,10 +93,11 @@
 <textarea id="pg-f-nota" name="nota" rows="4" maxlength="1000" {% if erori_camp.nota is defined %} aria-describedby="pg-f-nota-eroare"{% endif %}>{{ valori.nota }}</textarea>
 </div>
 <div class="pg-ascuns" aria-hidden="true"><label for="pg-f-site">{{ t('comanda.capcana') }}</label><input id="pg-f-site" name="site_web" type="text" value="" tabindex="-1" autocomplete="off"></div>
-<section class="pg-precontractual" aria-labelledby="pg-pre-titlu">
-<h2 id="pg-pre-titlu">{{ t(plata.card or plata.transfer ? 'comanda.precontractual.titlu_card' : 'comanda.precontractual.titlu') }}</h2>
+{#- UX-03 (22.12.2026): informarea precontractuală (cerută de lege) rămâne întreagă, într-o casetă pliată, închisă implicit și deschisă fără JavaScript la clic; lângă butoane stau totalul, anularea pe scurt și bifa. -#}
+<details class="pg-precontractual">
+<summary>{{ t('comanda.precontractual.sumar') }}</summary>
 {% for p in precontractual %}<p>{{ p }}</p>{% endfor %}
-</section>
+</details>
 <div class="pg-bifa">
 <input id="pg-f-acord" name="acord" type="checkbox" value="1" required{% if valori.acord == '1' %} checked{% endif %}{% if erori_camp.acord is defined %} aria-invalid="true" aria-describedby="pg-f-acord-eroare"{% endif %}>
 <label for="pg-f-acord">{{ t('comanda.acord_inceput') }} <a href="{{ linkuri.termeni }}">{{ t('comanda.acord_termeni') }}</a> {{ t('comanda.acord_si') }} <a href="{{ linkuri.confidentialitate }}">{{ t('legal.link.confidentialitate') }}</a>.</label>
@@ -115,6 +116,11 @@
 {% set mai_multe = (plata.card ? 1 : 0) + (plata.transfer ? 1 : 0) + (plata.cash ? 1 : 0) > 1 %}
 <section class="pg-comanda-metode" aria-labelledby="pg-plata-titlu">
 <h2 id="pg-plata-titlu">{{ t('comanda.plata') }}</h2>
+<div class="pg-comanda-sumar">
+<p class="pg-comanda-sumar-total">{{ t('comanda.sumar.total', {total: rezumat.total}) }}</p>
+<p class="pg-comanda-sumar-anulare">{{ rezumat.politica }}</p>
+{% if plata.avans_regula ?? false %}<p class="pg-ajutor">{{ plata.avans_regula }}</p>{% endif %}
+</div>
 {% if plata.card %}
 <div class="pg-comanda-metoda pg-comanda-plata-online">
 {% if mai_multe %}<h3 class="pg-comanda-metoda-titlu">{{ t('comanda.metode.card') }}</h3>{% endif %}
@@ -125,16 +131,14 @@
 {% else %}
 <p class="pg-comanda-plata">{{ plata.text_card }}</p>
 {% endif %}
-{% if plata.regula is defined %}<p class="pg-ajutor">{{ plata.regula }}</p>{% endif %}
 <button class="pg-buton pg-comanda-buton" type="submit" name="metoda" value="card">{{ buton_card }}</button>
 </div>
 {% endif %}
 {% if plata.transfer %}
 <div class="pg-comanda-metoda pg-comanda-plata-transfer">
 {% if mai_multe %}<h3 class="pg-comanda-metoda-titlu">{{ t('comanda.metode.transfer') }}</h3>{% endif %}
-<p class="pg-comanda-plata">{{ plata.text_transfer }}</p>
+<p class="pg-comanda-plata">{{ plata.text_transfer_vizibil ?? plata.text_transfer }}</p>
 <p class="pg-ajutor">{{ plata.transfer_cont }}</p>
-{% if plata.regula_transfer is defined and not plata.card %}<p class="pg-ajutor">{{ plata.regula_transfer }}</p>{% endif %}
 <button class="{{ plata.card ? 'pg-buton-secundar' : 'pg-buton' }} pg-comanda-buton" type="submit" name="metoda" value="transfer">{{ buton_transfer }}</button>
 </div>
 {% endif %}

@@ -40,6 +40,7 @@ return [
     'instalare.cod.durata' => 'Instalarea rămâne deschisă 72 de ore de la prima vizită pe această pagină.',
     'instalare.cod.gresit' => 'Codul diferă de cel din fișier. Copiați-l din nou, cu toate cele 8 caractere.',
     'instalare.cod.asteptare' => 'Au fost multe încercări greșite de pe această conexiune. Codul rămâne același, iar de aici îl puteți introduce din nou peste cel mult {minute} min.',
+    'instalare.cod.asteptare_global' => 'Au fost multe încercări greșite asupra codului, din mai multe conexiuni. Codul rămâne același, iar de aici îl puteți introduce din nou peste cel mult {minute} min.',
 
     'instalare.verificari.ok' => 'Serverul are tot ce trebuie. Puteți continua.',
     'instalare.verificari.blocat' => 'Câteva lucruri trebuie rezolvate înainte de a continua. Lângă fiecare găsiți un text gata de trimis firmei de găzduire.',
@@ -169,7 +170,7 @@ return [
     'instalare.legal.sediu.profesional' => 'Sediul profesional',
     'instalare.legal.din_easycheck' => 'din EasyCheck',
     'instalare.legal.cerut' => '(cerut pe site)',
-    'instalare.legal.lipsa' => 'Puteți continua și cu câmpuri goale; panoul vă amintește de ele până le completați, iar rezervările merg între timp.',
+    'instalare.legal.lipsa' => 'Puteți continua și cu câmpuri goale; panoul vă amintește de ele. Până completați câmpurile marcate „(cerut pe site)”, oaspeții văd doar prezentarea.',
     'instalare.legal.forma' => 'Forma de organizare',
     'instalare.legal.forma_dedusa' => 'dedus din denumire',
     'instalare.legal.forma_schimbati' => 'Alegeți altă formă de organizare',
@@ -258,6 +259,9 @@ return [
     'instalare.cron.extern_titlu' => 'Varianta cu un serviciu extern de cron',
     'instalare.cron.extern_text' => 'Pe găzduirile care lasă „Cron Jobs” pe dinafară, un serviciu extern de cron poate cere adresa de mai jos la fiecare 5 minute. Păstrați adresa doar pentru dumneavoastră: cine o are poate porni sarcinile site-ului.',
     'instalare.cron.extern' => 'Adresa pentru serviciul extern de cron',
+    'instalare.cron.antet_text' => 'Dacă serviciul poate trimite antete, folosiți mai bine adresa simplă și antetul de mai jos: tokenul rămâne atunci în afara jurnalelor de acces ale găzduirii.',
+    'instalare.cron.antet_adresa' => 'Adresa simplă',
+    'instalare.cron.antet_valoare' => 'Antetul cu tokenul',
     'instalare.cron.verificati' => 'Verificați cronul',
     'instalare.cron.merge' => 'Cronul merge. Ultima rulare: {la}.',
     // Ultima rulare a sarcinilor, pe sursa notată de rulator; cronul extern și linia de comandă sunt notate tot „cpanel”.
@@ -295,7 +299,7 @@ return [
     'instalare.urmeaza.panou_link' => 'Deschideți panoul',
     'instalare.urmeaza.site' => 'Priviți site-ul așa cum îl văd oaspeții.',
     'instalare.urmeaza.site_link' => 'Deschideți site-ul',
-    'instalare.urmeaza.cheie' => 'Păstrați într-un loc sigur o copie a fișierului {fisier}, cheia de criptare a site-ului. O descărcați cu File Manager din contul de găzduire. Cu ea, copiile de siguranță ale site-ului se pot reface oricând.',
+    'instalare.urmeaza.cheie' => 'Păstrați într-un loc sigur o copie a cheii de criptare a site-ului. O descărcați din panou, la Setări › Întreținere, după ce vă conectați. Cu ea, copiile de siguranță ale site-ului se pot reface oricând.',
     'instalare.urmeaza.adresa_ec' => 'În EasyCheck, la Site web, treceți adresa acestui site, ca linkurile din EasyCheck să ducă aici.',
     'instalare.urmeaza.termeni' => 'Când treceți pe cheia live, EasyCheck vă cere acceptarea Termenilor pentru site-urile legate; îi citiți și îi acceptați din contul EasyCheck.',
     'instalare.urmeaza.termeni_live' => 'Site-ul folosește deja o cheie live; verificați în EasyCheck, la Site web, că ați acceptat Termenii pentru site-urile legate.',
@@ -367,4 +371,7 @@ return [
     'instalare.urmeaza.harta_local' => 'Alegeți punctul de pe hartă la Site › Proprietatea, ca oaspeții să vă găsească ușor.',
     'instalare.urmeaza.calendare_local' => 'Legați calendarele de pe Booking, Airbnb sau alte platforme la Rezervări și plăți › Calendarul, ca fiecare noapte să se rezerve o singură dată.',
     'instalare.cod.licenta_citeste' => 'Citiți Licența Cazo',
+    'instalare.pas.easycheck_local' => 'Firma și site-ul',
+    'instalare.admin.arata' => 'Arată',
+    'instalare.admin.ascunde' => 'Ascunde',
 ];

@@ -23,17 +23,17 @@ final class Seo
         $limbi = $app->config()->limbi();
         $intrari = [];
         $multe = $app->proprietati()->numar() >= 2;
-        // Mai multe chei: lista proprietăților e pagina de început, iar camerele se arată pe pagina fiecărei proprietăți.
-        $pagini = $multe ? ['acasa', 'date_legale', 'termeni', 'confidentialitate'] : ['acasa', 'camere', 'date_legale', 'termeni', 'confidentialitate'];
-        if (\Cazo\Legal\BlocLegal::accesibilitate($app)) {
-            $pagini[] = 'accesibilitate';
-        }
+        $schimbat = self::ultimaSchimbare($app);
+        // SEO-14: paginile legale (date, termeni, confidențialitate, accesibilitate) rămân indexabile, dar ies din sitemap. La o
+        // singură unitate, /camere trimite spre pagina de început (SEO-03), deci iese și ea; la mai multe chei, lista proprietăților
+        // e pagina de început, iar camerele se arată pe pagina fiecărei proprietăți.
+        $pagini = $multe || count($app->modelVedere('ro')->camere()) <= 1 ? ['acasa'] : ['acasa', 'camere'];
         foreach ($pagini as $n) {
             $alt = [];
             foreach ($limbi as $l) {
                 $alt[$l] = $url->absolut(Cai::cale($n, $l), $l);
             }
-            $intrari[] = ['alt' => $alt, 'poze' => []];
+            $intrari[] = ['alt' => $alt, 'poze' => [], 'lastmod' => $schimbat];
         }
         // Fiecare proprietate cu orașul ei, pagina ei și camerele ei (la o singură cheie, doar camerele).
         if ($multe) {
@@ -42,18 +42,18 @@ final class Seo
                 foreach ($limbi as $l) {
                     $alt[$l] = $url->absolut(Cai::cale('oras', $l, ['slug' => $o['slug']]), $l);
                 }
-                $intrari[] = ['alt' => $alt, 'poze' => []];
+                $intrari[] = ['alt' => $alt, 'poze' => [], 'lastmod' => $schimbat];
             }
             foreach ($app->proprietati()->toate() as $r) {
                 $alt = [];
                 foreach ($limbi as $l) {
                     $alt[$l] = $url->absolut(\Cazo\Controlere\Proprietati::url($app, $r, $l), $l);
                 }
-                $intrari[] = ['alt' => $alt, 'poze' => []];
+                $intrari[] = ['alt' => $alt, 'poze' => [], 'lastmod' => $schimbat];
             }
         }
         foreach ($multe ? $app->proprietati()->scopuri() : [$app->scop()] as $scop) {
-            $app->inProprietate($scop, static function () use ($app, $url, $limbi, &$intrari): void {
+            $app->inProprietate($scop, static function () use ($app, $url, $limbi, $schimbat, &$intrari): void {
                 $m = $app->modelVedere('ro');
                 foreach ($m->camere() as $cam) {
                     $s = $m->sluguri($cam['id']);
@@ -68,12 +68,12 @@ final class Seo
                             $poze[] = $app->config()->origine() . end($d['surse']['jpg']);
                         }
                     }
-                    $intrari[] = ['alt' => $alt, 'poze' => $poze];
+                    $intrari[] = ['alt' => $alt, 'poze' => $poze, 'lastmod' => $schimbat];
                 }
             });
         }
         // Paginile publicate ale gazdei (M6b), cu limbile în care au adresă.
-        foreach ($app->baza()->toate('SELECT slug FROM {pagini} WHERE publicata = 1 ORDER BY ordine, id') as $pg) {
+        foreach ($app->baza()->toate('SELECT slug, actualizat_la FROM {pagini} WHERE publicata = 1 ORDER BY ordine, id') as $pg) {
             $sl = json_decode((string) $pg['slug'], true) ?: [];
             $alt = [];
             foreach ($limbi as $l) {
@@ -82,14 +82,15 @@ final class Seo
                 }
             }
             if ($alt !== []) {
-                $intrari[] = ['alt' => $alt, 'poze' => []];
+                // Data ultimei salvări a paginii; fără ea (pagini vechi), fără lastmod, ca să nu afirme o dată greșită.
+                $intrari[] = ['alt' => $alt, 'poze' => [], 'lastmod' => self::data($pg['actualizat_la'] ?? null)];
             }
         }
         $x = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
             . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
         foreach ($intrari as $i) {
             foreach ($i['alt'] as $l => $u) {
-                $x .= '<url><loc>' . self::e($u) . '</loc>';
+                $x .= '<url><loc>' . self::e($u) . '</loc>' . ($i['lastmod'] !== null ? '<lastmod>' . $i['lastmod'] . '</lastmod>' : '');
                 foreach ($i['alt'] as $l2 => $u2) {
                     $x .= '<xhtml:link rel="alternate" hreflang="' . self::e($l2) . '" href="' . self::e($u2) . '"/>';
                 }
@@ -104,6 +105,23 @@ final class Seo
         $r = (new Raspuns(200, $x))->antet('Content-Type', 'application/xml; charset=utf-8');
         $r->antet('Cache-Control', 'public, max-age=3600');
         return $r;
+    }
+
+    /**
+     * Data ultimei schimbări de conținut a site-ului (SEO-07), în forma W3C „2026-12-22”: cea mai nouă dintre versiunea
+     * conținutului (orice resursă de conținut din oglindă sau din panou: proprietatea, camerele, prețurile) și setările SEO.
+     * Null când nu există nicio schimbare notată.
+     */
+    public static function ultimaSchimbare(Aplicatie $app): ?string
+    {
+        $v = $app->baza()->valoare("SELECT MAX(actualizat_la) FROM {setari} WHERE cheie LIKE 'ec.versiune_continut%' OR cheie IN ('seo.pagini', 'seo.profil_google')");
+        return self::data(is_string($v) ? $v : null);
+    }
+
+    /** „2026-12-22 10:00:00” → „2026-12-22”; altceva → null. */
+    private static function data(mixed $moment): ?string
+    {
+        return is_string($moment) && preg_match('~^(\d{4}-\d{2}-\d{2})~', $moment, $m) ? $m[1] : null;
     }
 
     public static function robots(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns

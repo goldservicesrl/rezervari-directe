@@ -153,7 +153,7 @@ final class Rute
             new Ruta('POST', '/admin/pagini/{id:noua|[1-9][0-9]{0,9}}', [AdminContinut::class, 'pagina'], 'admin', nume: 'admin-pagina-salveaza'),
             new Ruta('POST', '/admin/pagini/{id:[1-9][0-9]{0,9}}/sterge', [AdminContinut::class, 'paginaSterge'], 'admin', nume: 'admin-pagina-sterge'),
             new Ruta('GET', '/admin/seo', [AdminContinut::class, 'seo'], 'admin', nume: 'admin-seo'),
-            new Ruta('POST', '/admin/seo/{actiune:titluri|statistici|redirectare|sterge-redirectare}', [AdminContinut::class, 'seoActiune'], 'admin', nume: 'admin-seo-actiune'),
+            new Ruta('POST', '/admin/seo/{actiune:titluri|statistici|profil|redirectare|sterge-redirectare}', [AdminContinut::class, 'seoActiune'], 'admin', nume: 'admin-seo-actiune'),
             new Ruta('GET', '/admin/emailuri/sabloane', [AdminContinut::class, 'sabloane'], 'admin', nume: 'admin-sabloane'),
             new Ruta('POST', '/admin/emailuri/sabloane', [AdminContinut::class, 'sabloane'], 'admin', nume: 'admin-sabloane-salveaza'),
             new Ruta('GET', '/admin/legal/texte', [\Cazo\Controlere\AdminCompus::class, 'vechi'], 'admin', nume: 'admin-texte-legale'),
@@ -161,6 +161,7 @@ final class Rute
             new Ruta('GET', '/admin/plati', [\Cazo\Controlere\AdminCompus::class, 'vechi'], 'admin', nume: 'admin-plati-lista'),
             new Ruta('GET', '/admin/alerte', [\Cazo\Controlere\AdminCompus::class, 'vechi'], 'admin', nume: 'admin-alerte'),
             // gazda ascunde o notă de informare din Acasă și din Alerte („Am înțeles”).
+            new Ruta('POST', '/admin/pasi/deoparte', [\Cazo\Controlere\PasiRamasi::class, 'deoparte'], 'admin', nume: 'admin-pasi-deoparte'),
             new Ruta('POST', '/admin/alerte/ascunde', [\Cazo\Controlere\AdminPanou::class, 'ascunde'], 'admin', nume: 'admin-alerte-ascunde'),
             new Ruta('GET', '/admin/cont', [AdminCont::class, 'cont'], 'admin', nume: 'admin-cont'),
             new Ruta('POST', '/admin/reautentificare', [AdminCont::class, 'reautentificare'], 'admin', nume: 'admin-reautentificare'),
@@ -192,7 +193,7 @@ final class Rute
             new Ruta('GET', '/admin/sistem', [\Cazo\Controlere\AdminCompus::class, 'vechi'], 'admin', nume: 'admin-sistem'),
             new Ruta('GET', '/admin/copii', [\Cazo\Controlere\AdminCompus::class, 'vechi'], 'admin', nume: 'admin-copii'),
             new Ruta('GET', '/admin/copii/restaurare', [AdminSistem::class, 'copiiRestaurare'], 'admin', nume: 'admin-copii-restaurare'),
-            new Ruta('POST', '/admin/sistem/copii/{actiune:creeaza|descarca|restaureaza|sterge}', [AdminSistem::class, 'copii'], 'admin', nume: 'admin-sistem-copii'),
+            new Ruta('POST', '/admin/sistem/copii/{actiune:creeaza|descarca|restaureaza|sterge|cheie}', [AdminSistem::class, 'copii'], 'admin', nume: 'admin-sistem-copii'),
             new Ruta('POST', '/admin/sistem/pachet', [AdminSistem::class, 'pachet'], 'admin', nume: 'admin-sistem-pachet'),
             new Ruta('GET', '/admin/conexiuni', [AdminSistem::class, 'conexiuni'], 'admin', nume: 'admin-conexiuni'),
             new Ruta('POST', '/admin/conexiuni/{actiune:cheie|revino|anunturi|sincronizeaza|proprietate|scoate}', [AdminSistem::class, 'conexiuniActiune'], 'admin', nume: 'admin-conexiuni-actiune'),
@@ -203,7 +204,7 @@ final class Rute
             new Ruta('POST', '/admin/proprietate', [\Cazo\Controlere\AdminLocal::class, 'proprietateSalveaza'], 'admin', nume: 'admin-proprietate-salveaza'),
             // dalele hărții din panou, prin serverul site-ului, din cache; doar cu sesiunea panoului.
             new Ruta('GET', '/admin/harta/{z:[0-9]{1,2}}/{x:[0-9]{1,7}}/{y:[0-9]{1,7}}.png', [\Cazo\Controlere\AdminLocal::class, 'dala'], 'tehnic', nume: 'admin-harta-dala'),
-            new Ruta('GET', '/admin/camere-site', [\Cazo\Controlere\AdminLocal::class, 'camere'], 'admin', nume: 'admin-camere-site'),
+            new Ruta('GET', '/admin/camere-site', [\Cazo\Controlere\AdminLocal::class, 'camereGet'], 'admin', nume: 'admin-camere-site'),
             new Ruta('POST', '/admin/camere-site/{camera:[a-z0-9_]{1,40}}', [\Cazo\Controlere\AdminLocal::class, 'cameraSalveaza'], 'admin', nume: 'admin-camere-site-salveaza'),
             new Ruta('POST', '/admin/camere-site/{camera:[a-z0-9_]{1,40}}/retrage', [\Cazo\Controlere\AdminLocal::class, 'cameraRetrage'], 'admin', nume: 'admin-camere-site-retrage'),
             new Ruta('POST', '/admin/reduceri-site', [\Cazo\Controlere\AdminLocal::class, 'reduceriSalveaza'], 'admin', nume: 'admin-reduceri-site'),
@@ -238,6 +239,8 @@ final class Rute
 
             // Cronul extern: token de 32 de octeți în base64url (43 de caractere); orice alt token primește 404.
             new Ruta('GET', '/_cron/{token:[A-Za-z0-9_-]{43}}', [Cron::class, 'extern'], 'tehnic', nume: 'cron'),
+            // Aceeași rulare, cu tokenul în antetul `X-Cazo-Cron` (SP-07): adresa nu mai poartă secretul în jurnalele de acces.
+            new Ruta('GET', '/_cron', [Cron::class, 'extern'], 'tehnic', nume: 'cron-antet'),
 
             // Anunțurile EasyCheck.
             new Ruta('POST', '/easycheck-anunt', [AnuntEasyCheck::class, 'primeste'], 'tehnic',

@@ -120,6 +120,13 @@ final class ProbaTema
         return $r;
     }
 
+    /** Secundele de procesor ale procesului (utilizator + sistem), sau ceasul când getrusage lipsește. */
+    private static function procesor(): float
+    {
+        $u = function_exists('getrusage') ? getrusage() : false;
+        return is_array($u) ? $u['ru_utime.tv_sec'] + $u['ru_utime.tv_usec'] / 1e6 + $u['ru_stime.tv_sec'] + $u['ru_stime.tv_usec'] / 1e6 : microtime(true);
+    }
+
     /** @param list<float> $timpi */
     private function pagina(Aplicatie $app, Raport $r, string $varianta, string $cale, string $limba, string $tip, array &$timpi): void
     {
@@ -129,9 +136,15 @@ final class ProbaTema
             $r->eroare('proba', 'Pagina a răspuns ' . $raspuns->status . ': ' . self::ultimaEroare($app), $et);
             return;
         }
-        $t0 = microtime(true);
-        $raspuns = $app->trateaza(Cerere::creeaza('GET', $cale));
-        $ms = (int) round((microtime(true) - $t0) * 1000);
+        // Timpul de procesor al randării (utilizator + sistem), nu timpul de pe ceas: pe o mașină încărcată (alte procese pe aceleași
+        // nuclee) timpul de pe ceas trecea de limită la câteva milisecunde. Cea mai bună din cel mult trei randări calde; o temă cu
+        // adevărat grea rămâne peste limită la toate trei. Fără getrusage, ceasul.
+        $ms = PHP_INT_MAX;
+        for ($i = 0; $i < 3 && $ms > self::TIMP_MS; $i++) {
+            $t0 = self::procesor();
+            $raspuns = $app->trateaza(Cerere::creeaza('GET', $cale));
+            $ms = min($ms, (int) round((self::procesor() - $t0) * 1000));
+        }
         $timpi[] = $ms;
         $html = $raspuns->corp;
         if ($ms > self::TIMP_MS) {

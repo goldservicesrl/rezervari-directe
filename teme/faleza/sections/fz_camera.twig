@@ -8,8 +8,8 @@
 {% set baie = (c.baie_tip ?? '') in ['proprie', 'comuna'] ? t('baie.' ~ c.baie_tip) : (c.fisa.baie ?? '') %}
 <section class="fz-latime fz-fisa" aria-labelledby="{{ sectiune.id }}-t">
 <h2 id="{{ sectiune.id }}-t" class="fz-titlu">{{ t(spatii|length > 0 ? 'spatii.titlu' : 'fisa.titlu') }}</h2>
-{#- la o singură unitate fără descriere proprie, descrierea proprietății (cea de pe Acasă). -#}
-{% if c.descriere %}<p class="fz-fisa-text">{{ c.descriere }}</p>{% elseif camere|length == 1 and proprietate.descriere %}{% if proprietate.descriere_limba != site.limba %}<p class="fz-fisa-text" lang="{{ proprietate.descriere_limba }}">{% else %}<p class="fz-fisa-text">{% endif %}{{ proprietate.descriere|nl2br }}</p>{% endif %}
+{#- Descrierea proprietății stă pe prima pagină; pagina camerei arată textul camerei, dotările și paturile. -#}
+{% if c.descriere %}<p class="fz-fisa-text">{{ c.descriere }}</p>{% endif %}
 {% if spatii|length > 0 %}<ul class="fz-spatii">
 {% for s in spatii %}<li><b>{{ s.eticheta }}</b>{% set paturi = s.paturi ?? [] %}{% if paturi|length > 0 %}<span>{% for p in paturi %}{% include "partials/eticheta.twig" with {d: p} only %}{% if not loop.last %}, {% endif %}{% endfor %}</span>{% elseif s.tip == 'baie' and (c.baie_tip ?? '') in ['proprie', 'comuna'] %}<span>{{ t('baie.' ~ c.baie_tip) }}</span>{% endif %}</li>{% endfor %}
 </ul>{% endif %}

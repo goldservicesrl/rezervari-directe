@@ -36,6 +36,8 @@ final class AdminCompus
      */
     public const VECHI = [
         '/admin/poze' => ['/admin/continut', 'poze', []],
+        // UX-07: fără cheie EasyCheck, „Camerele și prețurile” și „Camerele” sunt o singură pagină, Camerele.
+        '/admin/camere-site' => ['/admin/continut', 'camere', []],
         '/admin/imprejurimi' => ['/admin/pagini', 'imprejurimi', []],
         '/admin/preturi' => ['/admin/metode-plata', 'preturi', []],
         '/admin/protectie' => ['/admin/metode-plata', 'protectie', []],
@@ -70,12 +72,44 @@ final class AdminCompus
      *  - p: fn(Aplicatie): parametrii rutei.
      * @return array<string, list<array<string,mixed>>>
      */
+    /**
+     * Blocurile paginii pentru modul de acum: fără cheie EasyCheck, Camerele (UX-07) cuprinde cardul fiecărei camere cu pozele ei,
+     * pozele proprietății și prețurile (reducerile, masa), iar Firma și site-ul (UX-06) pune datele firmei înaintea legării de EasyCheck.
+     * @return list<array<string,mixed>>
+     */
+    public static function blocuriPentru(Aplicatie $app, string $pagina): array
+    {
+        $blocuri = self::pagini()[$pagina] ?? [];
+        if (!$app->modLocal()) {
+            return $blocuri;
+        }
+        if ($pagina === 'continut') {
+            return [
+                ['id' => 'camere', 'sursa' => 'local-camere', 'h' => [AdminLocal::class, 'camere'], 'titlu' => false],
+                // Personalul vede, ca până acum, titlul și descrierea de pe site; proprietarul le are în cardul camerei.
+                ['id' => 'descriere', 'sursa' => 'continut', 'h' => [AdminSistem::class, 'continut'], 'titlu' => 'admin.continut.bloc_titlu',
+                    'cand' => static fn (Aplicatie $app, array $d): bool => ($d['utilizator']['rol'] ?? null) !== 'proprietar'],
+                ['id' => 'poze', 'sursa' => 'poze', 'h' => [AdminContinut::class, 'poze'], 'titlu' => 'admin.poze.titlu_proprietate'],
+                ['id' => 'preturi-site', 'sursa' => 'local-camere', 'h' => [AdminLocal::class, 'camere'], 'vedere' => 'local-camere-preturi', 'titlu' => null],
+            ];
+        }
+        if ($pagina === 'conexiuni') {
+            $dupa = array_column($blocuri, null, 'id');
+            // Datele firmei, adresa site-ului, apoi legarea de EasyCheck (o secțiune cu titlul ei).
+            return [$dupa['date-firma'], $dupa['adresa'], ['titlu' => null] + $dupa['legatura']];
+        }
+        return $blocuri;
+    }
+
     public static function pagini(): array
     {
         $activa = static fn (Aplicatie $app): string => (string) $app->setari()->get('tema.activa', \Cazo\Teme\Tema::IMPLICITA);
         return [
             'acasa' => [
                 ['id' => 'alerte', 'sursa' => 'acasa', 'h' => [Admin::class, 'acasa'], 'vedere' => 'acasa-alerte', 'titlu' => false],
+                // UX-11: ce mai rămâne până la un site complet; dispare când toți pașii sunt gata (doar proprietarul).
+                ['id' => 'pasi', 'sursa' => 'acasa-pasi', 'h' => [PasiRamasi::class, 'bloc'], 'titlu' => false,
+                    'cand' => static fn (Aplicatie $app, array $d): bool => ($d['pasi_de_facut'] ?? 0) > 0],
                 ['id' => 'publicare', 'sursa' => 'site', 'h' => [AdminGdpr::class, 'site'], 'titlu' => null,
                     'cand' => static fn (Aplicatie $app, array $d): bool => !$d['publicat']],
                 // în modul E (cheie live, funcția etapei 3 aprinsă) blocul lipsește; în P rămân cererile de probă.
@@ -133,6 +167,12 @@ final class AdminCompus
     /** @var list<?array{sursa:string, d:array, r:Raspuns}> */
     private static array $captura = [];
 
+    /** Un bloc se strânge acum (controlerul lui rulează pentru o pagină compusă): controlerele nu mai pornesc singure pagina compusă. */
+    public static function seStrange(): bool
+    {
+        return self::$captura !== [];
+    }
+
     /** Admin::pagina: cât se strânge un bloc, datele paginii rămân aici în locul randării. */
     public static function capteaza(string $vedere, array $d, Raspuns $r): bool
     {
@@ -164,8 +204,8 @@ final class AdminCompus
         if (self::$captura !== [] || !isset($d['utilizator']) || $app->cerereInCurs() === null) {
             return null;
         }
-        foreach (self::pagini() as $pagina => $blocuri) {
-            foreach ($blocuri as $b) {
+        foreach (array_keys(self::pagini()) as $pagina) {
+            foreach (self::blocuriPentru($app, $pagina) as $b) {
                 if ($b['sursa'] === $vedere && (!isset($b['cand']) || ($b['cand'])($app, $d))) {
                     return $pagina;
                 }
@@ -204,7 +244,7 @@ final class AdminCompus
         [$u] = $s;
         $l = (string) $u['limba_panou'];
         $t = $app->traducator($l, 'admin');
-        $blocuri = self::pagini()[$pagina];
+        $blocuri = self::blocuriPentru($app, $pagina);
         $ids = array_column($blocuri, 'sursa', 'id');
         $bloc = (string) ($c->param('bloc') ?? '');
         $bloc = isset($ids[$bloc]) ? $bloc : '';
@@ -312,7 +352,17 @@ final class AdminCompus
         if ($cale === '/admin/alerte' && $c->param('zile') !== null) {
             [$tinta, $bloc] = ['/admin/intretinere', 'jurnal'];
         }
-        return self::spre($app, $tinta, $bloc, $q + $c->query);
+        // UX-07: fără cheie EasyCheck, pozele unei camere se întorc la cardul ei, iar reducerile și masa la blocul prețurilor.
+        $ancora = null;
+        if ($app->modLocal() && in_array($cale, ['/admin/poze', '/admin/camere-site'], true)) {
+            $camera = (string) ($c->param('camera') ?? '');
+            if ($cale === '/admin/poze' && preg_match('~^[a-z0-9_]{1,40}$~', $camera) === 1) {
+                [$bloc, $ancora] = ['camere', 'cam-' . $camera];
+            } elseif ($cale === '/admin/camere-site' && (in_array($c->param('mesaj'), ['reduceri', 'masa'], true) || $c->param('eroare') === 'masa')) {
+                $bloc = 'preturi-site';
+            }
+        }
+        return self::spre($app, $tinta, $bloc, $q + $c->query, 302, $ancora);
     }
 
     /** GET /admin/aspect/{slug}/setari: setările temei de pe site stau pe pagina Aspect; ale altei teme, pe pagina lor. */
@@ -325,13 +375,13 @@ final class AdminCompus
     }
 
     /** Redirecționarea 302 spre o pagină și un bloc al ei; `bloc=` duce mesajul adresei la blocul lui. */
-    public static function spre(Aplicatie $app, string $cale, ?string $bloc, array $q, int $status = 302): Raspuns
+    public static function spre(Aplicatie $app, string $cale, ?string $bloc, array $q, int $status = 302, ?string $ancora = null): Raspuns
     {
         unset($q['r'], $q['bloc']);
         if ($bloc !== null) {
             $q['bloc'] = $bloc;
         }
-        return Raspuns::redirectare($app->url()->cale($cale, null, $q) . ($bloc !== null ? '#' . $bloc : ''), $status);
+        return Raspuns::redirectare($app->url()->cale($cale, null, $q) . ($ancora !== null ? '#' . $ancora : ($bloc !== null ? '#' . $bloc : '')), $status);
     }
 
     /** Adresa unei secțiuni (pagina din meniu, sau pagina nouă și blocul unei secțiuni de dinainte), cu ancora. */

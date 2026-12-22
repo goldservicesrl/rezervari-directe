@@ -71,7 +71,7 @@ a { color: var(--pg-culoare-accent); text-underline-offset: 0.18em; transition: 
 :focus-visible { outline: 3px solid var(--pg-culoare-accent); outline-offset: 3px; }
 figure { margin: 0; }
 .ru-latime, .sc-latime { max-width: 72rem; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.ru-salt { position: absolute; left: -100vw; top: 0; padding: 12px 16px; border-radius: var(--pg-raza); background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); }
+.ru-salt { position: absolute; left: -100vw; top: 0; display: inline-flex; align-items: center; min-height: 44px; padding: 12px 16px; border-radius: var(--pg-raza); background: var(--pg-culoare-accent); color: var(--pg-culoare-accent-contrast); }
 .ru-salt:focus { left: 16px; z-index: 30; }
 .ru-ascuns { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

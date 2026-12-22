@@ -42,7 +42,7 @@ final class AdminContinut
     public const ERORI = ['marime' => 'admin.poze.eroare_marime', 'tip' => 'admin.poze.eroare_tip', 'limita' => 'admin.poze.eroare_limita', 'limita_camera' => 'admin.poze.eroare_limita_camera',
         'limita_site' => 'admin.poze.eroare_limita_site', 'exista' => 'admin.poze.eroare_exista',
         'fisier' => 'admin.poze.eroare_fisier', 'poza' => 'admin.poze.eroare_lipsa', 'titlu' => 'admin.pagini.eroare_titlu', 'slug' => 'admin.pagini.eroare_slug',
-        'redirectare' => 'admin.seo.eroare_redirectare', 'reauth' => 'admin.reauth.eroare', 'sablon' => 'admin.sabloane.eroare', 'sablon_ec' => 'admin.sabloane.in_easycheck'];
+        'redirectare' => 'admin.seo.eroare_redirectare', 'profil_ec' => 'admin.seo.profil_din_ec', 'reauth' => 'admin.reauth.eroare', 'sablon' => 'admin.sabloane.eroare', 'sablon_ec' => 'admin.sabloane.in_easycheck'];
 
     /**
      * Șabloanele către oaspeți cu zona editabilă a gazdei: toate cele 32 de mesaje ale catalogului
@@ -61,7 +61,8 @@ final class AdminContinut
     /** Mesajele și erorile paginilor Poze, Pagini și „Google și limbi”, pe lângă cele comune de mai sus. */
     public const MESAJE_SITE = ['poza_salvata' => 'admin.poze.salvata', 'pagina_salvata' => 'admin.pagini.salvata', 'titluri' => 'admin.seo.titluri_salvate',
         'redirectare' => 'admin.seo.redirectare_adaugata', 'redirectare_stearsa' => 'admin.seo.redirectare_stearsa',
-        'ga4_pornit' => 'admin.seo.ga4_pornit', 'ga4_oprit' => 'admin.seo.ga4_oprit'];
+        'ga4_pornit' => 'admin.seo.ga4_pornit', 'ga4_oprit' => 'admin.seo.ga4_oprit',
+        'profil_salvat' => 'admin.seo.profil_salvat', 'profil_scos' => 'admin.seo.profil_scos'];
 
     /** Erorile încărcării unei poze, arătate lângă câmpul fișierului. */
     public const ERORI_FISIER = ['marime', 'tip', 'limita', 'limita_camera', 'limita_site', 'exista', 'fisier'];
@@ -74,9 +75,22 @@ final class AdminContinut
         }
         [$u, $jeton] = $s;
         $t = $app->traducator((string) $u['limba_panou'], 'admin');
-        $tsite = $app->traducator((string) $u['limba_panou']);
         $r = Raspuns::html('');
         $d = AdminPanou::date($app, $c, $r, $u, $jeton, 'poze', self::MESAJE + self::MESAJE_SITE, self::ERORI);
+        $d = self::datePoze($app, $c, $t, $app->traducator((string) $u['limba_panou']), $d);
+        $d['poze'] = array_values(array_filter($d['poze'], static fn (array $x): bool => $x['camera'] === null));
+        $d['url'] = ['baza' => $app->url()->cale('/admin/poze')];
+        return AdminPanou::pagina($app, $u, 'poze', $d, $r);
+    }
+
+    /**
+     * Datele pozelor pentru panou (pagina Poze și cardurile camerelor de la „Camerele”, UX-07): toate pozele cu titlu,
+     * categorie și miniatură, categoriile, limitele încărcării și mesajul încărcării de mai multe poze deodată.
+     * @param array<string, mixed> $d datele paginii (cu mesajul și eroarea din adresă)
+     * @return array<string, mixed> `$d` completat: poze (toate), poze_camere (camera => poze), categorii, camere_loc, maxim_mb, ...
+     */
+    public static function datePoze(Aplicatie $app, Cerere $c, \Cazo\I18n\Traducator $t, \Cazo\I18n\Traducator $tsite, array $d): array
+    {
         $ec = (array) ($app->ecOglinda()->corp('proprietate')['poze'] ?? []);
         // categoria pozelor din EasyCheck vine din EasyCheck; a celor încărcate, din panou.
         $categorieEc = [];
@@ -108,46 +122,98 @@ final class AdminContinut
         if ($e === 'marime') {
             $d['eroare'] = $t->t('admin.poze.eroare_marime', ['mb' => self::mb($limita)]);
         }
+        // Încărcarea de mai multe poze deodată: câte au intrat și, când unele au rămas neîncărcate, motivul primei.
+        $n = max(0, min(99, (int) ($c->param('n') ?? 0)));
+        $esec = max(0, min(99, (int) ($c->param('esec') ?? 0)));
+        if ($c->param('mesaj') === 'incarcata' && $n > 0) {
+            $d['mesaj'] = $t->plural('admin.poze.incarcate_n', $n);
+        }
+        if ($esec > 0 && isset(self::ERORI[$e])) {
+            $d['eroare'] = $t->plural('admin.poze.neincarcate_n', $esec, ['motiv' => $t->t(self::ERORI[$e], ['mb' => self::mb($limita)])]);
+        }
         // Fără cheie: camerele site-ului, pentru „Unde apare poza”.
         $camereLoc = $app->modLocal() ? array_map(static fn (array $x): array => ['id' => $x['id'], 'titlu' => $x['titlu']], $app->localDepozit()->camere()) : [];
         $titluriLoc = array_column($camereLoc, 'titlu', 'id');
+        $peCamere = [];
         foreach ($lista as &$x) {
             $x['loc_titlu'] = $x['camera'] !== null ? ($titluriLoc[$x['camera']] ?? null) : null;
+            if ($x['camera'] !== null) {
+                $peCamere[$x['camera']][] = $x;
+            }
         }
         unset($x);
-        $d += ['camere_loc' => $camereLoc, 'poze' => $lista, 'in_lucru' => $app->ecPoze()->deFacutAcum(), 'categorii' => $categorii, 'maxim_mb' => self::mb($limita), 'limita_gazduire' => $limita < Poze::MARIME_MAXIMA,
+        return $d + ['camere_loc' => $camereLoc, 'poze' => $lista, 'poze_camere' => $peCamere, 'in_lucru' => $app->ecPoze()->deFacutAcum(), 'categorii' => $categorii,
+            'maxim_mb' => self::mb($limita), 'limita_gazduire' => $limita < Poze::MARIME_MAXIMA, 'poze_odata_mb' => self::mb(self::limitaTotala()),
             // Eroarea încărcării apare și lângă câmpul fișierului.
-            'eroare_fisier' => in_array($e, self::ERORI_FISIER, true) ? $d['eroare'] : null,
-            'url' => ['baza' => $app->url()->cale('/admin/poze')]];
-        return AdminPanou::pagina($app, $u, 'poze', $d, $r);
+            'eroare_fisier' => in_array($e, self::ERORI_FISIER, true) ? ($d['eroare'] ?? null) : null,
+            'js_poze' => $app->active()->nucleu()['admin/poze.js'] ?? '', 'poza_latura_max' => self::LATURA_MAXIMA];
     }
 
+    /** Latura mare a pozei după micșorarea din browser (UX-08), în pixeli. */
+    public const LATURA_MAXIMA = 2000;
+
+    /**
+     * POST /admin/poze/incarca: una sau mai multe poze deodată (UX-07: câmpul `poza[]` cu `multiple`; câmpul simplu `poza`
+     * rămâne valabil), toate cu categoria aleasă și, fără cheie EasyCheck, cu camera din `loc`. Fiecare poză se verifică
+     * pe rând: cele bune intră, iar pentru celelalte pagina spune câte au rămas neîncărcate și de ce (prima cauză).
+     */
     public static function pozaIncarca(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
     {
         $s = AdminPanou::sesiune($app, $c);
         if ($s === null) {
             return AdminPanou::inapoi($app);
         }
-        $inapoi = static fn (array $q): Raspuns => AdminPanou::inapoi($app, '/admin/poze', $q);
-        $f = $c->fisiere['poza'] ?? null;
-        // Doar un fișier venit prin încărcarea HTTP (sau dat de teste prin Cerere, fără PHP-ul de server).
-        if ($f === null || $f['eroare'] !== UPLOAD_ERR_OK || ($f['incarcat'] === false && PHP_SAPI !== 'cli')) {
-            return $inapoi(['eroare' => $f !== null && in_array($f['eroare'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 'marime' : 'fisier']);
+        $camera = self::cameraAleasa($app, $c);
+        $inapoi = static fn (array $q): Raspuns => AdminPanou::inapoi($app, '/admin/poze', $q + ($camera !== null ? ['camera' => $camera] : []));
+        $fisiere = $c->grupuri['poza'] ?? [];
+        if (isset($c->fisiere['poza'])) {
+            $fisiere[] = $c->fisiere['poza'];
         }
-        if ($f['marime'] > self::limitaIncarcare()) {
-            return $inapoi(['eroare' => 'marime']);
+        // Un câmp trimis fără niciun fișier ales: eroarea de acum („Alegeți un fișier”).
+        $fisiere = array_values(array_filter($fisiere, static fn (array $f): bool => $f['eroare'] !== UPLOAD_ERR_NO_FILE));
+        if ($fisiere === []) {
+            return $inapoi(['eroare' => 'fisier']);
         }
-        $octeti = (string) @file_get_contents($f['cale'], false, null, 0, Poze::MARIME_MAXIMA + 1);
-        try {
-            $sha = self::continutPoze($app)->incarca($octeti, (string) ($c->camp('categorie') ?? ''), self::cameraAleasa($app, $c));
-        } catch (\UnexpectedValueException $e) {
-            $app->auditDetalii(['eroare_poza' => $e->getMessage()]);
-            return $inapoi(['eroare' => isset(self::ERORI[$e->getMessage()]) ? $e->getMessage() : 'tip']);
+        $fisiere = array_slice($fisiere, 0, 30);
+        $categorie = (string) ($c->camp('categorie') ?? '');
+        $ok = 0;
+        $esec = 0;
+        $cauza = null;
+        $limita = self::limitaIncarcare();
+        foreach ($fisiere as $f) {
+            // Doar un fișier venit prin încărcarea HTTP (sau dat de teste prin Cerere, fără PHP-ul de server).
+            if ($f['eroare'] !== UPLOAD_ERR_OK || (($f['incarcat'] ?? false) === false && PHP_SAPI !== 'cli')) {
+                $esec++;
+                $cauza ??= in_array($f['eroare'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 'marime' : 'fisier';
+                continue;
+            }
+            if ($f['marime'] > $limita) {
+                $esec++;
+                $cauza ??= 'marime';
+                continue;
+            }
+            $octeti = (string) @file_get_contents($f['cale'], false, null, 0, Poze::MARIME_MAXIMA + 1);
+            try {
+                $sha = self::continutPoze($app)->incarca($octeti, $categorie, $camera);
+            } catch (\UnexpectedValueException $e) {
+                $app->auditDetalii(['eroare_poza' => $e->getMessage()]);
+                $esec++;
+                $cauza ??= isset(self::ERORI[$e->getMessage()]) ? $e->getMessage() : 'tip';
+                continue;
+            }
+            $app->auditDetalii(['poza' => substr($sha, 0, 16)]);
+            self::alocaCamerei($app, $sha, $c);
+            $ok++;
         }
-        $app->auditDetalii(['poza' => substr($sha, 0, 16)]);
-        self::alocaCamerei($app, $sha, $c);
-        $app->ecOglinda()->schimbaContinutul();
-        return $inapoi(['mesaj' => 'incarcata']);
+        if ($ok > 0) {
+            $app->ecOglinda()->schimbaContinutul();
+        }
+        $app->auditDetalii(['poze_incarcate' => $ok, 'poze_neincarcate' => $esec]);
+        if ($ok === 0) {
+            // Nicio poză bună: aceeași eroare ca la o singură poză, lângă câmpul fișierului.
+            return $inapoi(['eroare' => $cauza ?? 'fisier']);
+        }
+        return $inapoi(['mesaj' => 'incarcata', 'n' => (string) $ok] + ($esec > 0 ? ['esec' => (string) $esec, 'eroare' => $cauza ?? 'fisier'] : []));
     }
 
     public static function pozaActiune(Aplicatie $app, Cerere $c, array $p, string $limba): Raspuns
@@ -156,9 +222,11 @@ final class AdminContinut
         if ($s === null) {
             return AdminPanou::inapoi($app);
         }
-        $inapoi = static fn (array $q): Raspuns => AdminPanou::inapoi($app, '/admin/poze', $q);
         $sha = (string) $p['sha'];
         $poze = self::continutPoze($app);
+        // Camera pozei (fără cheie EasyCheck): pagina se întoarce la cardul ei.
+        $acum = $app->modLocal() ? ($poze->alocari()[$sha] ?? null) : null;
+        $inapoi = static fn (array $q, ?string $camera = null): Raspuns => AdminPanou::inapoi($app, '/admin/poze', $q + (($camera ?? $acum) !== null ? ['camera' => ($camera ?? $acum)] : []));
         if ($p['actiune'] === 'sterge') {
             if (!$poze->sterge($sha)) {
                 return $inapoi(['eroare' => 'poza']);
@@ -168,9 +236,10 @@ final class AdminContinut
             return $inapoi(['mesaj' => 'stearsa']);
         }
         $indice = trim((string) ($c->camp('indice') ?? ''));
+        $alt = ['ro' => self::textAlt($c, 'alt_ro'), 'en' => self::textAlt($c, 'alt_en')];
         // O singură poză principală: Poze::seteaza o scoate pe cea veche când gazda alege alta.
         if (!$poze->seteaza($sha, (string) ($c->camp('categorie') ?? ''), $indice !== '' ? (int) $indice : null, $c->camp('principala') === '1', (int) ($c->camp('ordine') ?? 0),
-            $c->camp('ascunsa') === '1')) {
+            $c->camp('ascunsa') === '1', $c->camp('alt_ro') !== null || $c->camp('alt_en') !== null ? $alt : null)) {
             return $inapoi(['eroare' => 'poza']);
         }
         if (!self::alocaCamerei($app, $sha, $c)) {
@@ -178,7 +247,13 @@ final class AdminContinut
             return $inapoi(['eroare' => self::continutPoze($app)->galeriePlina(self::cameraAleasa($app, $c)) ?? 'poza']);
         }
         $app->ecOglinda()->schimbaContinutul();
-        return $inapoi(['mesaj' => 'poza_salvata']);
+        return $inapoi(['mesaj' => 'poza_salvata'], $app->modLocal() ? (self::cameraAleasa($app, $c) ?? ($poze->alocari()[$sha] ?? null)) : null);
+    }
+
+    /** Textul alternativ al unei poze din formular (SEO-09): fără spații la capete, cel mult 200 de caractere, fără rânduri noi. */
+    private static function textAlt(Cerere $c, string $camp): string
+    {
+        return mb_substr(trim((string) preg_replace('~\s+~u', ' ', (string) ($c->camp($camp) ?? ''))), 0, Poze::ALT_MAXIM);
     }
 
     /**
@@ -217,6 +292,13 @@ final class AdminContinut
             }
         }
         return min($l);
+    }
+
+    /** Cât încape într-o singură trimitere (`post_max_size`), în octeți; 0 când găzduirea nu are limită. */
+    public static function limitaTotala(): int
+    {
+        $v = self::octeti((string) ini_get('post_max_size'));
+        return $v > 0 ? $v : Poze::MARIME_MAXIMA;
     }
 
     /** O valoare din php.ini („8M”, „2G”, „512K”, „0”), în octeți; 0 = fără limită. */
@@ -364,7 +446,7 @@ final class AdminContinut
         $seo = ['titlu' => array_filter($scris['seo_titlu'], 'strlen'), 'descriere' => array_filter($scris['seo_descriere'], 'strlen')];
         $date = ['tip' => $tip, 'slug' => json_encode($slug, JSON_UNESCAPED_UNICODE), 'titlu' => json_encode($titlu, JSON_UNESCAPED_UNICODE),
             'continut' => json_encode($continut, JSON_UNESCAPED_UNICODE), 'seo' => json_encode($seo, JSON_UNESCAPED_UNICODE), 'publicata' => $scris['publicata'] ? 1 : 0,
-            'ordine' => max(-999, min(999, (int) $scris['ordine']))];
+            'ordine' => max(-999, min(999, (int) $scris['ordine'])), 'actualizat_la' => $app->ceas()->moment()];
         if ($id === null) {
             $id = $app->baza()->insereaza('pagini', $date);
         } else {
@@ -425,13 +507,17 @@ final class AdminContinut
         }
         if ($campGresit === 'ga4') {
             $d['eroare'] = $t->t('admin.seo.ga4_eroare');
+        } elseif ($campGresit === 'profil') {
+            $d['eroare'] = $t->t('admin.seo.profil_eroare');
         } elseif ($campGresit !== null) {
             $d['eroare'] = $t->t('admin.seo.eroare_redirectare');
         }
         $seo = (array) ($app->setari()->get('seo.pagini') ?? []);
         // Ce vede Google acum pe fiecare pagină și limbă: textul scris de gazdă sau, în lipsa lui, cel calculat de site.
         $acum = [];
-        foreach (['acasa', 'camere'] as $pg) {
+        // SEO-03: cu o singură unitate, lista camerelor trimite spre pagina de început și nu mai are titlu propriu în Google.
+        $paginiSeo = $app->proprietati()->numar() < 2 && count($app->modelVedere('ro')->camere()) === 1 ? ['acasa'] : ['acasa', 'camere'];
+        foreach ($paginiSeo as $pg) {
             foreach ($app->config()->limbi() as $lb) {
                 $calc = Prezentare::seoCalculat($app, $pg, $lb);
                 foreach (['titlu', 'descriere'] as $k) {
@@ -440,9 +526,27 @@ final class AdminContinut
                 }
             }
         }
-        $d += ['seo' => $seo, 'seo_acum' => $acum, 'limbi' => $app->config()->limbi(), 'redirectari' => $redirectari, 'traduceri' => self::traduceri($app, $t),
-            'formular' => $formular, 'camp_gresit' => $campGresit, 'ga4_id' => $formular['ga4'] ?? (string) ($app->setari()->get(\Cazo\Statistici\Ga4::SETARE) ?? ''), 'url' => ['baza' => $app->url()->cale('/admin/seo/')]];
+        $d += ['seo' => $seo, 'seo_acum' => $acum, 'pagini_seo' => $paginiSeo, 'limbi' => $app->config()->limbi(), 'redirectari' => $redirectari, 'traduceri' => self::traduceri($app, $t),
+            'formular' => $formular, 'camp_gresit' => $campGresit, 'ga4_id' => $formular['ga4'] ?? (string) ($app->setari()->get(\Cazo\Statistici\Ga4::SETARE) ?? ''),
+            'profil_google' => $formular['profil'] ?? (string) ($app->setari()->get('seo.profil_google') ?? ''), 'profiluri_ec' => self::profiluriEasyCheck($app), 'sitemap_url' => $app->url()->absolut('/sitemap.xml'), 'url' => ['baza' => $app->url()->cale('/admin/seo/')]];
         return AdminPanou::pagina($app, $u, 'seo', $d, $r);
+    }
+
+    /**
+     * Pe site-ul legat de EasyCheck, adresa profilului Google folosită acum de fiecare proprietate (numele doar la mai multe
+     * chei) și dacă vine din EasyCheck; null pe site-ul fără cheie, unde gazda o scrie în panou.
+     * @return ?list<array{nume:string, adresa:string, din_ec:bool}>
+     */
+    private static function profiluriEasyCheck(Aplicatie $app): ?array
+    {
+        if ($app->modLocal()) {
+            return null;
+        }
+        $maiMulte = $app->proprietati()->numar() >= 2;
+        return array_values($app->peFiecareProprietate(static function () use ($app, $maiMulte): array {
+            $m = $app->modelVedere('ro');
+            return ['nume' => $maiMulte ? $m->contextSeo()['nume'] : '', 'adresa' => $m->profilGoogle(), 'din_ec' => $m->profilGoogleEasyCheck() !== ''];
+        }));
     }
 
     /**
@@ -513,6 +617,22 @@ final class AdminContinut
             $app->auditDetalii(['ga4' => $id !== '']);
             $app->ecOglinda()->schimbaContinutul();
             return $inapoi(['mesaj' => $id === '' ? 'ga4_oprit' : 'ga4_pornit']);
+        }
+        if ($a === 'profil') {
+            // Pe site-ul legat de EasyCheck adresa vine de acolo: cererea se întoarce cu mesaj, iar setarea rămâne neatinsă.
+            if (!$app->modLocal()) {
+                return $inapoi(['eroare' => 'profil_ec']);
+            }
+            // Fără cheie: adresa profilului Google; gol scoate legătura. Merge în sameAs, hasMap și lângă hartă.
+            $scris = trim((string) ($c->camp('profil_google') ?? ''));
+            $bun = $scris === '' ? null : \Cazo\Continut\ProfilGoogle::valideaza($scris);
+            if ($scris !== '' && $bun === null) {
+                return self::seoPagina($app, $c, $s[0], $s[1], ['de' => '', 'la' => '', 'cod' => 301, 'profil' => $scris], 'profil');
+            }
+            $app->setari()->pune('seo.profil_google', $bun, (int) $s[0]['id']);
+            $app->auditDetalii(['profil_google' => $bun !== null]);
+            $app->ecOglinda()->schimbaContinutul();
+            return $inapoi(['mesaj' => $bun === null ? 'profil_scos' : 'profil_salvat']);
         }
         if ($a === 'redirectare') {
             $scrisDe = trim((string) ($c->camp('de') ?? ''));

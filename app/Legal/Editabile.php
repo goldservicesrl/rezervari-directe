@@ -514,7 +514,7 @@ final class Editabile
             'site' => $this->app->config()->origine(),
             'email' => (string) ($contact['email'] ?? ''),
             // La persoana fizică, adresa rămâne în afara subsolului.
-            'adresa' => BlocLegal::persoanaFizica($this->app) ? '' : implode(', ', array_filter([(string) ($a['strada'] ?? ''), (string) ($a['localitate'] ?? ''), (string) ($a['judet'] ?? '')])),
+            'adresa' => BlocLegal::persoanaFizica($this->app) ? '' : \Cazo\Teme\Componente::adresaLinie($a),
             'an' => (string) ($legal['an'] ?? substr($this->app->azi(), 0, 4)),
             'sediu_eticheta' => $this->app->traducator($limba)->t($op['sediu_tip'] !== null ? 'legal.sediu_' . $op['sediu_tip'] : 'legal.sediu'),
         ];

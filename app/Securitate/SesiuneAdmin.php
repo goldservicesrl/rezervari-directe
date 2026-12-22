@@ -12,8 +12,8 @@ defined('CAZO') or exit;
 /**
  * Sesiunile panoului, în tabelul `sesiuni_admin`: cookie-ul `__Host-pg_admin` (Secure, HttpOnly,
  * SameSite=Strict, Path=/) poartă un jeton aleator de 32 de octeți; în bază stă doar SHA-256 al lui. Expirarea:
- * 30 de minute de inactivitate, 12 ore absolut. Limitele autentificării: 5 eșecuri pe cont în 15 minute,
- * 20 pe IP/24 pe oră. Un jeton nou la fiecare autentificare (fără fixare de sesiune).
+ * 30 de minute de inactivitate, 12 ore absolut. Limitele autentificării: 5 eșecuri pe cont și adresă în 15 minute,
+ * 20 pe IP/24 pe oră; un dispozitiv cunoscut (cookie semnat) trece de ele cu parola corectă (SP-03). Un jeton nou la fiecare autentificare (fără fixare de sesiune).
  */
 final class SesiuneAdmin
 {
@@ -22,6 +22,15 @@ final class SesiuneAdmin
     public const ABSOLUT = 43200;
     public const ESECURI_CONT = 5;
     public const ESECURI_IP = 20;
+
+    /**
+     * Dispozitivul cunoscut (audit 22.12.2026, SP-03): cookie-ul semnat `__Host-pg_disp`, pus la o intrare reușită, lasă parola
+     * corectă a proprietarului să treacă și când limitele pe rețea sau pe cont sunt epuizate de altcineva din aceeași rețea /24.
+     * Nu înlocuiește parola și nici codul 2FA; are limita lui, de ESECURI_DISPOZITIV greșeli în 15 minute.
+     */
+    public const COOKIE_DISPOZITIV = '__Host-pg_disp';
+    public const DISPOZITIV_VALABIL = 15552000;
+    public const ESECURI_DISPOZITIV = 10;
 
     public const RECONFIRMARI = 5;
     /**
@@ -313,24 +322,32 @@ final class SesiuneAdmin
      * Autentificarea. Întoarce jetonul sesiunii sau null (aceeași cale pentru cont lipsă și parolă greșită);
      * `limita` = true când autentificarea e oprită de limite. După o intrare reușită, `intrareCuCodRezerva` spune dacă a
      * folosit un cod de rezervă.
-     * @return array{jeton:?string, limita:bool}
+     * @return array{jeton:?string, limita:bool, dispozitiv?:?string}
      */
-    public function intra(string $email, string $parola, string $ip24, string $agent, ?string $cod = null): array
+    public function intra(string $email, string $parola, string $ip24, string $agent, ?string $cod = null, ?string $dispozitiv = null, ?string $ipExact = null): array
     {
         $email = mb_strtolower(trim($email));
-        // Auditul de securitate (24.11.2026): limita pe cont se numără pe perechea cont + rețea (/24). Pe contul singur, oricine
+        // Auditul de securitate (24.11.2026): limita pe cont se numără pe perechea cont + rețea. Pe contul singur, oricine
         // bloca proprietarul cu 5 parole greșite la 15 minute, iar limita se aplică înaintea parolei, deci și parola bună era refuzată.
-        // Ghicitul din multe rețele rămâne frânat de limita pe rețea (ESECURI_IP) și de Argon2id.
-        $cheieCont = 'admin:cont:' . hash('sha256', $email . '|' . $ip24);
+        // Perechea poartă adresa exactă (IPv6: rețeaua /64), nu rețeaua /24, ca cineva din aceeași
+        // rețea comună (CGNAT, birou, Wi-Fi) să-și consume doar limita lui. Limita pe rețea /24 (ESECURI_IP) rămâne pentru ghicitul
+        // din multe adrese și pentru stropirea mai multor conturi; ea și limita pe cont nu mai țin pe dinafară un dispozitiv cunoscut
+        // al proprietarului (cookie-ul semnat), care are limita lui.
+        $cheieCont = 'admin:cont:' . hash('sha256', $email . '|' . self::amprentaAdresa($ipExact ?? $ip24));
         $cheieIp = 'admin:ip:' . $ip24;
         // Încercarea se rezervă atomic pe ambele contoare înainte de verificarea parolei și se dă înapoi la succes; cererile
         // simultane nu mai citesc toate același contor sub limită (auditul de securitate.2026).
         $nCont = $this->limitator->inregistreaza($cheieCont, 900);
         $nIp = $this->limitator->inregistreaza($cheieIp, 3600);
-        if ($nCont > self::ESECURI_CONT || $nIp > self::ESECURI_IP) {
-            return ['jeton' => null, 'limita' => true];
-        }
         $u = $this->baza->rand('SELECT * FROM {utilizatori} WHERE email = ? AND activ = 1', [$email]);
+        $cheieDispozitiv = null;
+        if ($nCont > self::ESECURI_CONT || $nIp > self::ESECURI_IP) {
+            $id = $u !== null ? $this->dispozitivValid($dispozitiv, $u) : null;
+            if ($id === null || $this->limitator->inregistreaza('admin:disp:' . $id, 900) > self::ESECURI_DISPOZITIV) {
+                return ['jeton' => null, 'limita' => true];
+            }
+            $cheieDispozitiv = 'admin:disp:' . $id;
+        }
         // Fără cont, tot se calculează o verificare de parolă: timpul răspunsului rămâne același.
         static $fals = null;
         $ok = Parole::verifica($parola, $u !== null ? (string) $u['parola_hash'] : ($fals ??= password_hash(bin2hex(random_bytes(8)), Parole::algoritm())));
@@ -346,8 +363,12 @@ final class SesiuneAdmin
         }
         $this->limitator->anuleaza($cheieCont, 900);
         $this->limitator->anuleaza($cheieIp, 3600);
+        if ($cheieDispozitiv !== null) {
+            $this->limitator->anuleaza($cheieDispozitiv, 900);
+        }
         if (Parole::deRefacut((string) $u['parola_hash'])) {
-            $this->baza->executa('UPDATE {utilizatori} SET parola_hash = ? WHERE id = ?', [Parole::hash($parola), $u['id']]);
+            $u['parola_hash'] = Parole::hash($parola);
+            $this->baza->executa('UPDATE {utilizatori} SET parola_hash = ? WHERE id = ?', [$u['parola_hash'], $u['id']]);
         }
         $jeton = Codare::jeton(32);
         $acum = $this->ceas->moment();
@@ -355,7 +376,47 @@ final class SesiuneAdmin
             'reautentificat_la' => $acum, 'ip24' => $ip24, 'agent_scurt' => mb_substr($agent, 0, 120)]);
         $this->baza->executa('UPDATE {utilizatori} SET ultima_logare_la = ? WHERE id = ?', [$acum, $u['id']]);
         $this->intrareCuCodRezerva = $rezerva;
-        return ['jeton' => $jeton, 'limita' => false];
+        return ['jeton' => $jeton, 'limita' => false, 'dispozitiv' => $this->emiteDispozitiv($u, $dispozitiv)];
+    }
+
+    /** Amprenta adresei pentru limită: IPv4 și forma textuală a lui $ip24 neschimbate, IPv6 la rețeaua /64. */
+    private static function amprentaAdresa(string $ip): string
+    {
+        $bin = @inet_pton(explode('/', $ip, 2)[0]);
+        return $bin !== false && strlen($bin) === 16 ? bin2hex(substr($bin, 0, 8)) : $ip;
+    }
+
+    private function semnaturaDispozitiv(array $u, string $id): ?string
+    {
+        if ($this->cheieCoduri === null) {
+            return null;
+        }
+        // Parola schimbată sau resetată schimbă amprenta și scoate dispozitivele vechi.
+        return hash_hmac('sha256', "dispozitiv\0" . (int) $u['id'] . "\0" . $id . "\0" . substr(hash('sha256', (string) $u['parola_hash']), 0, 16), $this->cheieCoduri);
+    }
+
+    /** Id-ul dispozitivului din cookie, când semnătura e a acestui utilizator și neexpirată; altfel null. */
+    private function dispozitivValid(?string $cookie, array $u): ?string
+    {
+        if ($cookie === null || !preg_match('~^([0-9a-f]{32})\.(\d{10})\.([0-9a-f]{64})$~', $cookie, $m) || (int) $m[2] < $this->ceas->acum()) {
+            return null;
+        }
+        $semn = $this->semnaturaDispozitiv($u, $m[1] . '.' . $m[2]);
+        return $semn !== null && hash_equals($semn, $m[3]) ? $m[1] : null;
+    }
+
+    /** Valoarea cookie-ului de dispozitiv după o intrare reușită: dispozitivul cunoscut se reînnoiește, altul nou primește un id nou. */
+    private function emiteDispozitiv(array $u, ?string $cookie): ?string
+    {
+        $id = $this->dispozitivValid($cookie, $u) ?? bin2hex(random_bytes(16));
+        $pana = $this->ceas->acum() + self::DISPOZITIV_VALABIL;
+        $semn = $this->semnaturaDispozitiv($u, $id . '.' . $pana);
+        return $semn === null ? null : $id . '.' . $pana . '.' . $semn;
+    }
+
+    public static function cookieDispozitiv(string $valoare): string
+    {
+        return self::COOKIE_DISPOZITIV . '=' . $valoare . '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' . self::DISPOZITIV_VALABIL;
     }
 
     /** Utilizatorul sesiunii din cookie, sau null; o sesiune validă își mută `vazut_la`. */

@@ -42,6 +42,7 @@ final class Componente
             'calendar' => $this->calendar($a['camera'] ?? null),
             'rezumat' => $this->rezumat($a['camera'] ?? null),
             'harta' => $this->harta(),
+            'zona' => $this->zona(),
             'vreme' => $this->vreme(),
             'contact' => $this->contact() + ['editat' => $this->subsol()['contact'] ?? null],
             'legal' => (new BlocLegal($this->app, $this->t, $this->limba))->date() + ['editat' => $this->subsol()['legal'] ?? null],
@@ -100,13 +101,27 @@ final class Componente
     /** Adresa absolută a imaginii Open Graph (varianta JPEG de 1440 px), sau null. */
     public function imagineOg(?array $poza): ?string
     {
+        return $this->dateImagineOg($poza)['url'] ?? null;
+    }
+
+    /**
+     * Imaginea pentru Open Graph (SEO-11): adresa (JPEG de până la 1440 px), dimensiunile ei și textul alternativ al pozei; null fără poză derivată.
+     * @return array{url:string, latime:int, inaltime:int, alt:string}|null
+     */
+    public function dateImagineOg(?array $poza): ?array
+    {
         $poza ??= $this->model->proprietate()['poze'][0] ?? null;
         $d = is_array($poza) ? $this->app->ecPoze()->pentruTema((string) $poza['sha']) : null;
         if (!is_array($d) || !isset($d['surse']['jpg'])) {
             return null;
         }
         $j = $d['surse']['jpg'];
-        return $this->app->config()->origine() . ($j[1440] ?? end($j));
+        $latime = isset($j[1440]) ? 1440 : (int) array_key_last($j);
+        $inaltime = $d['latime'] > 0 ? (int) round($latime * $d['inaltime'] / $d['latime']) : 0;
+        if ($latime <= 0 || $inaltime <= 0) {
+            return null;
+        }
+        return ['url' => $this->app->config()->origine() . ($j[1440] ?? end($j)), 'latime' => $latime, 'inaltime' => $inaltime, 'alt' => (string) ($poza['alt'] ?? '')];
     }
 
     /** Acțiunea unui formular GET și câmpurile ascunse (fără rescriere, calea merge în ?r=). */
@@ -232,7 +247,7 @@ final class Componente
                 }
                 // oaspetele vede doar „liberă” și „indisponibilă”; starea de lucru (data-stare) rămâne cea reală.
                 $x['vizibil'] = self::stareVizibila($x['stare']);
-                $sapt[] = $x + ['numar' => $d, 'eticheta' => $this->etichetaZi($x), 'pret_scurt' => $x['pret'] !== null ? self::leiScurt($x['pret'], $this->limba) : ''];
+                $sapt[] = $x + ['numar' => $d, 'eticheta' => $this->etichetaZi($x), 'pret_scurt' => $x['pret'] !== null ? Format::baniFaraMoneda($x['pret'], $this->limba) : ''];
                 if (count($sapt) === 7) {
                     $saptamani[] = $sapt;
                     $sapt = [];
@@ -272,7 +287,7 @@ final class Componente
         return implode(', ', $p);
     }
 
-    /** 480 lei / RON 480 (fără zecimale la sume întregi), pentru celulele calendarului. */
+    /** 480 lei / RON 480 (fără zecimale la sume întregi), pentru eticheta zilei și celelalte liste de prețuri. */
     public static function leiScurt(int $bani, string $limba): string
     {
         return Format::baniOaspete($bani, $limba);
@@ -710,7 +725,23 @@ final class Componente
             'lng' => $c['lng'] ?? null,
             'placi' => rtrim($placi, '/') . '/{z}/{x}/{y}.png',
             'geo' => $c !== null ? 'geo:' . $c['lat'] . ',' . $c['lng'] . '?q=' . rawurlencode($text) : null,
+            // SEO-06: „Vedeți pe Google Maps”, doar pe paginile publice și doar cu profilul Google trecut de gazdă.
+            'google' => $completa || $p['profil_google'] === '' ? null : $p['profil_google'],
         ];
+    }
+
+    /**
+     * „Cum ajungeți” și „Ce puteți vizita în {localitate}” (SEO-08): textele gazdei, pe paragrafe, pentru zona de jos a paginii de început;
+     * gol când gazda n-a scris nimic.
+     * @return array{cum:list<string>, vizita:list<string>, localitate:string}|array{}
+     */
+    public function zona(): array
+    {
+        $p = $this->model->proprietate();
+        if ($p['cum_ajungeti'] === [] && $p['de_vizitat'] === []) {
+            return [];
+        }
+        return ['cum' => $p['cum_ajungeti'], 'vizita' => $p['de_vizitat'], 'localitate' => trim((string) $p['adresa']['localitate'])];
     }
 
     /**
@@ -775,14 +806,27 @@ final class Componente
     /** @var array{0:?array}|null */
     private ?array $subsol = null;
 
+    /**
+     * Adresa pe o linie, ca în subsol (SEO-16): „strada, cod localitate, județ”; județul apare doar când diferă de localitate
+     * („Galați, Galați” devine „Galați”), codul poștal doar când există.
+     */
+    public static function adresaLinie(array $a): string
+    {
+        $strada = trim((string) ($a['strada'] ?? ''));
+        $loc = trim((string) ($a['localitate'] ?? ''));
+        $judet = trim((string) ($a['judet'] ?? ''));
+        $oras = trim(trim((string) ($a['cod_postal'] ?? '')) . ' ' . $loc);
+        return implode(', ', array_filter([$strada, $oras, mb_strtolower($judet) === mb_strtolower($loc) ? '' : $judet], static fn (string $x): bool => $x !== ''));
+    }
+
     public function contact(): array
     {
         $p = $this->model->proprietate();
         // Același tip ca în datele structurate JSON-LD (DateStructurate::tipProprietate).
         $tip = DateStructurate::tipProprietate((string) $p['tip']);
         // La persoana fizică, adresa rămâne în afara contactului din subsol.
-        $adresa = BlocLegal::persoanaFizica($this->app) ? ['strada' => '', 'localitate' => '', 'judet' => ''] : $p['adresa'];
-        return ['nume' => $p['nume'], 'tip_schema' => $tip, 'adresa' => $adresa, 'telefon' => $p['contact']['telefon'], 'email' => $p['contact']['email'],
+        $adresa = BlocLegal::persoanaFizica($this->app) ? ['strada' => '', 'localitate' => '', 'judet' => '', 'cod_postal' => ''] : $p['adresa'];
+        return ['nume' => $p['nume'], 'tip_schema' => $tip, 'adresa' => $adresa, 'adresa_linie' => self::adresaLinie($adresa), 'telefon' => $p['contact']['telefon'], 'email' => $p['contact']['email'],
             'url' => $this->app->config()->origine() . '/'];
     }
 }

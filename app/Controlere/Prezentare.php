@@ -14,6 +14,7 @@ use Cazo\Nucleu\Raspuns;
 use Cazo\Pret\Sejur;
 use Cazo\Securitate\Ip;
 use Cazo\Teme\Componente;
+use Cazo\Teme\TitluriSeo;
 
 defined('CAZO') or exit;
 
@@ -46,10 +47,12 @@ final class Prezentare
             $t = $app->traducator($limba);
             return ['titlu' => $t->t('pagina.camere.titlu', ['nume' => $prop['nume']]), 'descriere' => $t->t('pagina.camere.descriere', ['nume' => $prop['nume']])];
         }
+        $t = $app->traducator($limba);
+        // SEO-01: „{Nume} | {Tip} în {Localitate}”; descrierea începe cu tipul și localitatea, apoi textul gazdei (titlul lui despărțit
+        // de text), tăiat la sfârșit de propoziție sau de cuvânt (SEO-12).
         return [
-            'titlu' => $prop['nume'] !== '' ? $prop['nume'] : $app->traducator($limba)->t('meniu.acasa'),
-            // În meta, titlul descrierii e despărțit de text: „Titlu. Textul…”, tăiat la 160 de caractere.
-            'descriere' => \Cazo\Teme\Functii::scurtat(($prop['descriere_titlu'] !== '' ? $prop['descriere_titlu'] . '. ' : '') . implode(' ', $prop['descriere_paragrafe']), 160),
+            'titlu' => $prop['nume'] !== '' ? TitluriSeo::acasa($t, $prop) : $t->t('meniu.acasa'),
+            'descriere' => TitluriSeo::descriereAcasa($t, $prop, 160),
         ];
     }
 
@@ -58,6 +61,10 @@ final class Prezentare
         // Mai multe chei: camerele se arată pe pagina fiecărei proprietăți, nu pe o listă comună.
         if (Proprietati::multe($app)) {
             return Raspuns::redirectare($app->url()->cale('/', $limba), 301);
+        }
+        // SEO-03: cu o singură unitate, lista camerelor repetă pagina de început și pagina camerei; adresa ei trimite permanent la pagina de început.
+        if (count($app->modelVedere($limba)->camere()) === 1) {
+            return Raspuns::redirectare($app->url()->cale('/', $limba, $c->query), 301);
         }
         return self::randeaza($app, $c, $limba, self::seo($app, 'camere', $limba, ['pagina' => 'camere', 'sablon' => 'camere'] + self::seoCalculat($app, 'camere', $limba)), 'camere');
     }
@@ -89,8 +96,9 @@ final class Prezentare
             'pagina' => 'camera',
             'sablon' => 'camera',
             // Fără repetiție când camera poartă numele proprietății („Casa Mare | Casa Mare”).
-            'titlu' => self::titluCu($camera['titlu'], $m->proprietate()['nume']),
-            'descriere' => $camera['descriere'] !== '' ? \Cazo\Teme\Functii::scurtat($camera['descriere'], 160) : $t->t('pagina.camera.descriere', ['camera' => $camera['titlu'], 'nume' => $m->proprietate()['nume']]),
+            // SEO-02: „{Cameră} | {Tip} în {Localitate}”; „la {nume}” iese din descriere când camera poartă numele proprietății.
+            'titlu' => TitluriSeo::camera($t, $m->proprietate(), $camera['titlu']),
+            'descriere' => $camera['descriere'] !== '' ? \Cazo\Teme\Functii::scurtat($camera['descriere'], 160) : TitluriSeo::descriereCamera($t, $m->proprietate(), $camera['titlu']),
             'model' => ['camera' => $camera],
             'poza_og' => $camera['poza_principala'],
             'cerere' => $cerere,
@@ -479,6 +487,12 @@ final class Prezentare
         return $p;
     }
 
+    /** Parametrii adresei fără cei de urmărire a reclamelor și a newsletterelor (SEO-13): `utm_*`, `fbclid`, `gclid`. */
+    public static function faraUrmarire(array $query): array
+    {
+        return array_filter($query, static fn ($v, $k): bool => !preg_match('~^(?:utm_[a-z0-9_]*|fbclid|gclid)$~i', (string) $k), ARRAY_FILTER_USE_BOTH);
+    }
+
     /** O componentă de conținut a nucleului (vederi/componente/<nume>.twig), în limba paginii. */
     public static function nucleu(Aplicatie $app, string $limba, string $nume, array $date): string
     {
@@ -504,7 +518,8 @@ final class Prezentare
             }
         }
         $alternative['x-default'] = $alternative[$app->config()->limbaImplicita()] ?? reset($alternative);
-        $noindex = ($p['noindex'] ?? false) || $app->noindex() || $c->query !== [];
+        // SEO-13: parametrii de urmărire (utm_*, fbclid, gclid) nu schimbă pagina; canonicalul spre adresa curată ajunge, fără noindex.
+        $noindex = ($p['noindex'] ?? false) || $app->noindex() || self::faraUrmarire($c->query) !== [];
         $pregatire = Publicare::bandaPentru($app, $c);
         $dateLipsa = $pregatire === null ? Publicare::alertaPentru($app, $c) : null;
         // Răspunsul se construiește aici și în Plasa (după o eroare fatală a temei), cu aceleași antete.

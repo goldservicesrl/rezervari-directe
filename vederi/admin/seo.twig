@@ -4,7 +4,7 @@
 {% include 'admin/_stare.twig' %}
 <h2>{{ t('admin.seo.titluri_titlu') }}</h2>
 <p>{{ t('admin.seo.titluri_explicatie') }}</p>
-{% for pg in ['acasa', 'camere'] %}
+{% for pg in pagini_seo %}
 <section class="pa-card" aria-labelledby="pa-s-{{ pg }}-acum"><h3 id="pa-s-{{ pg }}-acum">{{ t('admin.seo.pagina.' ~ pg) }}</h3>
 <dl class="pa-detalii">
 {% for l, x in seo_acum[pg] ?? {} %}
@@ -14,11 +14,11 @@
 </dl>
 </section>
 {% endfor %}
-{% set scrise = false %}{% for pg in ['acasa', 'camere'] %}{% for l in ['ro', 'en'] %}{% if (seo[pg].titlu[l] ?? '') != '' or (seo[pg].descriere[l] ?? '') != '' %}{% set scrise = true %}{% endif %}{% endfor %}{% endfor %}
+{% set scrise = false %}{% for pg in pagini_seo %}{% for l in ['ro', 'en'] %}{% if (seo[pg].titlu[l] ?? '') != '' or (seo[pg].descriere[l] ?? '') != '' %}{% set scrise = true %}{% endif %}{% endfor %}{% endfor %}
 <details class="pa-avansat" id="pa-seo-inlocuiti"{% if scrise %} open{% endif %}><summary>{{ t('admin.seo.inlocuiti') }}</summary>
 <p>{{ t('admin.seo.inlocuiti_ajutor') }}</p>
 <form method="post" action="{{ url.baza }}titluri"><input type="hidden" name="_csrf" value="{{ csrf }}">
-{% for pg in ['acasa', 'camere'] %}
+{% for pg in pagini_seo %}
 <fieldset><legend>{{ t('admin.seo.pagina.' ~ pg) }}</legend>
 {% for l in ['ro', 'en'] %}
 <p><label for="pa-s-{{ pg }}-t-{{ l }}">{{ t('admin.seo.titlu_cautare_' ~ l) }}</label><span class="pa-ajutor" id="pa-s-{{ pg }}-t-{{ l }}-a">{{ t('admin.seo.titlu_ajutor') }}</span><input id="pa-s-{{ pg }}-t-{{ l }}" name="{{ pg }}_titlu_{{ l }}" class="pa-lat"{% if l == 'en' %} lang="en"{% endif %} type="text" maxlength="70" value="{{ seo[pg].titlu[l] ?? '' }}" aria-describedby="pa-s-{{ pg }}-t-{{ l }}-a"></p>
@@ -28,6 +28,32 @@
 {% endfor %}
 <button type="submit" class="pa-buton">{{ t('admin.seo.salveaza_titluri') }}</button></form>
 </details>
+<h2>{{ t('admin.seo.profil_titlu') }}</h2>
+{% if profiluri_ec is null %}
+<p>{{ t('admin.seo.profil_explicatie') }}</p>
+<form method="post" action="{{ url.baza }}profil"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<p><label for="pa-profil">{{ t('admin.seo.profil_camp') }}</label><span class="pa-ajutor" id="pa-profil-a">{{ t('admin.seo.profil_ajutor') }}</span><input id="pa-profil" name="profil_google" class="pa-lat" type="url" maxlength="500" autocomplete="off" spellcheck="false" value="{{ profil_google }}" aria-describedby="pa-profil-a{% if camp_gresit == 'profil' %} pa-profil-eroare{% endif %}"{% if camp_gresit == 'profil' %} aria-invalid="true"{% endif %}>
+{% if camp_gresit == 'profil' %}<span class="pa-eroare-camp" id="pa-profil-eroare">{{ t('admin.seo.profil_eroare') }}</span>{% endif %}</p>
+<button type="submit" class="pa-buton">{{ t('admin.seo.profil_salveaza') }}</button></form>
+{% else %}
+<p>{{ t('admin.seo.profil_ec_explicatie') }}</p>
+{% for x in profiluri_ec %}
+{% if x.nume %}<h3>{{ x.nume }}</h3>{% endif %}
+{% if x.adresa %}
+<p>{{ t('admin.seo.profil_folosita') }}</p>
+<p class="pa-legaturi pa-adresa-lunga"><a href="{{ x.adresa }}" rel="noopener" target="_blank">{{ x.adresa }}</a></p>
+<p>{{ t(x.din_ec ? 'admin.seo.profil_sursa_ec' : 'admin.seo.profil_sursa_panou') }}</p>
+{% else %}
+<p>{{ t('admin.seo.profil_lipsa_ec') }}</p>
+{% endif %}
+{% endfor %}
+{% endif %}
+<details class="pa-avansat" id="pa-profil-ghid"><summary>{{ t('admin.seo.profil_ghid_titlu') }}</summary>
+<ol>{% for n in 1..4 %}<li>{{ t('admin.seo.profil_pas.' ~ n) }}</li>{% endfor %}<li>{{ t(profiluri_ec is null ? 'admin.seo.profil_pas.5' : 'admin.seo.profil_pas_ec') }}</li></ol>
+</details>
+<h2>{{ t('admin.seo.sc_titlu') }}</h2>
+<p>{{ t('admin.seo.sc_explicatie', {sitemap: sitemap_url}) }}</p>
+<ol>{% for n in 1..3 %}<li>{{ t('admin.seo.sc_pas.' ~ n) }}</li>{% endfor %}</ol>
 <h2>{{ t('admin.seo.ga4_titlu') }}</h2>
 <p>{{ t('admin.seo.ga4_explicatie') }}</p>
 <p class="pa-ajutor">{{ t('admin.seo.ga4_compromis') }}</p>

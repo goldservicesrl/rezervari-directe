@@ -116,6 +116,8 @@
 <p class="pa-ajutor">{{ t('admin.local.as.incepe_ajutor') }}</p>
 <button type="submit" class="pa-buton">{{ t('admin.local.as.incepe') }}</button></form>{% endif %}</details>
 {% endif %}
-<h2>{{ t('admin.conexiuni.stripe_titlu') }}</h2>
+{#- Fără cheie EasyCheck, plata cu cardul se alege la „Cum plătesc oaspeții”, iar această secțiune ține doar de legarea de EasyCheck (UX-06). -#}
+{% if not local %}<h2>{{ t('admin.conexiuni.stripe_titlu') }}</h2>
 <p>{{ t('admin.conexiuni.stripe_ajutor') }} <a href="{{ url.metode }}">{{ t('admin.nav.metode') }}</a></p>
+{% endif %}
 {% endblock %}

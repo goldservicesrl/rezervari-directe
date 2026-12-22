@@ -711,6 +711,8 @@ final class Rezerva
             // cu cardul, oaspetele alege între avans și plata întreagă, deci înainte de plată avansul minim se spune
             // fără „acum plătiți” (`comanda.avans_minim_optiuni`); contractul spune varianta aleasă (`regula_aleasa`).
             if (in_array('avans', $r['optiuni'], true)) {
+                // Regula avansului se vede o singură dată, lângă butoane; reținerea stă în informarea pliată.
+                $p['avans_regula'] = self::avansMinim($t, $limba, $r, 'optiuni');
                 $p['regula_aleasa'] = self::cuMinim(self::avansMinim($t, $limba, $r, $ales === 'avans' ? 'avans' : 'integral'), $retinere);
                 $retinere = self::cuMinim(self::avansMinim($t, $limba, $r, 'optiuni'), $retinere);
             }
@@ -751,6 +753,8 @@ final class Rezerva
             }
             // cu nopțile închise abia la confirmarea plății, oaspetele află dinainte că altcineva le poate rezerva între timp.
             $p['transfer_cont'] = $t->t(\Cazo\Rezervare\Transfer::blocareSite($app) === \Cazo\Rezervare\Transfer::BLOCARE_CONFIRMARE ? 'comanda.plata_transfer_cont_confirmare' : 'comanda.plata_transfer_cont');
+            // UX-03: cu cardul oferit pe lângă, regula avansului stă o singură dată (avans_regula), deci textul transferului o scoate.
+            $p['text_transfer_vizibil'] = ($p['avans_regula'] ?? null) !== null && $a['alegere'] === 'avans' ? $t->t('comanda.plata_transfer_avans', $param) : $p['text_transfer'];
             $p['texte'][] = $p['text_transfer'];
             $cand = $param['termen'];
             $p['metode'][] = $rand('transfer', $t->t('comanda.metode.termen', ['termen' => mb_strtoupper(mb_substr($cand, 0, 1)) . mb_substr($cand, 1), 'suma' => $param['suma']]), $param['rest']);
@@ -949,7 +953,7 @@ final class Rezerva
     /** Gazda are prețul copiilor pe vârstă (GET /preturi, câmpul `copii`, EasyCheck 7.550.384)? */
     public static function varsteCerute(Aplicatie $app): bool
     {
-        $c = ($app->ecOglinda()->corp('preturi') ?? [])['copii'] ?? null;
+        $c = $app->ecOglinda()->camp('preturi', 'copii');
         return is_array($c) && ($c['varste_cerute'] ?? false) === true;
     }
 

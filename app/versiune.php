@@ -6,4 +6,4 @@ declare(strict_types=1);
 
 defined('CAZO') or exit;
 
-return '0.1.1';
+return '0.1.2';

@@ -25,8 +25,12 @@
 <form method="post" action="{{ url.baza }}/publica"><input type="hidden" name="_csrf" value="{{ csrf }}">
 {% if lipsa %}<p><input type="checkbox" id="pa-asum" name="asum" value="1" required{% if eroare_asum %} aria-invalid="true" aria-describedby="pa-asum-eroare"{% endif %}><label for="pa-asum">{{ t('admin.site.asum') }}</label>
 {% if eroare_asum %}<span class="pa-eroare-camp" id="pa-asum-eroare">{{ t('admin.site.eroare_confirmare') }}</span>{% endif %}</p>{% endif %}
+{#- UX-11: pașii care nu țin de lege avertizează la publicare, fără să blocheze. -#}
+{% if pasi_ramase %}<div class="pa-atentionare" id="pa-pasi-publicare" role="status"><p>{{ t('admin.pasi.inainte_publicare') }}</p>
+<ul>{% for x in pasi_ramase %}<li><a href="{{ x.url }}">{{ t('admin.pasi.' ~ x.cheie ~ '.link') }}</a></li>{% endfor %}</ul>
+<p>{{ t('admin.pasi.nu_blocheaza') }}</p></div>{% endif %}
 <p class="pa-ajutor" id="pa-publica-ajutor">{{ t('admin.site.publica_ajutor') }}</p>
-<button type="submit" class="pa-buton" aria-describedby="pa-publica-ajutor">{{ t('admin.site.publica') }}</button></form>
+<button type="submit" class="pa-buton" aria-describedby="pa-publica-ajutor{% if pasi_ramase %} pa-pasi-publicare{% endif %}">{{ t('admin.site.publica') }}</button></form>
 {% else %}
 <details class="pa-confirma"><summary>{{ t('admin.site.retrage') }}</summary>
 <form method="post" action="{{ url.baza }}/retrage"><input type="hidden" name="_csrf" value="{{ csrf }}">

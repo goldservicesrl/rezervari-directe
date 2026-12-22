@@ -38,6 +38,7 @@ return [
     'instalare.cod.durata' => 'The installation stays open for 72 hours from the first visit to this page.',
     'instalare.cod.gresit' => 'The code differs from the one in the file. Copy it again, with all 8 characters.',
     'instalare.cod.asteptare' => 'There were many wrong attempts from this connection. The code stays the same, and you can enter it again from here in {minute} min at most.',
+    'instalare.cod.asteptare_global' => 'There were many wrong attempts at the code, from several connections. The code stays the same, and you can enter it again from here in {minute} min at most.',
 
     'instalare.verificari.ok' => 'The server has everything the site needs. You can continue.',
     'instalare.verificari.blocat' => 'A few things need fixing before you continue. Next to each one there is a message ready to send to your hosting company.',
@@ -167,7 +168,7 @@ return [
     'instalare.legal.sediu.profesional' => 'Professional address',
     'instalare.legal.din_easycheck' => 'from EasyCheck',
     'instalare.legal.cerut' => '(required on the site)',
-    'instalare.legal.lipsa' => 'You can continue with empty fields; the panel reminds you of them until you fill them in, and bookings work in the meantime.',
+    'instalare.legal.lipsa' => 'You can continue with empty fields; the panel reminds you of them. Until you fill in the fields marked "(required on the site)", guests see only the presentation.',
     'instalare.legal.forma' => 'Business form',
     'instalare.legal.forma_dedusa' => 'worked out from the name',
     'instalare.legal.forma_schimbati' => 'Choose another legal form',
@@ -256,6 +257,9 @@ return [
     'instalare.cron.extern_titlu' => 'The external cron service option',
     'instalare.cron.extern_text' => 'On hosting that leaves “Cron Jobs” out, an external cron service can request the address below every 5 minutes. Keep the address to yourself: anyone who has it can start the site tasks.',
     'instalare.cron.extern' => 'Address for the external cron service',
+    'instalare.cron.antet_text' => 'If the service can send headers, use the plain address and the header below instead: the token then stays out of your hosting’s access logs.',
+    'instalare.cron.antet_adresa' => 'Plain address',
+    'instalare.cron.antet_valoare' => 'Header with the token',
     'instalare.cron.verificati' => 'Check cron',
     'instalare.cron.merge' => 'Cron is running. Last run: {la}.',
     // The last task run, by the source recorded by the runner; the external cron and the command line are recorded as “cpanel” too.
@@ -293,7 +297,7 @@ return [
     'instalare.urmeaza.panou_link' => 'Open the panel',
     'instalare.urmeaza.site' => 'Look at the site the way guests see it.',
     'instalare.urmeaza.site_link' => 'Open the site',
-    'instalare.urmeaza.cheie' => 'Keep a copy of the file {fisier}, the site’s encryption key, somewhere safe. You download it with the File Manager in your hosting account. With it, the site backups can always be restored.',
+    'instalare.urmeaza.cheie' => 'Keep a copy of the site’s encryption key somewhere safe. You download it from the panel, under Settings › Maintenance, after you sign in. With it, the site backups can always be restored.',
     'instalare.urmeaza.adresa_ec' => 'In EasyCheck, under Website, enter this site’s address, so the links in EasyCheck lead here.',
     'instalare.urmeaza.termeni' => 'When you switch to the live key, EasyCheck asks you to accept the Terms for connected websites; you read and accept them in your EasyCheck account.',
     'instalare.urmeaza.termeni_live' => 'The site already uses a live key; check in EasyCheck, under Website, that you have accepted the Terms for connected websites.',
@@ -365,4 +369,7 @@ return [
     'instalare.urmeaza.harta_local' => 'Choose the spot on the map under Site › The property, so guests find you easily.',
     'instalare.urmeaza.calendare_local' => 'Connect the calendars from Booking, Airbnb or other platforms under Bookings and payments › Calendar, so each night is booked only once.',
     'instalare.cod.licenta_citeste' => 'Read the Cazo License',
+    'instalare.pas.easycheck_local' => 'Business and site',
+    'instalare.admin.arata' => 'Show',
+    'instalare.admin.ascunde' => 'Hide',
 ];

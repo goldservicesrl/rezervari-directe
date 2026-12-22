@@ -2,11 +2,12 @@
     importat la primul focus sau clic de calendar-start.js (data-modul: adresa modulului, 18).
     Numele zilei vine din textul ascuns vizual (nu din aria-label): cifrele afișate rămân aria-hidden, iar eticheta
     completă e singurul nume, deci textul vizibil și numele accesibil nu se contrazic (WCAG 2.5.3).
-    două stări pentru oaspete, „liberă” și „indisponibilă” (clasa din `vizibil`); `data-stare` rămâne starea reală. -#}
+    Zilele indisponibile au hașură și număr tăiat; două stări pentru oaspete, „liberă” și „indisponibilă” (clasa din `vizibil`); `data-stare` rămâne starea reală. -#}
 <cazo-calendar class="pg-calendar" data-pg="calendar" data-camera="{{ camera }}" data-api="{{ api }}" data-luna="{{ luna }}" data-oaspeti="{{ oaspeti }}" data-limba="{{ limba }}"{% if modul %} data-modul="{{ modul }}"{% endif %}{% if ocupate %} data-ocupate="{{ ocupate }}"{% endif %}>
 <h2 class="pg-calendar-titlu">{{ t('calendar.titlu') }}</h2>
 {% if mesaj %}<p class="pg-calendar-mesaj" role="alert">{{ mesaj }}</p>
 {% endif %}<p class="pg-calendar-ajutor" id="pg-cal-ajutor-{{ camera }}">{{ t('calendar.ajutor') }}</p>
+<p class="pg-calendar-unitate">{{ t('calendar.unitate') }}</p>
 <div class="pg-calendar-nav"><button type="button" class="pg-buton-secundar" data-pg-nav="-1" hidden>{{ t('calendar.luna_anterioara') }}</button><button type="button" class="pg-buton-secundar" data-pg-nav="1" hidden>{{ t('calendar.luna_urmatoare') }}</button></div>
 <div class="pg-calendar-luni">
 {% for l in luni %}
@@ -17,9 +18,10 @@
 </table>
 {% endfor %}
 </div>
+{#- UX-12 (22.12.2026): legenda arată câte o zi adevărată, cu număr (și preț la „liberă”), nu pătrate goale. -#}
 <ul class="pg-calendar-legenda">
-<li><span class="pg-legenda pg-zi--libera" aria-hidden="true"></span>{{ t('calendar.stare.libera') }}</li>
-<li><span class="pg-legenda pg-zi--indisponibila" aria-hidden="true"></span>{{ t('calendar.stare.indisponibila') }}</li>
+<li><span class="pg-legenda pg-legenda--zi pg-zi--libera" aria-hidden="true"><span class="pg-zi-numar">12</span><span class="pg-zi-pret">250</span></span>{{ t('calendar.stare.libera') }}</li>
+<li><span class="pg-legenda pg-legenda--zi pg-zi--indisponibila" aria-hidden="true"><span class="pg-zi-numar">13</span></span>{{ t('calendar.stare.indisponibila') }}</li>
 </ul>
 <p class="pg-calendar-stare" aria-live="polite"></p>
 </cazo-calendar>

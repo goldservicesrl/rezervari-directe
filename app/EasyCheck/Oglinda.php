@@ -94,6 +94,31 @@ final class Oglinda
         return $d;
     }
 
+    /** @var array<string, array{0:string, 1:mixed}> câmpurile ținute minte de `camp`, după resursă și proprietate */
+    private array $campuri = [];
+
+    /**
+     * Un câmp din primul nivel al corpului unei resurse, ca în `corp`, fără să decodeze corpul întreg la fiecare citire:
+     * prețurile au zeci de mii de zile (aproape 13 MB decodate la o proprietate cu multe camere și planuri, cca 18 ms), iar
+     * pagina comenzii cere doar câmpul `copii`. Câmpul se ține minte cât versiunea, ETag-ul, amprenta și lungimea corpului din bază
+     * rămân aceleași (oglinda schimbă versiunea la orice corp nou).
+     */
+    public function camp(string $resursa, string $camp): mixed
+    {
+        $r = $this->baza->rand('SELECT versiune, etag, hash, LENGTH(corp) AS lungime FROM {ec_resurse} WHERE resursa = ? AND proprietate = ?', [$resursa, $this->scop]);
+        if ($r === null) {
+            return null;
+        }
+        $k = $resursa . "\0" . $this->scop . "\0" . $camp;
+        $semn = $r['versiune'] . '|' . $r['etag'] . '|' . $r['hash'] . '|' . $r['lungime'];
+        if (isset($this->campuri[$k]) && $this->campuri[$k][0] === $semn) {
+            return $this->campuri[$k][1];
+        }
+        $valoare = ($this->corp($resursa) ?? [])[$camp] ?? null;
+        $this->campuri[$k] = [$semn, $valoare];
+        return $valoare;
+    }
+
     /** Setarea bifei „Arătați telefonul pe site” din panou (Legal), implicit nebifată. */
     public const TELEFON_PE_SITE = 'contact.telefon_pe_site';
 

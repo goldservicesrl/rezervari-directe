@@ -74,6 +74,13 @@ final class Depozit
         return self::completeaza(is_array($p) ? $p : []);
     }
 
+    /** Codul poștal românesc: 6 cifre (spațiile și cratimele dispar), altfel gol. */
+    public static function codPostal(mixed $v): string
+    {
+        $c = is_string($v) || is_int($v) ? preg_replace('~[\s\-]~', '', (string) $v) : '';
+        return is_string($c) && preg_match('~^\d{6}$~', $c) ? $c : '';
+    }
+
     public static function completeaza(array $p): array
     {
         $text = static fn (mixed $v, int $max = 191): string => is_string($v) ? mb_substr(trim($v), 0, $max) : '';
@@ -92,7 +99,8 @@ final class Depozit
             'nume' => $text($p['nume'] ?? ''),
             'tip' => in_array($p['tip'] ?? null, self::TIPURI, true) ? $p['tip'] : 'pensiune',
             'descriere' => ['ro' => $text($p['descriere']['ro'] ?? '', 4000), 'en' => $text($p['descriere']['en'] ?? '', 4000)],
-            'adresa' => ['strada' => $text($p['adresa']['strada'] ?? ''), 'localitate' => $text($p['adresa']['localitate'] ?? ''), 'judet' => $text($p['adresa']['judet'] ?? '')],
+            'adresa' => ['strada' => $text($p['adresa']['strada'] ?? ''), 'localitate' => $text($p['adresa']['localitate'] ?? ''), 'judet' => $text($p['adresa']['judet'] ?? ''),
+                'cod_postal' => self::codPostal($p['adresa']['cod_postal'] ?? '')],
             'coordonate' => $coord,
             'ore' => ['checkin_de_la' => $ora($p['ore']['checkin_de_la'] ?? null, '14:00'), 'checkin_pana_la' => $ora($p['ore']['checkin_pana_la'] ?? null, null),
                 'plecare_pana_la' => $ora($p['ore']['plecare_pana_la'] ?? null, '11:00')],

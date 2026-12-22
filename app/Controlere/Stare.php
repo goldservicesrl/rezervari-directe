@@ -15,6 +15,7 @@ use Cazo\Nucleu\Raspuns;
 use Cazo\Rezervare\LinkOaspete;
 use Cazo\Rezervare\Motiv;
 use Cazo\Rezervare\Rezumat;
+use Cazo\Securitate\Ip;
 
 defined('CAZO') or exit;
 
@@ -42,6 +43,8 @@ final class Stare
     public const IN_LUCRU = ['trimitere_ec', 'plata_in_curs', 'platita', 'plata_in_procesare', 'de_rambursat', 'de_capturat'];
     /** Reîncărcările fără JS: 10 la 3 s, 8 la 10 s, 30 la 60 s (în jur de 32 de minute), apoi doar linkul. */
     public const REINCARCARI = [[10, 3], [8, 10], [30, 60]];
+    /** Cereri fără cookie-ul comenzii pe `/comanda/{ref}`, pe rețea (IP/24) și pe minut (audit 22.12.2026, SP-04). */
+    public const LIMITA_COMANDA_MINUT = 30;
 
     /** Secundele până la reîncărcarea cu numărul $n (de la 0), sau null după ultima. */
     public static function pauzaReincarcare(int $n): ?int
@@ -59,11 +62,17 @@ final class Stare
     {
         $t = $app->traducator($limba);
         $ref = (string) $p['ref'];
+        $legata = $app->linkOaspete()->cookieValid($c->cookie(LinkOaspete::COOKIE), $ref);
+        // SP-04: fără cookie-ul comenzii, pagina doar spune dacă referința există. Cererile fără cookie se numără pe rețea, iar
+        // peste limită răspunsul e aceeași pagină 404 ca pentru o referință inexistentă, înainte de orice citire din bază. Oaspetele
+        // cu cookie-ul comenzii (aceeași comandă, același browser, inclusiv reîncărcările) nu se numără.
+        if (!$legata && !$app->limitator()->incearca('comanda:ip:' . Ip::trunchiaza($c->ip), self::LIMITA_COMANDA_MINUT, 60)) {
+            return Erori::pagina($t, 404, $app->url()->cale('/', $limba));
+        }
         $cm = $app->comenzi()->dupaRef($ref);
         if ($cm === null) {
             return Erori::pagina($t, 404, $app->url()->cale('/', $limba));
         }
-        $legata = $app->linkOaspete()->cookieValid($c->cookie(LinkOaspete::COOKIE), $ref);
         $d = ['ref' => $ref, 'legata' => $legata, 'stare' => (string) $cm['stare'], 'api' => $app->url()->cale('/_api/comanda/' . $ref, $limba)];
         $refresh = null;
         if ($legata) {

@@ -1,0 +1,12 @@
+{#- Zona paginii de început (SEO-08): „Cum ajungeți” și „Ce puteți vizita în {localitate}”, textele gazdei, pe paragrafe. Stă în zona
+    de jos a nucleului, deasupra contactului, ca să apară la fel în toate temele. -#}
+<div class="pg-zona">
+{% if cum %}<section class="pg-zona-sectiune" aria-labelledby="pg-zona-cum"><h2 id="pg-zona-cum">{{ t('zona.cum_ajungeti') }}</h2>
+{% for r in cum %}<p>{{ r }}</p>
+{% endfor %}</section>
+{% endif %}
+{% if vizita %}<section class="pg-zona-sectiune" aria-labelledby="pg-zona-vizita"><h2 id="pg-zona-vizita">{{ localitate ? t('zona.de_vizitat', {localitate: localitate}) : t('zona.de_vizitat_fara') }}</h2>
+{% for r in vizita %}<p>{{ r }}</p>
+{% endfor %}</section>
+{% endif %}
+</div>
