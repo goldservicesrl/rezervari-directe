@@ -290,6 +290,7 @@ return [
     'comanda.cod.eroare.sejur_in_afara' => 'This code applies to other nights than the ones you chose.',
     'comanda.cod.eroare.sejur_minim' => 'This code applies from {nopti} nights.',
     'comanda.cod.eroare.epuizat' => 'This code has reached its maximum number of uses.',
+    'comanda.cod.eroare.prea_multe' => 'You have tried too many codes. Try again in an hour or book without a code.',
     'comanda.cod.eroare.altul' => 'This code applies under other conditions than the current ones. Check it or book at the regular price.',
     'comanda.camp.nume' => 'Full name',
     'comanda.camp.email' => 'Email address',

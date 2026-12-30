@@ -18,7 +18,8 @@ defined('CAZO') or exit;
  *    celelalte scrieri (PUT /webhook, proba) trec doar peste această rezervă;
  *  - citirile de sincronizare se amână când rămân sub 30 de citiri în fereastră;
  *  - GET /total cerut de vizitatori: cel mult 40 pe minut pe site și 6 pe minut pe IP/24;
- *  - la 429 sau 503, tot clientul respectă Retry-After, fără să blocheze paginile servite din oglindă.
+ *  - la 429 sau 503, tot clientul respectă Retry-After, fără să blocheze paginile servite din oglindă;
+ *    429 pentru coduri de reducere greșite (`detalii.limita` = „coduri”) nu pune pauză.
  */
 final class Buget
 {
@@ -60,7 +61,7 @@ final class Buget
         $this->baza->executa("UPDATE {ec_buget} SET pauza_pana = NULL WHERE fereastra = 'pauza' AND proprietate = ?", [$this->scop]);
     }
 
-    /** Oglinda antetelor după fiecare răspuns; 429 și 503 pun pauza din Retry-After (implicit 60 s). */
+    /** Oglinda antetelor după fiecare răspuns; 429 (în afara celui pentru coduri) și 503 pun pauza din Retry-After (implicit 60 s). */
     public function inregistreaza(bool $scriere, RaspunsEc $r): void
     {
         $fereastra = $scriere ? 'scriere' : 'citire';
@@ -83,7 +84,7 @@ final class Buget
             'ramase' => $rl['ramase'] === null ? ['expr' => $this->baza->dialect()->citeaza('ramase')] : 'nou',
             'reset_la',
         ]);
-        if ($r->status === 429 || $r->status === 503) {
+        if (($r->status === 429 && !$r->doarCodurile()) || $r->status === 503) {
             $this->puneInPauza($r->retryAfter() ?? 60);
         }
     }

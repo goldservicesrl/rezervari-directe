@@ -78,6 +78,12 @@ final class RaspunsEc
         return min(3600, (int) trim($v));
     }
 
+    /** 429 pentru coduri de reducere greșite: privește doar verificarea codului, nu și celelalte cereri. */
+    public function doarCodurile(): bool
+    {
+        return $this->status === 429 && ($this->eroare()['detalii']['limita'] ?? null) === 'coduri';
+    }
+
     /** @return array{limita:?int, ramase:?int, reset:?int} */
     public function rateLimit(): array
     {

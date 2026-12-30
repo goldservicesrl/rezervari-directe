@@ -23,7 +23,7 @@ defined('CAZO') or exit;
  */
 final class Secrete
 {
-    public const NUME = ['ec_cheie', 'ec_cheie_anterioara', 'ec_whsec', 'ec_whsec_anterior', 'stripe_cheie', 'stripe_whsec', 'stripe_whsec_anterior', 'smtp_parola', 'altcha_hmac', 'cron_token'];
+    public const NUME = ['ec_cheie', 'ec_cheie_anterioara', 'ec_whsec', 'ec_whsec_anterior', 'stripe_cheie', 'stripe_whsec', 'stripe_whsec_anterior', 'smtp_parola', 'altcha_hmac', 'cron_token', 'vizitator_hmac'];
 
     /** Secretele care au un exemplar pe fiecare proprietate (cheia EasyCheck), cu sufixul `:<scop>` din a doua proprietate. */
     public const PE_PROPRIETATE = ['ec_cheie', 'ec_cheie_anterioara', 'ec_whsec', 'ec_whsec_anterior'];

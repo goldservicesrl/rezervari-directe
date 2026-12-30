@@ -675,6 +675,7 @@ final class AdminContinut
         if ($c->metoda === 'POST' && $ec) {
             return AdminPanou::inapoi($app, '/admin/emailuri/sabloane', ['eroare' => 'sablon_ec']);
         }
+        $respinsa = null;
         if ($c->metoda === 'POST') {
             $sablon = (string) ($c->camp('sablon') ?? '');
             $l = (string) ($c->camp('limba') ?? '');
@@ -682,16 +683,26 @@ final class AdminContinut
                 return AdminPanou::inapoi($app, '/admin/emailuri/sabloane', ['eroare' => 'sablon']);
             }
             $nota = trim(mb_substr(str_replace("\r", '', (string) ($c->camp('nota') ?? '')), 0, self::NOTA_MAXIM));
-            $app->baza()->upsert('sabloane_email', ['cheie' => $sablon, 'limba' => $l, 'nota' => $nota === '' ? null : $nota, 'actualizat_la' => $app->ceas()->moment(),
-                'actualizat_de' => (int) $u['id']], ['cheie', 'limba'], ['nota', 'actualizat_la', 'actualizat_de']);
-            $app->auditDetalii(['sablon' => $sablon, 'limba' => $l]);
-            return AdminPanou::inapoi($app, '/admin/emailuri/sabloane', ['mesaj' => 'salvat', 'sablon' => $sablon, 'limba' => $l]);
+            if (\Cazo\Email\Sabloane::notaCuLinkStrain($app, $nota)) {
+                // Pagina se întoarce cu textul scris, ca gazda să scoată doar adresa.
+                $respinsa = ['sablon' => $sablon, 'limba' => $l, 'nota' => $nota];
+            } else {
+                $app->baza()->upsert('sabloane_email', ['cheie' => $sablon, 'limba' => $l, 'nota' => $nota === '' ? null : $nota, 'actualizat_la' => $app->ceas()->moment(),
+                    'actualizat_de' => (int) $u['id']], ['cheie', 'limba'], ['nota', 'actualizat_la', 'actualizat_de']);
+                $app->auditDetalii(['sablon' => $sablon, 'limba' => $l]);
+                return AdminPanou::inapoi($app, '/admin/emailuri/sabloane', ['mesaj' => 'salvat', 'sablon' => $sablon, 'limba' => $l]);
+            }
         }
         $t = $app->traducator((string) $u['limba_panou'], 'admin');
-        $r = Raspuns::html('');
+        $r = Raspuns::html('', $respinsa === null ? 200 : 422);
         $d = AdminPanou::date($app, $c, $r, $u, $jeton, 'mesaje', self::MESAJE_SABLOANE, self::ERORI);
-        $ales = in_array($c->param('sablon'), self::SABLOANE, true) ? (string) $c->param('sablon') : self::SABLOANE[0];
-        $l = $c->param('limba') === 'en' ? 'en' : 'ro';
+        $ales = $respinsa['sablon'] ?? (in_array($c->param('sablon'), self::SABLOANE, true) ? (string) $c->param('sablon') : self::SABLOANE[0]);
+        $l = $respinsa['limba'] ?? ($c->param('limba') === 'en' ? 'en' : 'ro');
+        $domeniu = implode(', ', $app->mesajeEc()->domenii());
+        $textLink = static fn (string $cheie): string => $t->t($cheie, ['domeniu' => $domeniu !== '' ? $domeniu : \Cazo\Email\Sabloane::domeniu($app->config()->origine())]);
+        if ($respinsa !== null) {
+            $d['eroare'] = $textLink('admin.sabloane.nota_link');
+        }
         $lista = [];
         foreach (self::SABLOANE as $x) {
             $lista[] = ['cheie' => $x, 'text' => $t->t('admin.sabloane.sablon.' . $x)];
@@ -729,13 +740,16 @@ final class AdminContinut
         // sursa textului previzualizat (șablonul din EasyCheck sau textul standard) și garda unui șablon respins.
         if ($ec) {
             $pr = $app->mesajeEc()->proiectie($ales, $l);
+            $garzi = $pr !== null ? $app->mesajeEc()->garzi($pr) : [];
             $d['ec'] = ['sursa' => $app->mesajeEc()->sablon($ales, $l) !== null ? 'ec' : 'standard',
-                'respins' => $pr !== null && (int) $pr['valid'] !== 1 ? $t->t('admin.sabloane.respins', ['garda' => implode(', ', array_map(static fn (string $g): string => $t->t('admin.sabloane.garda.' . $g),
-                    array_values(array_intersect(explode(',', (string) $pr['garda']), \Cazo\Email\SabloaneGazda::GARZI)) ?: ['text_simplu']))]) : null,
+                'respins' => $garzi !== [] ? $t->t('admin.sabloane.respins', ['garda' => implode(', ', array_map(static fn (string $g): string => $t->t('admin.sabloane.garda.' . $g),
+                    $garzi))]) : null,
                 'url' => self::adresaEc($app, $ales, $l)];
         }
         $d += ['sabloane' => $lista, 'ales' => $ales, 'nume_ales' => $t->t('admin.sabloane.sablon.' . $ales), 'cand' => $t->t('admin.sabloane.cand.' . $ales), 'limba_sablon' => $l,
-            'nota' => \Cazo\Email\Sabloane::notaGazdei($app, $ales, $l), 'previzualizare' => $previzualizare, 'exemplu' => $exemplu, 'ref_exemplu' => self::REF_EXEMPLU,
+            'nota' => $respinsa['nota'] ?? \Cazo\Email\Sabloane::notaGazdei($app, $ales, $l), 'previzualizare' => $previzualizare, 'exemplu' => $exemplu, 'ref_exemplu' => self::REF_EXEMPLU,
+            // Un paragraf salvat înainte de regulă, cu o adresă străină, nu pleacă: pagina o spune.
+            'nota_oprita' => !$ec && $respinsa === null && \Cazo\Email\Sabloane::notaCuLinkStrain($app, \Cazo\Email\Sabloane::notaGazdei($app, $ales, $l)) ? $textLink('admin.sabloane.nota_oprita') : null,
             'eroare_previzualizare' => $eroarePrev, 'maxim' => self::NOTA_MAXIM, 'url' => ['baza' => $app->url()->cale('/admin/emailuri/sabloane')]];
         return AdminPanou::pagina($app, $u, 'sabloane', $d, $r);
     }

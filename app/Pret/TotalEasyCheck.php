@@ -14,7 +14,8 @@ defined('CAZO') or exit;
  * Totalul la „Prețul din EasyCheck”: doar GET /total, fără al doilea algoritm local.
  * Cererile pleacă în paralel (curl_multi, cel mult 8 deodată); ținerea minte și bugetul le face fațada Total.
  *
- * Codul promoțional (`Sejur::$cod`) pleacă în `cod`; un 422 `cod_invalid` devine rezultatul `cod_invalid`, cu motivul.
+ * Codul promoțional (`Sejur::$cod`) pleacă în `cod`; un 422 `cod_invalid` devine rezultatul `cod_invalid`, cu motivul,
+ * la fel ca 429 pentru coduri greșite (motivul `prea_multe`).
  *
  * fiecare cerere declară ce intră în total pe lângă nopți (`include_taxe`, `include_taxa_locala`, alegerea gazdei
  * din panoul site-ului); rezultatul ține alegerea trimisă (`include`), pe care comanda o repetă la POST /cereri și
@@ -72,6 +73,10 @@ final class TotalEasyCheck
             return ['stare' => 'indisponibil', 'motiv' => $r->felul];
         }
         if ($r instanceof EroareApi) {
+            if ($r->raspuns->doarCodurile()) {
+                // EasyCheck a oprit verificarea codurilor: ca un cod respins, prețul rămâne cel fără cod.
+                return ['stare' => 'cod_invalid', 'motiv' => 'prea_multe'];
+            }
             if ($r->cod === 'taxa_peste_pret') {
                 // EasyCheck 7.550.339: cu taxa inclusă în preț, taxa ar acoperi tot prețul nopților pentru oaspeții ceruți.
                 return ['stare' => 'restrictie', 'restrictie' => ['motiv' => 'taxa_peste_pret'], 'index' => 0];

@@ -50,6 +50,17 @@ return [
         }
     },
 
+    'garda link: trec doar adresa site-ului și Google Maps; adresele cu http(s) se citesc înaintea celor de e-mail' => function (): void {
+        $d = ['site.ro'];
+        foreach (['https://abc@evil.com/plata', 'https://x@altundeva.ro', 'evil.cam', 'rezervare.sh/plata', '185.12.3.4/plata', 'пример.рф', 'https://google.com/url?q=x',
+            'https://www.google.com/maps?x=https://evil.com', 'https://google.com/maps\\..\\url?q=x'] as $x) {
+            adevarat(SabloaneGazda::areLinkStrain('Vedeți ' . $x, $d), $x);
+        }
+        foreach (['https://site.ro/x', 'https://maps.app.goo.gl/AbC', 'https://www.google.com/maps/place/Casa', 'contact@altceva.com', 'Sosire.La revedere, bl.sc, ora 14.30.'] as $x) {
+            adevarat(!SabloaneGazda::areLinkStrain('Vedeți ' . $x, $d), $x);
+        }
+    },
+
     'gărzile: fiecare mesaj cu blocuri obligatorii le cere, iar cu ele trece' => function (): void {
         foreach (SabloaneGazda::CATALOG as $k => $c) {
             $obl = array_values(array_filter($c['o'], static fn (string $x): bool => $x !== 'suma'));

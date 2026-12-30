@@ -193,12 +193,15 @@ final class Transfer
                     return $this->refuzata($c, $e, $actor, $inline);
                 }
                 $motiv = $e->cod ?? 'http_' . $e->raspuns->status;
+                // La 429 pentru coduri, a doua încercare pe loc ar primi același răspuns: cererea rămâne pentru reluarea din cron.
+                $doarCoduri = $e->raspuns->doarCodurile();
                 $requestId = $e->requestId;
             } catch (EroareTransport $e) {
                 $motiv = $e->felul;
+                $doarCoduri = false;
                 $requestId = null;
             }
-            if ($inline && $incercare === 0 && $motiv !== 'pauza') {
+            if ($inline && $incercare === 0 && $motiv !== 'pauza' && !$doarCoduri) {
                 continue;
             }
             return $this->amana($c, $motiv, $requestId, $actor);

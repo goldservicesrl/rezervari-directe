@@ -187,6 +187,8 @@ Pe pagina rezervării, sub rezumat, oaspetele găsește câmpul „Cod promoțio
 
 Un cod care nu se aplică își arată motivul lângă câmp, în câteva cuvinte, iar prețul rămâne cel fără cod. Motivele sunt: cod necunoscut, oprit, încă nevalabil, expirat, valabil pentru alte nopți, valabil de la un sejur mai lung sau ajuns la numărul maxim de folosiri. Când un cod se oprește între aplicare și trimitere, pagina revine cu motivul lângă câmp și cu prețul fără cod. Când se oprește după plata cu cardul, site-ul eliberează suma rezervată pe card, iar oaspetele reia rezervarea la prețul de acum.
 
+Cine încearcă prea multe coduri greșite este oprit o vreme de la verificarea codurilor: lângă câmp apare „Ați încercat prea multe coduri. Încercați din nou peste o oră sau rezervați fără cod.”, iar rezervarea fără cod merge mai departe. Ceilalți oaspeți ai site-ului folosesc codurile ca de obicei.
+
 La „Prețul de pe site-ul meu” câmpul lipsește, iar un cod din adresa paginii este ignorat. Reducerile acelei surse sunt cele din panoul site-ului. Cheile de probă aplică și refuză codurile la fel, fără să consume folosiri.
 
 ### Site-ul de sine stătător (fără cheie EasyCheck)

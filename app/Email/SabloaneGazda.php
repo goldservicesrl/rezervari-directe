@@ -69,14 +69,22 @@ final class SabloaneGazda
     ];
 
     /**
-     * Terminațiile de domeniu pe care garda `link` le recunoaște fără `http://` sau `www.` („un nume de domeniu cu punct și o
-     * terminație cunoscută”). Aceeași listă ca în EasyCheck.
+     * Terminațiile după care un nume cu punct e socotit adresă de site oricum ar fi scris (garda `link`); restul
+     * terminațiilor existente sunt în `domenii_tld.php`. Aceeași listă ca în EasyCheck.
      */
     public const TERMINATII = ['ro', 'com', 'net', 'org', 'eu', 'info', 'biz', 'io', 'co', 'me', 'app', 'dev', 'site', 'online', 'store', 'shop', 'xyz',
         'top', 'club', 'live', 'link', 'click', 'page', 'tech', 'pro', 'md', 'bg', 'hu', 'de', 'at', 'ch', 'fr', 'it', 'es', 'uk', 'nl', 'be',
         'pl', 'cz', 'sk', 'gr', 'ru', 'ua', 'us', 'ca', 'tk', 'ml', 'ga', 'cf', 'gq', 'cc', 'tv', 'ws', 'pw', 'ly', 'gl', 'to', 'in', 'cn',
         'tr', 'travel', 'hotel', 'host', 'website', 'space', 'fun', 'icu', 'vip', 'work', 'world', 'today', 'digital', 'email', 'money',
         'pay', 'bank', 'cloud', 'one', 'ai', 'gg', 'su', 'mobi', 'name', 'asia', 'au', 'nz', 'se', 'no', 'dk', 'fi', 'pt', 'ie', 'il'];
+
+    /**
+     * Cuvinte și prescurtări românești care sunt și terminații de domeniu: scrise cu majusculă (rând nou fără spațiu:
+     * „sosire.La”) sau după un număr ori o prescurtare („bl.sc”, „2.sc”) nu sunt adrese de site.
+     */
+    public const TERMINATII_CUVINTE = ['la', 'cu', 'pe', 'va', 'ne', 'se', 'sa', 'am', 'ca', 'ai', 'ar', 'as', 'au', 'ma', 'mi', 'nu', 'si', 'ta', 'ti', 'sc', 'nr', 'et',
+        'st', 'bl', 'casa', 'taxi', 'bar', 'restaurant', 'center', 'mobile'];
+    public const PRESCURTARI = ['bl', 'sc', 'ap', 'nr', 'et', 'str', 'ex', 'ora', 'cam', 'tel', 'corp', 'jud', 'com'];
 
     /** Toate cheile catalogului (cele 32 de mesaje). @return list<string> */
     public static function chei(): array
@@ -212,8 +220,9 @@ final class SabloaneGazda
     }
 
     /**
-     * Garda `link`: o adresă de site în afara domeniilor site-ului (`http://`, `https://`, `www.` sau un nume cu punct și o
-     * terminație din `TERMINATII`). Adresele de e-mail sunt permise; câmpurile se scot înainte (`{link_rezervare}` e mereu permis).
+     * Garda `link`: în e-mailurile către oaspeți trec doar adresa site-ului gazdei (cu subdomeniile ei) și linkurile Google
+     * Maps; orice altă adresă de site e refuzată, oricum ar fi scrisă. Adresele de e-mail sunt permise; câmpurile se scot
+     * înainte (`{link_rezervare}` e mereu permis).
      * @param list<string> $domenii
      */
     public static function areLinkStrain(string $text, array $domenii): bool
@@ -226,11 +235,17 @@ final class SabloaneGazda
         return false;
     }
 
-    /** Gazdele adreselor de site din text, cu litere mici (`apimsg_gazde_in_text`). @return list<string> */
+    /**
+     * Gazdele adreselor de site din text, cu litere mici, fără linkurile Google Maps (`apimsg_gazde_in_text` din EasyCheck): cele
+     * cu `http://` sau `https://`, cele care încep cu `www.`, numele cu punct și o terminație existentă, adresele IP cu cale sau
+     * port și domeniile cu terminația în alt alfabet.
+     * @return list<string>
+     */
     public static function gazde(string $t): array
     {
         $t = (string) preg_replace('~\p{Cf}+~u', '', $t);
-        $t = (string) preg_replace('~[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}~', ' ', $t);
+        $t = str_replace(['。', '．', '｡'], '.', $t);
+        $t = self::faraHarti($t);
         $o = [];
         if (preg_match_all('#https?://([^\s/?\#<>"\'{}]+)#i', $t, $m)) {
             foreach ($m[1] as $h) {
@@ -239,12 +254,19 @@ final class SabloaneGazda
             }
             $t = (string) preg_replace('#https?://[^\s<>"\'{}]*#i', ' ', $t);
         }
-        if (preg_match_all('~(?<![A-Za-z0-9.-])((?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+([A-Za-z]{2,24}))(?![A-Za-z0-9-])~', $t, $m, PREG_SET_ORDER)) {
+        // Adresele de e-mail se scot abia după cele cu http(s): „https://x@altundeva.ro” e o adresă de site, nu un e-mail.
+        $t = (string) preg_replace('~[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}~', ' ', $t);
+        if (preg_match_all('~(?<![A-Za-z0-9.-])((?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+(xn--[A-Za-z0-9-]+|[A-Za-z]{2,24}))(?![A-Za-z0-9-])(/|:\d)?~', $t, $m, PREG_SET_ORDER)) {
             foreach ($m as $x) {
                 $gazda = strtolower($x[1]);
-                if (str_starts_with($gazda, 'www.') || in_array(strtolower($x[2]), self::TERMINATII, true)) {
+                if (str_starts_with($gazda, 'www.') || ($x[3] ?? '') !== '' || self::terminatieAdresa($x[1], $x[2])) {
                     $o[] = $gazda;
                 }
+            }
+        }
+        if (preg_match_all('#(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?=/|:\d)|(?<![\p{L}\p{N}.-])[\p{L}\p{N}-]+\.(?:(?![\p{Latin}])\p{L}){2,}#u', $t, $m)) {
+            foreach ($m[0] as $h) {
+                $o[] = mb_strtolower($h);
             }
         }
         if (preg_match_all('~(?<![A-Za-z0-9.-])www\.[A-Za-z0-9.-]*~i', $t, $m)) {
@@ -253,6 +275,46 @@ final class SabloaneGazda
             }
         }
         return array_values(array_unique($o));
+    }
+
+    /** `$nume` (întreg, cum e scris), cu terminația `$tld`, e o adresă de site? */
+    private static function terminatieAdresa(string $nume, string $tld): bool
+    {
+        $mic = strtolower($tld);
+        if (in_array($mic, self::TERMINATII, true) || str_starts_with($mic, 'xn--')) {
+            return true;
+        }
+        static $toate = null;
+        $toate ??= array_flip(preg_split('~\s+~', require __DIR__ . '/domenii_tld.php', -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        if (!isset($toate[$mic])) {
+            return false;
+        }
+        if (!in_array($mic, self::TERMINATII_CUVINTE, true)) {
+            return true;
+        }
+        $inainte = strtolower((string) substr($nume, 0, -strlen($tld) - 1));
+        $eticheta = (string) substr((string) strrchr('.' . $inainte, '.'), 1);
+        return !($tld === ucfirst($mic) || ctype_digit($eticheta) || in_array($eticheta, self::PRESCURTARI, true));
+    }
+
+    /**
+     * Textul fără linkurile Google Maps permise (`maps.app.goo.gl/…`, `google.com/maps…`, `www.google.com/maps…`,
+     * `maps.google.com/…`), cu calea verificată: fără `google.com/url`, „..”, caractere codificate ale căii sau o a doua adresă
+     * în același cuvânt.
+     */
+    private static function faraHarti(string $t): string
+    {
+        $re = '#(?<![^\s(\[„«:])(?:https?://)?(?:maps\.app\.goo\.gl/[A-Za-z0-9_-]+(?:\?[A-Za-z0-9_=&-]*)?(?=[.,;:!?)\]”»]*(?:\s|$))'
+            . '|(?:(?:www\.)?google\.com/maps(?![A-Za-z0-9_-])|maps\.google\.com(?![A-Za-z0-9_@-]|\.[A-Za-z0-9]))[^\s<>"\'{}]*)#iu';
+        return (string) preg_replace_callback($re, static function (array $m): string {
+            $u = rtrim($m[0], '.,;:!?)]');
+            $cale = (string) preg_replace('#^(?:https?://)?(?:maps\.app\.goo\.gl|(?:www\.|maps\.)?google\.com)#i', '', $u);
+            if (preg_match('#\\\\|://|\.\.|%2e|%2f|%5c|/\./#i', $cale) === 1
+                || (stripos($u, 'maps.google.com') !== false && preg_match('#^(?:$|/$|/?\?|/maps(?![A-Za-z0-9_-]))#i', $cale) !== 1)) {
+                return $m[0];
+            }
+            return ' ';
+        }, $t);
     }
 
     /** Gazda e unul dintre domenii sau un subdomeniu al lui (domeniul fără `www.`). */

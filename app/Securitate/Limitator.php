@@ -11,7 +11,8 @@ defined('CAZO') or exit;
 
 /**
  * Limitatorul cu ferestre fixe, în tabelul `limite`.
- * Cheia descrie acțiunea și subiectul, de exemplu „csp:ip:203.0.113.0/24”; IP-urile intră doar trunchiate.
+ * Cheia descrie acțiunea și subiectul, de exemplu „csp:ip:203.0.113.0/24”; IP-urile intră doar trunchiate sau ca semn
+ * HMAC cu un secret al site-ului (LimitaCoduri).
  * Contorul crește atomic (upsert), apoi se citește: două cereri simultane pot doar să fie numărate amândouă,
  * niciodată să treacă amândouă peste limită.
  */

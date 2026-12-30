@@ -658,8 +658,8 @@ final class Rezerva
         ];
     }
 
-    /** Motivele 422 `cod_invalid` din EasyCheck (`detalii.motiv`); oricare altul primește textul general. */
-    public const MOTIVE_COD = ['inexistent', 'inactiv', 'nevalabil_inca', 'expirat', 'sejur_in_afara', 'sejur_minim', 'epuizat'];
+    /** Motivele 422 `cod_invalid` din EasyCheck (`detalii.motiv`) și `prea_multe` (429); oricare altul primește textul general. */
+    public const MOTIVE_COD = ['inexistent', 'inactiv', 'nevalabil_inca', 'expirat', 'sejur_in_afara', 'sejur_minim', 'epuizat', 'prea_multe'];
 
     /**
      * Plata în comandă: metodele active (ModPlata), alegerea între avans și plata întreagă, textele lângă

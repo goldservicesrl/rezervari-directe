@@ -64,6 +64,11 @@ $aprobate = [
     'admin-en:admin.pret.taxa.la_sosire' => 'Shown in the price, but collected on arrival',
     'admin-en:admin.pret.taxa.afara' => 'Not shown in the price (you ask for it separately, on arrival)',
     'admin-ro:admin.gdpr.termene_jurist' => 'Dacă nu știți ce termen vi se potrivește, întrebați contabilul.',
+    // 22.12.2026: paragraful cu un link către alt site, textul aprobat cuvânt cu cuvânt.
+    'admin-ro:admin.sabloane.nota_oprita' => 'Paragraful salvat nu se trimite oaspeților, fiindcă are un link către alt site. Puteți pune doar adresa site-ului dumneavoastră ({domeniu}) și linkuri Google Maps.',
+    // Limita codurilor de reducere: „fără cod” e drumul care îi rămâne oaspetelui; textul, cuvânt cu cuvânt.
+    'ro:comanda.cod.eroare.prea_multe' => 'Ați încercat prea multe coduri. Încercați din nou peste o oră sau rezervați fără cod.',
+    'en:comanda.cod.eroare.prea_multe' => 'You have tried too many codes. Try again in an hour or book without a code.',
     // textul, cuvânt cu cuvânt.
     'ro:rmea.anulare.nerambursabil_directa' => 'Puteți anula rezervarea, dar tariful e nerambursabil: suma plătită nu se returnează.',
     // „liberă” și „indisponibilă”; engleza e traducerea stării hotărâte.

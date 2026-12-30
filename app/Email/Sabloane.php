@@ -559,7 +559,8 @@ final class Sabloane
             // Previzualizarea din panou arată textul editat acum, nu pe cel înghețat la o comandă veche.
             $nota = empty($date['previzualizare']) && is_array($k) && is_array($k['nota_gazda'] ?? null) && in_array($sablon, ['cerere_acceptata', 'plata_confirmata'], true)
                 ? (string) ($k['nota_gazda'][$sablon] ?? '') : self::notaEfectiva($this->app, $sablon, $limba);
-            if ($nota !== '') {
+            // Un paragraf cu o adresă străină (salvat înainte de regulă sau înghețat la o comandă) nu pleacă.
+            if ($nota !== '' && !self::notaCuLinkStrain($this->app, $nota)) {
                 $m['nota_gazda'] = $nota;
                 $m['nota_titlu'] = $t->t('email.nota_gazda.titlu');
             }
@@ -1019,6 +1020,12 @@ final class Sabloane
         } catch (\Throwable) {
         }
         return self::notaGazdei($app, $sablon, $limba);
+    }
+
+    /** Paragraful gazdei are o adresă de site care nu e a site-ului și nici Google Maps (garda `link`)? */
+    public static function notaCuLinkStrain(Aplicatie $app, string $nota): bool
+    {
+        return SabloaneGazda::areLinkStrain($nota, $app->mesajeEc()->domenii());
     }
 
     /** Paragraful gazdei pentru un șablon către oaspeți (M6b), sau ''. */

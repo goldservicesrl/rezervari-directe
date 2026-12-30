@@ -25,6 +25,22 @@ final class Ip
         return inet_ntop(substr($bin, 0, 6) . str_repeat("\0", 10)) . '/48';
     }
 
+    /**
+     * Partea adresei din care se face semnul vizitatorului: IPv4 întreagă (și cea mapată în IPv6), la IPv6 primii 64
+     * de biți. Null pentru o adresă nevalidă.
+     */
+    public static function pentruSemn(string $ip): ?string
+    {
+        $bin = @inet_pton($ip);
+        if ($bin === false) {
+            return null;
+        }
+        if (strlen($bin) === 16 && str_starts_with($bin, str_repeat("\0", 10) . "\xff\xff")) {
+            $bin = substr($bin, 12, 4);
+        }
+        return strlen($bin) === 4 ? inet_ntop($bin) : inet_ntop(substr($bin, 0, 8) . str_repeat("\0", 8)) . '/64';
+    }
+
     /** Adresa face parte din rețea (CIDR, de exemplu 173.245.48.0/20 sau 2400:cb00::/32, ori o adresă simplă). */
     public static function inRetea(string $ip, string $retea): bool
     {

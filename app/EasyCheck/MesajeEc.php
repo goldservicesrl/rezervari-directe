@@ -113,10 +113,20 @@ final class MesajeEc
         } catch (\Throwable) {
             return null;
         }
-        if ($r === null || (int) $r['valid'] !== 1 || SabloaneGazda::valideaza($cheie, (string) $r['subiect'], (string) $r['corp'], $this->domenii()) !== []) {
+        if ($r === null || $this->garzi($r) !== []) {
             return null;
         }
         return ['subiect' => (string) $r['subiect'], 'corp' => (string) $r['corp'], 'versiune' => (int) $r['versiune'], 'limba' => $limba];
+    }
+
+    /**
+     * Gărzile încălcate acum de un rând al proiecției. Verdictul scris la citire (`valid`, `garda`) poate fi al unei versiuni
+     * mai vechi a programului sau al altui domeniu, iar oglinda neschimbată nu se reproiectează.
+     * @return list<string>
+     */
+    public function garzi(array $rand): array
+    {
+        return SabloaneGazda::valideaza((string) $rand['cheie'], (string) $rand['subiect'], (string) $rand['corp'], $this->domenii());
     }
 
     /** Gazda a rescris în EasyCheck cel puțin un mesaj (trecerea pe datele proprii o avertizează). */
@@ -164,8 +174,8 @@ final class MesajeEc
         }
         $m = [];
         try {
-            foreach ($this->baza()->toate('SELECT garda FROM {ec_mesaje} WHERE valid = 0') as $r) {
-                array_push($m, ...explode(',', (string) ($r['garda'] ?? 'text_simplu')));
+            foreach ($this->baza()->toate('SELECT cheie, subiect, corp FROM {ec_mesaje} ORDER BY cheie, limba') as $r) {
+                array_push($m, ...$this->garzi($r));
             }
         } catch (\Throwable) {
         }

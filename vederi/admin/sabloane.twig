@@ -13,7 +13,7 @@
 <p>{{ cand }}</p>
 {% if ec is defined %}{% if ec.respins %}<p class="pa-eroare">{{ ec.respins }}</p>{% endif %}
 <p class="pa-info">{{ t(ec.sursa == 'ec' ? 'admin.sabloane.sursa_ec' : 'admin.sabloane.sursa_standard') }}</p>
-{% else %}<form method="post" action="{{ url.baza }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="sablon" value="{{ ales }}"><input type="hidden" name="limba" value="{{ limba_sablon }}">
+{% else %}{% if nota_oprita %}<p class="pa-eroare">{{ nota_oprita }}</p>{% endif %}<form method="post" action="{{ url.baza }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="sablon" value="{{ ales }}"><input type="hidden" name="limba" value="{{ limba_sablon }}">
 <p><label for="pa-sn">{{ t('admin.sabloane.nota') }}</label><span class="pa-ajutor" id="pa-sn-a">{{ t('admin.sabloane.nota_ajutor', {n: maxim}) }}</span><textarea id="pa-sn" name="nota" rows="5" maxlength="{{ maxim }}" {% if limba_sablon == 'en' %}lang="en"{% endif %} aria-describedby="pa-sn-a">{{ nota }}</textarea></p>
 <button type="submit" class="pa-buton">{{ t('admin.sabloane.salveaza') }}</button></form>{% endif %}
 <h3>{{ t('admin.sabloane.previzualizare') }}</h3>

@@ -8,6 +8,7 @@ use Cazo\Baza\Baza;
 use Cazo\EasyCheck\Buget;
 use Cazo\EasyCheck\Licenta;
 use Cazo\Nucleu\Ceas;
+use Cazo\Securitate\LimitaCoduri;
 use Cazo\Securitate\Limitator;
 
 defined('CAZO') or exit;
@@ -23,6 +24,8 @@ defined('CAZO') or exit;
  * Rezultatele se țin 10 minute în `totaluri`, cu cheia pe sursă, sejur, versiunea prețurilor, alegerea gazdei „include” și,
  * la `site`, versiunea reducerilor locale cu ziua de azi;
  * oglinda golește tabelul la prețuri noi. Un total servit din `totaluri` nu consumă bugetul.
+ *
+ * Un vizitator care a ghicit prea multe coduri (LimitaCoduri) primește `cod_invalid` cu motivul `prea_multe`, fără cerere.
  */
 final class Total
 {
@@ -47,6 +50,7 @@ final class Total
         private ?\Closure $include = null,
         /** Proprietatea totalului (scopul ei): versiunea prețurilor se citește pe ea. */
         private string $scop = '',
+        private ?LimitaCoduri $limitaCoduri = null,
     ) {
     }
 
@@ -95,7 +99,7 @@ final class Total
 
     /**
      * @param array<int|string, Sejur> $sejururi
-     * @return array<int|string, array> {stare: ok|restrictie|peste_buget|indisponibil, sursa, ...}
+     * @return array<int|string, array> {stare: ok|restrictie|cod_invalid|peste_buget|indisponibil, sursa, ...}
      */
     public function calculeaza(array $sejururi, string $ip24, bool $vizitator = true): array
     {
@@ -116,6 +120,7 @@ final class Total
         $versiune = (int) ($this->baza->valoare("SELECT versiune FROM {ec_resurse} WHERE resursa = 'preturi' AND proprietate = ?", [$this->scop]) ?? 0);
         $max = ($this->oaspetiMax)();
         $deCerut = [];
+        $coduri = [];
         $permisSite = null;
         foreach ($sejururi as $k => $s) {
             $lung = $this->pesteDurata($s);
@@ -142,6 +147,15 @@ final class Total
             } else {
                 $r = $this->restrictieLocala($s, $max);
                 if ($r === null) {
+                    // O singură încercare pe cod, oricâte sejururi îl poartă.
+                    $cod = $vizitator && $s->cod !== null && $this->limitaCoduri !== null ? mb_strtoupper($s->cod) : null;
+                    if ($cod !== null && !array_key_exists($cod, $coduri)) {
+                        $coduri[$cod] = $this->limitaCoduri->incearca($cod);
+                    }
+                    if ($cod !== null && $coduri[$cod] === null) {
+                        $rez[$k] = self::codOprit() + ['sursa' => $sursa];
+                        continue;
+                    }
                     if ($vizitator && ($this->buget === null || !$this->buget->permiteTotalVizitator($ip24))) {
                         $rez[$k] = ['stare' => 'peste_buget', 'sursa' => $sursa];
                         continue;
@@ -161,6 +175,15 @@ final class Total
                     $this->tine($cheie, $r);
                 }
                 $rez[$k] = $r + ['sursa' => $sursa];
+            }
+        }
+        foreach ($coduri as $cod => $incheie) {
+            $ghicit = false;
+            foreach (array_keys($deCerut) as $k) {
+                $ghicit = $ghicit || (mb_strtoupper((string) $sejururi[$k]->cod) === (string) $cod && self::eGhicire($rez[$k]));
+            }
+            if ($incheie !== null) {
+                $incheie($ghicit);
             }
         }
         $ordonat = [];
@@ -190,7 +213,7 @@ final class Total
             $s = $s->faraCod();
             $r = $this->motor->total($s, $max);
         } else {
-            $r = $this->restrictieLocala($s, $max) ?? ($this->totalEc)()->cere([$s])[0];
+            $r = $this->restrictieLocala($s, $max) ?? $this->cuLimitaCodurilor($s);
         }
         if (($r['stare'] === 'ok' || $r['stare'] === 'restrictie') && $s->cod === null) {
             $include = $this->includeCheie($sursa);
@@ -198,6 +221,33 @@ final class Total
             $this->tine(hash('sha256', json_encode([$sursa, $s->canonic(), $versiune, $include, $this->reduceriCheie($sursa), self::CALCUL], JSON_THROW_ON_ERROR)), $r);
         }
         return $r + ['sursa' => $sursa];
+    }
+
+    /** GET /total pentru un sejur, cu limita codurilor ghicite când poartă un cod. */
+    private function cuLimitaCodurilor(Sejur $s): array
+    {
+        $incheie = null;
+        if ($s->cod !== null && $this->limitaCoduri !== null) {
+            $incheie = $this->limitaCoduri->incearca($s->cod);
+            if ($incheie === null) {
+                return self::codOprit();
+            }
+        }
+        $r = ($this->totalEc)()->cere([$s])[0];
+        if ($incheie !== null) {
+            $incheie(self::eGhicire($r));
+        }
+        return $r;
+    }
+
+    private static function codOprit(): array
+    {
+        return ['stare' => 'cod_invalid', 'motiv' => 'prea_multe'];
+    }
+
+    private static function eGhicire(array $r): bool
+    {
+        return $r['stare'] === 'cod_invalid' && in_array($r['motiv'] ?? null, LimitaCoduri::GHICIRE, true);
     }
 
     /** Restricțiile verificate local la „Prețul din EasyCheck”, cu planul obligatoriu pe fiecare cameră. */

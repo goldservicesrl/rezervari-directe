@@ -61,6 +61,7 @@ use Cazo\Securitate\Chei;
 use Cazo\Securitate\Codare;
 use Cazo\Securitate\Csrf;
 use Cazo\Securitate\IndexOrb;
+use Cazo\Securitate\LimitaCoduri;
 use Cazo\Securitate\Limitator;
 use Cazo\Securitate\Secrete;
 
@@ -76,6 +77,9 @@ final class Aplicatie
 
     /** @var list<callable(): void> lucrul de după răspuns (anunțurile), rulat după închiderea conexiunii */
     private array $dupaRaspuns = [];
+
+    /** Adresa vizitatorului cât se tratează o pagină a lui; vezi limitaCoduri(). */
+    private ?string $adresaVizitator = null;
 
     private bool $caleaAnuntului = false;
 
@@ -330,6 +334,27 @@ final class Aplicatie
         $c = new Client($transport, fn (): ?string => $this->secrete()->citeste(Secrete::nume('ec_cheie', $scop)), $this->ecBuget(), $e['baza'], $e['timeouts']);
         $c->observa($this->ecLicenta()->observa(...));
         return $this->instante[$this->k(__FUNCTION__)] = $c;
+    }
+
+    /** Limita codurilor de reducere ghicite de un vizitator; în afara paginilor lui (adresaVizitator null) nu se aplică. */
+    private function limitaCoduri(): LimitaCoduri
+    {
+        return new LimitaCoduri($this->limitator(), fn (): ?string => $this->adresaVizitator, $this->secretVizitator(...));
+    }
+
+    /** Secretul semnelor din limita codurilor, creat la prima folosire; null când nu se poate citi sau scrie. */
+    private function secretVizitator(): ?string
+    {
+        try {
+            $secret = $this->secrete()->citeste('vizitator_hmac');
+            if ($secret === null) {
+                $this->secrete()->pune('vizitator_hmac', bin2hex(random_bytes(32)));
+                $secret = $this->secrete()->citeste('vizitator_hmac');
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+        return $secret;
     }
 
     // ---- site-ul fără cheie EasyCheck ----
@@ -1255,6 +1280,7 @@ final class Aplicatie
             fn (): int => $this->noptiMaxSite(),
             fn (): array => $this->includeTotal() + ['incasare' => $this->taxaIncasare()],
             $scop,
+            $this->limitaCoduri(),
         );
     }
 
@@ -2192,6 +2218,9 @@ final class Aplicatie
         $ruta = $rez['ruta'] ?? null;
         $profil = $ruta?->profil ?? 'public';
         $this->inCurs = ['cerere' => $c, 'profil' => $profil];
+        // Adresa pentru limita codurilor doar pe paginile vizitatorului (nu pe anunțuri, cron sau panou) și doar cât ține cererea.
+        $inainte = $this->adresaVizitator;
+        $this->adresaVizitator = in_array($profil, ['public', 'rezervare'], true) || $ruta?->nume === 'api-pret' ? $c->ip : null;
         $t = $this->traducator($limba);
         try {
             if (Intretinere::activa($this->privat(), $this->ceas()->acum()) && $profil !== 'tehnic'
@@ -2244,6 +2273,8 @@ final class Aplicatie
                 'loc' => basename($e->getFile()) . ':' . $e->getLine(),
             ]);
             $r = Erori::pagina($t, 500, $this->url()->cale('/', $limba), $id);
+        } finally {
+            $this->adresaVizitator = $inainte;
         }
         // Pagina 404 a vizitatorului, în layoutul temei: o adresă de pagină fără rută sau o pagină negăsită.
         if ($r->status === 404 && $profil === 'public' && $c->esteCitire() && \Cazo\Controlere\Prezentare::paginaDeVizitator($c->cale)) {

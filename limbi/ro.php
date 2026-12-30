@@ -292,6 +292,7 @@ return [
     'comanda.cod.eroare.sejur_in_afara' => 'Codul se aplică pentru alte nopți decât cele alese.',
     'comanda.cod.eroare.sejur_minim' => 'Codul se aplică de la {nopti} nopți.',
     'comanda.cod.eroare.epuizat' => 'Codul a ajuns la numărul maxim de folosiri.',
+    'comanda.cod.eroare.prea_multe' => 'Ați încercat prea multe coduri. Încercați din nou peste o oră sau rezervați fără cod.',
     'comanda.cod.eroare.altul' => 'Codul se aplică în alte condiții decât cele de acum. Verificați-l sau rezervați la prețul obișnuit.',
     'comanda.camp.nume' => 'Numele și prenumele',
     'comanda.camp.email' => 'Adresa de e-mail',

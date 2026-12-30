@@ -187,6 +187,8 @@ The promo code works only on keys with the “EasyCheck price”. EasyCheck calc
 
 **When the code does not apply.** The reason appears next to the field, in a few words, and the price stays the one without the code: the code is unknown, off, not yet valid, expired, applies to other nights than the chosen ones, needs a longer stay or has reached its maximum number of uses. If a code stops between applying it and sending the booking, the page comes back with the reason next to the field and the price without the code. If it stops after the card payment, the site releases the amount held on the card, and the guest books again at the current price.
 
+Someone who tries too many wrong codes is stopped from checking codes for a while: next to the field they see “You have tried too many codes. Try again in an hour or book without a code.”, and booking without a code still works. The other guests use their codes as usual.
+
 **With “My site's price”** the field does not appear, and a code in the page address is set aside. The discounts of that source are the ones in the site's dashboard.
 
 Test keys apply and refuse codes in the same way, without using up any uses.

@@ -1607,6 +1607,346 @@
      "iban"
     ]
    }
+  },
+  {
+   "nume": "valid: „14.Cheia” e text obișnuit",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "Pasul 14.Cheia e în cutie.",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": true,
+    "garzi": []
+   }
+  },
+  {
+   "nume": "valid: rând nou fără spațiu înaintea unui cuvânt care e și terminație",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "Vă așteptăm.La revedere. Sosire.Va rugam.",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": true,
+    "garzi": []
+   }
+  },
+  {
+   "nume": "valid: prescurtări din adrese",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "Str. Florilor, bl.sc, ap.nr 4, bl.2.sc.1",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": true,
+    "garzi": []
+   }
+  },
+  {
+   "nume": "valid: harta maps.app.goo.gl",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "Harta: https://maps.app.goo.gl/AbC123xyz.",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": true,
+    "garzi": []
+   }
+  },
+  {
+   "nume": "valid: harta google.com/maps",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "https://www.google.com/maps/place/Casa+Maria/@45.1,17z",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": true,
+    "garzi": []
+   }
+  },
+  {
+   "nume": "valid: harta maps.google.com",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "(https://maps.google.com/?q=45.1)",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": true,
+    "garzi": []
+   }
+  },
+  {
+   "nume": "link: terminație rară cu cale",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "plata-rezervare.zip/abc",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: terminație .cam",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "Vedeți evil.cam",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: terminație .sh",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "rezervare.sh",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: cu majuscule și cale",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "Evil.Zip/abc",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: https cu nume de utilizator",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "https://abc@evil.com/plata",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: google.com/url",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "https://google.com/url?q=https://evil.com",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: maps cu .. spre altă cale",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "https://www.google.com/maps/../url?q=x",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: maps.google.com/url",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "https://maps.google.com/url?q=x",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: maps cu o adresă străină în parametru",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "https://www.google.com/maps?x=https://evil.com",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: maps cu bară inversă în cale",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "https://www.google.com/maps/x\\@evil.com",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: domeniu care doar începe cu maps.google.com",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "https://maps.google.com.evil.com/maps",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: o a doua adresă lipită de harta scurtă",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "https://maps.app.goo.gl/abc,evil.zip/x",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: adresă IP cu cale",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "Plătiți la 185.12.3.4/plata",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: punct de lățime întreagă",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "evil。cam",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: alt alfabet",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "пример.рф",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
+  },
+  {
+   "nume": "link: google.com fără maps",
+   "mesaj": "cerere_refuzata",
+   "limba": "ro",
+   "subiect": "Răspuns {ref}",
+   "corp": "Vedeți google.com",
+   "domenii": [
+    "site.ro"
+   ],
+   "asteptat": {
+    "valid": false,
+    "garzi": [
+     "link"
+    ]
+   }
   }
  ],
  "_iban": "Garda iban, precizată: după scoaterea caracterelor invizibile (\\p{Cf}), textul are (?<![A-Za-z0-9])(?:[A-Za-z]{2}[0-9]{2}[A-Za-z0-9]{11,30}|[A-Z]{2}[0-9]{2}(?:\\h?[A-Z0-9]){11,30}) cu /u: un șir lipit (litere mari sau mici) sau unul doar cu litere mari și cifre, cu câte un spațiu orizontal între ele (și cel care nu se rupe), fără rândul nou."
